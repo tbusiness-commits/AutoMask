@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tape-lift roller mask sizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm, a drafting-table tool for one engineer
+   IDEA: a live engineering drawing sheet with a title block of results, built from parts you can buy
+   PICTURE: front view of the screen with identical top and bottom tape-lift units, plus a to-scale unit side section
+   COLOUR and TYPE: white sheet, ink navy, construction blue, coral steel tapes, red only for failing checks; Barlow Condensed + Barlow
+   LAYOUT: drawings beside big results and a top/bottom unit table, optimizer, chart, inputs, parts list, design sheet */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0f141a);--sheet:light-dark(#ffffff,#161d25);--ink:light-dark(#18222e,#e3e9ef);--mute:light-dark(#5a6878,#93a1b0);--line:light-dark(#d5dce4,#2a3440);--blue:light-dark(#1f63c6,#6aa7ff);--blue2:light-dark(#dbe7f8,#1c2d45);--red:light-dark(#c3291c,#ff7a6b);--redbg:light-dark(#fbe5e2,#3a1e1b);--tape:light-dark(#c4501f,#f08a5d);--mask:light-dark(#2a2f36,#05070a);--unit:light-dark(#e1f5ee,#103a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:78ch}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.pics{display:grid;border-right:1px solid var(--line);align-content:start}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.sec{min-height:290px;border-top:1px solid var(--line)}
+.cap{position:absolute;left:14px;top:10px;font:600 13px "Barlow Condensed",sans-serif;color:var(--mute);z-index:1}
+.block{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{font:700 clamp(44px,5.5vw,66px)/1 "Barlow Condensed",sans-serif;color:var(--blue)}
+.big small{font-size:.42em;color:var(--mute);font-weight:600;margin-left:3px}
+.lbl{font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);letter-spacing:.02em}
+.gov{font-size:14px;color:var(--mute)}
+.slider{display:grid;grid-template-columns:96px minmax(0,1fr) 72px;gap:10px;align-items:center}
+.slider output{font:600 20px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+table.u{width:100%;border-collapse:collapse;font-size:15px}
+table.u th{font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.u th:first-child{text-align:left}
+table.u td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font:600 16px "Barlow Condensed",sans-serif}
+table.u td:first-child{text-align:left;font:400 15px Barlow,sans-serif;white-space:normal}
+table.u td.bad{color:var(--red);background:var(--redbg)}
+.checks{display:grid;gap:8px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 12px;border-radius:6px;background:var(--blue2);font-size:15px}
+.chk b{font:600 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.chk.bad{background:var(--redbg)}.chk.bad b{color:var(--red)}
+.chartwrap{margin-top:14px;padding:16px 18px}
+.chartwrap .fig{min-height:230px}
+.opt{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.opt p{margin:0;flex:1 1 320px;font-size:15px}
+.opt button{background:var(--blue);color:#fff;border-color:var(--blue)}
+#optOut{font-size:15px;margin-top:10px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--sheet);padding:12px 16px 16px;margin:0}
+legend{font:700 17px "Barlow Condensed",sans-serif;padding:0 6px}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;gap:10px;font-size:15px;margin-top:8px}
+label.f.w{grid-template-columns:minmax(0,1fr);gap:4px}
+label.f input,label.f select{font:16px Barlow,sans-serif;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
+label.f select{text-align:left;padding:0 4px;font-size:15px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table.sum{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+table.sum th{text-align:left;font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px}
+table.sum td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+table.sum td:nth-child(2){font-weight:600}
+table.sum td:nth-child(3){color:var(--mute);font-size:14px}
+table.sum tr.sec td{font:700 15px "Barlow Condensed",sans-serif;color:var(--blue);background:var(--blue2);border-bottom:0}
+table.sum a{color:var(--blue)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+button{font:600 15px Barlow,sans-serif;height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.pics{border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Tape-lift roller mask sizer</h1>
+<p class="sub">Two identical units, one above and one below the screen. Each mask is fabric on a spring-loaded roller with a stiff hem bar. At each end of the bar a small motor pod drives a spool of tape-measure blade that pushes or holds the bar in a slim corner guide. Every part below is something you can buy; the optimizer picks the combination that passes every check in the smallest package.</p>
+
+<section class="sheet top">
+  <div class="pics">
+    <div class="fig"><span class="cap">Screen view (mask positions to scale)</span><svg id="front" aria-label="Front view with top and bottom tape-lift units"></svg></div>
+    <div class="fig sec"><span class="cap">Bottom unit side section at mid width (to scale) and tape cross-section</span><svg id="sec" aria-label="Unit side section"></svg></div>
+  </div>
+  <div class="block">
+    <div class="kpis">
+      <div><div class="lbl">Full move</div><div class="big" id="tOut">0<small>s</small></div></div>
+      <div><div class="lbl">Unit height</div><div class="big" id="hOut">0<small>mm</small></div></div>
+    </div>
+    <div class="gov" id="govOut"></div>
+    <div class="slider"><span class="lbl">Spool core dia</span><input type="range" id="dc" min="20" max="50" step="1" value="32"><output id="dcOut"></output></div>
+    <div class="slider"><span class="lbl">Mask travel</span><input type="range" id="pos" min="0" max="100" step="1" value="100"><output id="posOut"></output></div>
+    <table class="u" id="units"><thead><tr><th>Per unit</th><th>Top</th><th>Bottom</th></tr></thead><tbody></tbody></table>
+    <div class="checks" id="checks"></div>
+  </div>
+</section>
+
+<section class="sheet chartwrap">
+  <div class="opt"><p><b>Optimizer.</b> Tries every tape, spool size, hem bar, roller tube, drive, motor and layout listed below for this screen and fabric, sizes the springs, ballast, current and speed, and keeps the passing design with the smallest unit and straightest mask edge.</p><button id="optBtn" type="button">Optimize with real parts</button></div>
+  <div id="optOut"></div>
+</section>
+
+<section class="sheet chartwrap">
+  <div class="lbl">Full move time vs spool core diameter. Red zone fails a check; dot is your spool.</div>
+  <div class="fig"><svg id="chart" aria-label="Move time versus spool diameter"></svg></div>
+</section>
+
+<div class="grid">
+  <fieldset><legend>Screen and standard unit</legend>
+    <label class="f">Diagonal (in)<input type="number" id="diag" value="135" step="1"></label>
+    <label class="f">Widest ratio<select id="ar"><option>2.35</option><option selected>2.39</option><option>2.40</option><option>2.76</option></select></label>
+    <label class="f">Travel this screen (mm)<input type="number" id="trav" readonly></label>
+    <label class="f">Unit max travel (mm)<input type="number" id="maxT" value="300" step="10"></label>
+    <label class="f">Screen frame border (mm)<input type="number" id="border" value="70" step="5"></label>
+  </fieldset>
+  <fieldset><legend>Mask fabric and roller</legend>
+    <label class="f w">Fabric<select id="fab">
+      <option value="271|0.6" selected>Duvetyne 12 oz FR (271 g/m²)</option>
+      <option value="203|0.5">Duvetyne 9 oz FR (203 g/m²)</option>
+      <option value="350|1.2">Cotton velvet (estimate)</option></select></label>
+    <label class="f">Spare fabric on roller (mm)<input type="number" id="spare" value="150" step="10"></label>
+    <label class="f">Min fabric tension (N)<input type="number" id="tmin" value="3" step="0.5"></label>
+    <label class="f w">Roller tube<select id="rt">
+      <option value="50.8|1.59|0.744" selected>Rollease 2 in (RTEA5T14)</option>
+      <option value="38.6|1.4|0">Rollease 1.5 in (RTEA4T12)</option>
+      <option value="25.4|1.0|0">Rollease 1 in (RTEA1T12)</option></select></label>
+    <label class="f w">Spring<select id="spt">
+      <option value="cf" selected>Constant-force spring on drum</option>
+      <option value="roller">Shade spring (tension rises)</option></select></label>
+    <label class="f">Spring drum dia (mm)<input type="number" id="dr" value="44" step="2"></label>
+    <label class="f">Top spring (lb)<select id="st"></select></label>
+    <label class="f">Bottom spring (lb)<select id="sb"></select></label>
+  </fieldset>
+  <fieldset><legend>Hem bar</legend>
+    <label class="f w">6063 rectangle tube<select id="bar">
+      <option value="38.1|25.4|1.57">1 x 1-1/2 x 0.062 in</option>
+      <option value="38.1|19.05|1.65">3/4 x 1-1/2 x 0.065 in</option>
+      <option value="50.8|25.4|1.65" selected>1 x 2 x 0.065 in</option>
+      <option value="50.8|25.4|3.18">1 x 2 x 1/8 in</option>
+      <option value="25.4|12.7|3.18">1/2 x 1 x 1/8 in</option></select></label>
+    <label class="f w">Bar mounting<select id="barp">
+      <option value="pocket" selected>Inside a fabric pocket</option>
+      <option value="front">Bare, in front of the roller</option></select></label>
+    <label class="f">End shoes, clips, felt (N)<input type="number" id="hx" value="1" step="0.5"></label>
+    <label class="f">Top bar ballast (N)<input type="number" id="balT" value="4.2" step="0.5" min="0"></label>
+    <label class="f">Bottom bar ballast (N)<input type="number" id="balB" value="0" step="0.5" min="0"></label>
+  </fieldset>
+  <fieldset><legend>Steel tapes</legend>
+    <label class="f w">Tape blade<select id="tp">
+      <option value="19" selected>3/4 in Stanley PowerLock 33-116 (16 ft)</option>
+      <option value="25">1 in Stanley PowerLock 33-425 (25 ft)</option></select></label>
+    <label class="f">Blade thickness (mm)<input type="number" id="tth" value="0.13" step="0.01"></label>
+    <label class="f">Curve depth (mm)<input type="number" id="sag" value="4.5" step="0.5"></label>
+    <label class="f">Steel E (GPa)<input type="number" id="E" value="200" step="10"></label>
+    <label class="f">Allowed coil stress (MPa)<input type="number" id="sy" value="900" step="50"></label>
+    <label class="f">Buckling length factor K<input type="number" id="K" value="1" step="0.1"></label>
+    <label class="f">Unguided tape length (mm)<input type="number" id="free" value="60" step="10"></label>
+    <label class="f">Knockdown for local kinking<input type="number" id="kd" value="0.15" step="0.05" min="0.01" max="1"></label>
+    <label class="f">Required buckling margin<input type="number" id="bsf" value="3" step="0.5"></label>
+    <label class="f">Friction per tape in guide (N)<input type="number" id="fr" value="1" step="0.5"></label>
+  </fieldset>
+  <fieldset><legend>Drive (each unit)</legend>
+    <label class="f w">Layout<select id="lay">
+      <option value="pods" selected>Motor pod at each end</option>
+      <option value="shaft">One motor at end + cross shaft</option></select></label>
+    <label class="f w">Pod motor position<select id="podf">
+      <option value="up" selected>Folded up beside the corner guide</option>
+      <option value="back">Straight behind the spool</option></select></label>
+    <label class="f w">Reduction<select id="drv">
+      <option value="3.75|0.95|16|60">GT2 belt 16T to 60T</option>
+      <option value="5|0.95|16|80">GT2 belt 16T to 80T</option>
+      <option value="3|0.95|20|60">GT2 belt 20T to 60T</option>
+      <option value="4|0.95|20|80">GT2 belt 20T to 80T</option>
+      <option value="5|0.9|0|0|55" selected>Planetary 5:1, StepperOnline MGL17-G5</option>
+      <option value="5.18|0.9|0|0">Planetary 5.18:1 (generic)</option>
+      <option value="1|1|0|0">Direct, no reduction</option></select></label>
+    <label class="f w">Motor<select id="motor">
+      <option value="35|0.18|34">NEMA 14, 14HS13-0804S</option>
+      <option value="35|0.40|52">NEMA 14, 14HS20-1504S</option>
+      <option value="42|0.45|40">NEMA 17, 17HS16-2004S1</option>
+      <option value="42|0.59|48">NEMA 17, 17HS19-2004S1</option>
+      <option value="42|0.36|39|s400" selected>NEMA 17 0.9°, 17HM15-0904S (39 mm, smaller)</option>
+      <option value="42|0.44|48|s400">NEMA 17 0.9°, 17HM19-1684S (48 mm)</option>
+      <option value="42|0.36|67.3|pg">NEMA 17 gearmotor 17HS15-1684S-PG5 (5.18:1 built in)</option></select></label>
+    <label class="f w">Cross shaft (if used)<select id="shaft">
+      <option value="579.6|26000|10">6061 tube 10 x 1 mm</option>
+      <option value="1054|26000|12" selected>6061 tube 12 x 1 mm</option>
+      <option value="402|79000|8">Steel rod 8 mm</option>
+      <option value="982|79000|10">Steel rod 10 mm</option></select></label>
+    <label class="f">Run current (% of rated)<input type="number" id="cur" value="40" step="5" min="10" max="100"></label>
+    <label class="f">Motor speed (rpm)<input type="number" id="rpm" value="260" step="10"></label>
+    <label class="f">Microsteps<input type="number" id="micro" value="16" step="1"></label>
+    <label class="f">Required torque margin<input type="number" id="sf" value="1.5" step="0.1"></label>
+    <label class="f">Max closing force if blocked (N)<input type="number" id="pinch" value="60" step="5"></label>
+    <label class="f">Target full move (s)<input type="number" id="tTarget" value="2.5" step="0.5"></label>
+  </fieldset>
+  <fieldset><legend>Packaging and finish</legend>
+    <label class="f">Unit clearance (mm)<input type="number" id="clr" value="8" step="1"></label>
+    <label class="f">Guide wall (mm)<input type="number" id="gw" value="3" step="0.5"></label>
+    <label class="f">Max unit height (mm)<input type="number" id="maxH" value="70" step="5"></label>
+    <label class="f">Max mask edge bow (mm)<input type="number" id="bowMax" value="2" step="0.25"></label>
+    <label class="f">Max fabric slack (mm)<input type="number" id="slackMax" value="0.5" step="0.1"></label>
+    <label class="f">Max left-right skew (mm)<input type="number" id="skewMax" value="0.5" step="0.1"></label>
+  </fieldset>
+</div>
+
+<section class="sheet chartwrap">
+  <div class="lbl" style="font-size:17px;color:var(--ink)">Parts list for the current design (both units)</div>
+  <table class="sum stack" id="bom"><thead><tr><th>Part</th><th>Qty and spec</th><th>Where, approx. price</th></tr></thead><tbody></tbody></table>
+  <p class="note">Prices are approximate from the listed stores and change; check before ordering. Estimated, not from a listing: wall thickness of the 1.5 in and 1 in roller tubes, fabric thickness, velvet weight, tape blade thickness and curve depth (measure your blade and enter it). Everything else is from the seller's listing.</p>
+</section>
+
+<section class="sheet chartwrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:17px;color:var(--ink)">Design sheet: tape-lift roller mask units, current inputs</div><button id="copy" type="button">Copy as text</button></div>
+  <table class="sum stack" id="sum"><thead><tr><th>Item</th><th>Spec</th><th>Notes</th></tr></thead><tbody></tbody></table>
+</section>
+<p class="note">How the numbers work. Tape loads are what the tapes push against (positive) or hold back (negative): top unit, spring tension pulling the bar up minus the bar weight; bottom unit, bar weight plus spring tension pulling down. The fabric tension equals spring torque divided by the roll radius, so a constant-force spring on a drum keeps it nearly steady. Edge bow: the fabric couples the roller and hem bar, so they sag together under their combined weight; the fabric stays evenly taut only if the two would sag alike on their own, which is why the bar and tube are matched and the top bar can take ballast. Buckling uses the curved blade section over the unguided length, cut by the kinking knockdown (a 1 in blade's 7 ft standout supports a knockdown near 0.15). Torque, holding and pinch force use run current (running torque about 60% of holding at full current). Pinch force is the most a blocked mask can press with, including gravity where it helps. Move times ignore acceleration ramps. <button id="reset" type="button">Reset defaults</button></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LB=[0.5,1,2,3,4,5,7.5,10,15];
+['st','sb'].forEach(i=>{$(i).innerHTML=LB.map(v=>`<option value="${v}">${v} lb</option>`).join('')});
+$('st').value='7.5';$('sb').value='1';
+const ids=['dc','pos','diag','ar','maxT','border','fab','spare','tmin','rt','spt','dr','st','sb','bar','hx','balT','balB','tp','tth','sag','E','sy','K','free','kd','bsf','fr','lay','podf','barp','drv','motor','shaft','cur','rpm','micro','sf','pinch','tTarget','clr','gw','maxH','bowMax','slackMax','skewMax'];
+const val=i=>$(i).value;
+const defaults={};ids.forEach(i=>defaults[i]=val(i));
+try{const s=JSON.parse(localStorage.getItem('tapeSizer6')||'{}');ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
+let base={};const snap=()=>{base={};ids.forEach(i=>base[i]=$(i).value)};
+let OV=null;
+const raw=i=>(OV&&OV[i]!=null)?String(OV[i]):base[i];
+const num=i=>parseFloat(raw(i))||0;
+const parts=i=>raw(i).split('|');
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const RATIOS=[1.85,2.0,2.2,2.35];
+const G=9.81,RHO=2.7e-6,EAL=69000,BELTS=[158,200,232,280,300,400];
+const RODS=[[3,'3 mm'],[4,'4 mm'],[4.76,'3/16 in'],[5,'5 mm'],[6,'6 mm'],[6.35,'1/4 in'],[8,'8 mm']].map(([d,n])=>({d,n,Npm:7850*9.81*Math.PI/4*(d/1000)**2}));
+const rodFor=(N,Lmm)=>{if(N<=0)return null;const per=N/(Lmm/1000);const r=RODS.find(x=>x.Npm>=per*0.97)||RODS[RODS.length-1];return {...r,N:r.Npm*Lmm/1000}};
+const A=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const MOTOR_SRC={
+ '35|0.18|34':['StepperOnline 14HS13-0804S','https://www.omc-stepperonline.com/','about $9'],
+ '35|0.40|52':['StepperOnline','https://www.omc-stepperonline.com/nema-14-bipolar-1-8deg-40ncm-56-7oz-in-1-5a-4-2v-35x35x52mm-4-wires.html','about $13.05'],
+ '42|0.45|40':['StepperOnline','https://omc-stepperonline.com/nema-17-bipolar-45ncm-64oz-in-2a-42x42x40mm-4-wires-w-1m-cable-and-connector.html','about $9.13'],
+ '42|0.59|48':['StepperOnline','https://omc-stepperonline.com/nema-17-bipolar-59ncm-84oz-in-2a-42x48mm-4-wires-w-1m-cable-and-connector.html','about $12 to $14'],
+ '42|0.36|39|s400':['StepperOnline 17HM15-0904S','https://www.ebay.com/p/6006302553','about $20 to $22.47'],
+ '42|0.44|48|s400':['StepperOnline','https://www.omc-stepperonline.com/nema-17-bipolar-09deg-44ncm-623ozin-168a-28v-42x42x47mm-4-wires-17hm19-1684s.html','about $11.41'],
+ '42|0.36|67.3|pg':['StepperOnline','https://www.omc-stepperonline.com/nema-17-stepper-motor-bipolar-l-38mm-w-gear-ratio-5-1-planetary-gearbox-17hs15-1684s-pg5','about $27.69']};
+const BAR_SRC={
+ '38.1|25.4|1.57':['OnlineMetals part 23220','https://www.onlinemetals.com/en/buy/aluminum-rectangle-tube-6063'],
+ '38.1|19.05|1.65':['Metal Supermarkets (1.500 x 0.750 x 0.065)','https://metalsupermarkets.com/product/aluminum-rectangular-tube-6063'],
+ '50.8|25.4|1.65':['OnlineMetals part 1203','https://www.onlinemetals.com/en/buy/aluminum/1-x-2-x-0-065-aluminum-rectangle-tube-6063-t52-extruded/pid/1203'],
+ '50.8|25.4|3.18':['OnlineMetals part 1204','https://www.onlinemetals.com/en/buy/aluminum-rectangle-tube-6063'],
+ '25.4|12.7|3.18':['OnlineMetals part 6865','https://www.onlinemetals.com/en/buy/aluminum-rectangle-tube']};
+const TUBE_SRC={
+ '50.8|1.59|0.744':['https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-2','about $5.40 per ft, stocked in 16 ft lengths'],
+ '38.6|1.4|0':['https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea4t12-9','about $22.54 for 7 ft; free custom cut'],
+ '25.4|1.0|0':['https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea1t12-9ds','about $25.20 for 9 ft']};
+const FAB_SRC={
+ '271|0.6':['https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604','SK Theatrical','about $9.10 per yd cut'],
+ '203|0.5':['https://www.sktheatricaldraperies.com/shop/0027-004540-54-black-duvetyne-9-oz-fr-1476','SK Theatrical','check price'],
+ '350|1.2':[null,'a theatrical or upholstery supplier','weight and thickness are estimates']};
+
+function arcI(b,s,t){
+  const R=(b*b/4+s*s)/(2*s), a=Math.asin(Math.min(1,b/(2*R)));
+  const I=t*R**3*(a+Math.sin(a)*Math.cos(a)-2*Math.sin(a)**2/a);
+  return {R,a,I:Math.max(I,1e-6)};
+}
+function rectI(H,D,t){const h=H-2*t,d=D-2*t;return {I:(D*H**3-d*h**3)/12,A:D*H-d*h}}
+
+function model(ov){
+  OV=ov||null;
+  const d=num('diag')*25.4,W=d*0.8716,H=d*0.4904,ar=parseFloat(raw('ar'));
+  const t=(H-W/ar)/2, perIn=t/num('diag'), maxT=Math.max(num('maxT'),10), maxDiag=maxT/perIn;
+  const L=W+90;
+  // tapes and spool
+  const tw=num('tp'),tt=num('tth'),Dc=num('dc');
+  const Lp=maxT+30;let turns=0,Dm=Dc+tt;for(let k=0;k<6;k++){turns=Lp/(Math.PI*Dm);Dm=Dc+tt*turns}
+  const Dmax=Dc+2*tt*turns, r=Dmax/2000, rmm=Dmax/2;
+  const E=num('E')*1000, sec=arcI(tw,num('sag'),tt), Le=Math.max(1,num('K')*num('free'));
+  const PcrE=Math.PI**2*E*sec.I/(Le*Le), Pcr=PcrE*Math.max(0.01,num('kd')), coil=E*tt/Dc;
+  // fabric and roller
+  const [gsm,ft]=parts('fab').map(Number), fabW=(W+40)/1000;
+  const [rOD,rw,rkgm]=parts('rt').map(Number), rID=rOD-2*rw;
+  const Ir=Math.PI/64*(rOD**4-rID**4)*1.08, Ar=Math.PI/4*(rOD**2-rID**2)*1.12;
+  const Wtube=(rkgm>0?rkgm*L/1000:Ar*L*RHO)*G;
+  const spare=num('spare');
+  const rollD=s=>Math.sqrt(rOD**2+4*ft*s/Math.PI);
+  const Dret=rollD(spare+t),Dout=rollD(spare),DstdMax=rollD(spare+maxT);
+  const Wf=gsm/1000*G*fabW*t/1000, WfSpare=gsm/1000*G*fabW*spare/1000, WfRet=gsm/1000*G*fabW*(spare+t)/1000;
+  // hem bar
+  const [bH,bD,bt]=parts('bar').map(Number), bs=rectI(bH,bD,bt);
+  const Wbar=bs.A*L*RHO*G+num('hx');
+  const EIr=EAL*Ir,EIb=EAL*bs.I,EIt=EIr+EIb,kk=5*L**3/384;
+  // springs
+  const dr=num('dr'),spt=raw('spt');
+  const ten=(lb,D,out)=>lb*4.448*dr/D*(spt==='roller'&&out?1.25:1);
+  const stl=num('st'),sbl=num('sb');
+  const Tt=[ten(stl,Dret,0),ten(stl,Dout,1)],Tb=[ten(sbl,Dret,0),ten(sbl,Dout,1)];
+  const balT=num('balT'),balB=num('balB');
+  const WbT=Wbar+balT,WbB=Wbar+balB;
+  // drive
+  const mp=parts('motor'),[fr0,hold,mlen]=mp.map(Number),geared=mp[3]==='pg',spr=mp[3]==='s400'?400:200;const frame=fr0;
+  const [Gr,ge0,n1,n2,gbL0]=geared?[5.18,0.9,0,0,0]:parts('drv').map(Number);const gbLen=geared?0:(gbL0||35);const Gx=Math.max(1,Gr),ge=Gx>1?ge0:1;
+  const pods=raw('lay')==='pods',nM=pods?2:1;
+  const cur=num('cur')/100,sf=num('sf'),tAvail=hold*0.6*cur,fr=num('fr');
+  const belt=n1>0;let C=0,beltL=0,bigOD=0;
+  if(belt){const D1=n1*2/Math.PI,D2=n2*2/Math.PI;bigOD=D2+6;const Cmin=Math.max((D2+D1)/2+4,bigOD/2+frame/2+2);
+    for(const Lb of BELTS){const b=Lb-Math.PI*(D1+D2)/2,disc=b*b-2*(D2-D1)**2;if(disc<0)continue;const c=(b+Math.sqrt(disc))/4;if(c>=Cmin){C=c;beltL=Lb;break}}}
+  function unit(lo,hi,Tmin,fab){
+    const nMax=Math.max(Math.abs(lo),Math.abs(hi)),nMin=Math.min(Math.abs(lo),Math.abs(hi));
+    const oneWay=Math.sign(lo)===Math.sign(hi)&&nMin>=0.5;
+    const tq=(nMax/nM+fr*2/nM)*r/(Gx*ge), margin=tAvail/Math.max(1e-9,tq);
+    const holds=nMax<=2*fr+nM*hold*0.05*Gx*ge/r;
+    const comp=Math.max(0,lo,hi)/2, buck=comp>0?Pcr/comp:Infinity;
+    const Ftot=nM*tAvail*Gx*ge/r, pinchF=Ftot-Math.min(lo,hi);
+    return {lo,hi,nMax,oneWay,tq,margin,holds,comp,buck,pinchF,Tmin,mode:(lo+hi)>=0?'push':'hold back',...fab};
+  }
+  // fabric coupling: Wr roller side, Wb bar side; top F=(Wb EIr-Wr EIb)/EIt, bottom F=(Wr EIb-Wb EIr)/EIt, allowed 0..1.6T
+  function couple(Wr,Wb,F,T){
+    const Fa=Math.min(Math.max(F,0),1.6*T), ex=F<0?-F:Math.max(0,F-1.6*T);
+    const slack=kk*ex*EIt/(EIr*EIb), taut=slack<1e-6;
+    return {F,slack,taut,Wr,Wb,Fa};
+  }
+  const WrT=Wtube+WfSpare+Wf/2, WbTt=WbT+Wf/2, WrB=WrT, WbBt=WbB+Wf/2;
+  const cT=couple(WrT,WbTt,(WbTt*EIr-WrT*EIb)/EIt,Math.min(...Tt));
+  const cB=couple(WrB,WbBt,(WrB*EIb-WbBt*EIr)/EIt,Math.min(...Tb));
+  cT.bow=cT.taut?kk*(WrT+WbTt)/EIt:kk*(WbTt-cT.Fa)/EIb;
+  cB.bow=cB.taut?kk*(WrB+WbBt)/EIt:kk*(WbBt+cB.Fa)/EIb;
+  const top=unit(Tt[0]-WbT,Tt[1]-WbT-Wf/2,Math.min(...Tt),cT);
+  const bot=unit(WbB+Tb[0],WbB+Wf/2+Tb[1],Math.min(...Tb),cB);
+  // twist and skew
+  const [J,Gs,sd]=parts('shaft').map(Number);
+  const skew=pods?0:Math.max(...[top,bot].map(u=>(u.nMax/2+fr)*rmm*L/(Gs*J)*rmm));
+  // packaging
+  const folded=pods&&belt&&raw('podf')==='up',pocket=raw('barp')==='pocket';
+  const podH=folded?Math.max(Dmax+6,bigOD):Math.max(Dmax+6,frame,belt?bigOD:0);
+  const uh=Math.max(DstdMax,podH)+num('clr');
+  const gov=DstdMax>=podH?'fabric roll':(podH===frame?'motor body':(podH===bigOD?'big pulley':'tape spool'));
+  const front=pocket?3:bD+2;
+  const depthMain=front+DstdMax+4+(pods?0:Dmax+4);
+  const zs=(pocket?1:0)+bD/2+rmm;
+  const podDepth=folded?zs+Math.max(frame/2,bigOD/2-rmm,0)+4:bD/2+rmm+(belt?C:0)+frame/2+4;
+  const outboard=belt?0:mlen+(Gr>1?gbLen:0)+30;
+  const tower=folded?Math.max(rmm,bigOD/2)+C+frame/2+4:0;
+  const guideW=tw+2*num('gw')+2, guideD=num('sag')+2*num('gw')+2, guideL=maxT+40;
+  const pinchMax=Math.max(top.pinchF,bot.pinchF), minBuck=Math.min(top.buck,bot.buck);
+  const bowMax=Math.max(cT.bow,cB.bow), slackMax=Math.max(cT.slack,cB.slack);
+  const time=t/(Math.PI*Dm)*Gx/(num('rpm')/60);
+  const ratT=RATIOS.filter(x=>x<ar).map(x=>({x,t:time*((H-W/x)/2)/t}));
+  const microMask=Math.PI*Dm/(spr*Gx*(num('micro')||1));
+  const cfExt=t*dr/((Dret+Dout)/2)+Math.PI*dr;
+  const fails=[];
+  if(Math.min(top.margin,bot.margin)<sf)fails.push('torque');
+  if(coil>num('sy'))fails.push('coil');
+  if(minBuck<num('bsf'))fails.push('buckling');
+  if(uh>num('maxH'))fails.push('height');
+  if(pinchMax>num('pinch'))fails.push('pinch');
+  if(t>maxT)fails.push('travel');
+  if(!top.oneWay||!bot.oneWay)fails.push('one-way');
+  if(bowMax>num('bowMax'))fails.push('bow');
+  if(slackMax>num('slackMax'))fails.push('slack');
+  if(bH>num('border'))fails.push('border');
+  if(Math.min(top.Tmin,bot.Tmin)<num('tmin'))fails.push('tension');
+  if(skew>num('skewMax'))fails.push('skew');
+  if(belt&&!C)fails.push('belt');
+  OV=null;
+  return {W,H,ar,t,L,maxT,maxDiag,Dc,Dmax,Dm,turns,r,rmm,tw,tt,sec,Pcr,PcrE,Le,coil,gsm,ft,rOD,Dret,Dout,DstdMax,Wtube,Wf,WfSpare,WfRet,bH,bD,bt,bs,Wbar,EIr,EIb,EIt,Tt,Tb,stl,sbl,dr,spt,balT,balB,frame,hold,mlen,Gx,ge,n1,n2,belt,C,beltL,bigOD,pods,nM,cur,tAvail,top,bot,skew,J,sd,podH,uh,gov,depthMain,podDepth,geared,gbLen,spr,outboard,folded,pocket,front,zs,tower,guideW,guideD,guideL,pinchMax,minBuck,bowMax,slackMax,time,ratT,microMask,cfExt,fails,fail:fails.length>0,sf};
+}
+
+function drawFront(m){
+  const s=$('front'),p=num('pos')/100*m.t;
+  const ink=css('--ink'),mute=css('--mute'),mask=css('--mask'),tape=css('--tape'),b2=css('--blue2'),unitC=css('--unit');
+  const ff='font-family="Barlow Condensed, Arial Narrow, sans-serif"';
+  const uh=Math.max(m.uh,60)*1.8,W=m.W,H=m.H,side=90,xL=-side/2,xR=W+side/2,bd=num('border');
+  s.setAttribute('viewBox',`${-side-140} ${-uh-bd-160} ${W+2*side+280} ${H+2*uh+2*bd+320}`);
+  s.setAttribute('preserveAspectRatio','xMidYMid meet');
+  let g=`<rect x="${-bd}" y="${-bd}" width="${W+2*bd}" height="${H+2*bd}" fill="${mask}" opacity=".55"/>
+  <rect x="0" y="0" width="${W}" height="${H}" fill="${b2}" stroke="${mute}" stroke-width="3"/>
+  <rect x="-10" y="0" width="${W+20}" height="${p}" fill="${mask}"/><rect x="${xL}" y="${p-m.bH}" width="${W+side}" height="${m.bH}" fill="${ink}"/>
+  <rect x="-10" y="${H-p}" width="${W+20}" height="${p}" fill="${mask}"/><rect x="${xL}" y="${H-p}" width="${W+side}" height="${m.bH}" fill="${ink}"/>
+  <rect x="${-side-50}" y="${-bd-uh}" width="${W+2*side+100}" height="${uh}" rx="10" fill="${unitC}" opacity=".9" stroke="${ink}" stroke-width="4"/>
+  <rect x="${-side-50}" y="${H+bd}" width="${W+2*side+100}" height="${uh}" rx="10" fill="${unitC}" opacity=".9" stroke="${ink}" stroke-width="4"/>`;
+  [[-bd-uh/2,1],[H+bd+uh/2,-1]].forEach(([y,dir])=>{
+    g+=`<rect x="20" y="${y-24}" width="${W-40}" height="48" rx="24" fill="none" stroke="${mute}" stroke-width="3"/>`;
+    if(!m.pods)g+=`<line x1="${xL}" y1="${y+30}" x2="${xR}" y2="${y+30}" stroke="${ink}" stroke-width="8" stroke-dasharray="30 18"/>`;
+    const ends=m.pods?[xL-70,xR+70]:[xL-70];
+    ends.forEach(x=>{const yy=m.folded?y+dir*(m.C*1.8+40):y;g+=`<rect x="${x-34}" y="${yy-34}" width="68" height="68" rx="6" fill="${b2}" stroke="${ink}" stroke-width="3"/>`});
+  });
+  [xL,xR].forEach(x=>{
+    g+=`<rect x="${x-20}" y="${-bd-10}" width="40" height="${m.guideL}" rx="4" fill="none" stroke="${mute}" stroke-width="3" stroke-dasharray="12 8"/>
+    <rect x="${x-20}" y="${H+bd-m.guideL+10}" width="40" height="${m.guideL}" rx="4" fill="none" stroke="${mute}" stroke-width="3" stroke-dasharray="12 8"/>
+    <circle cx="${x}" cy="${-bd-uh/2}" r="30" fill="none" stroke="${tape}" stroke-width="6"/>
+    <circle cx="${x}" cy="${H+bd+uh/2}" r="30" fill="none" stroke="${tape}" stroke-width="6"/>
+    <line x1="${x}" y1="${-bd-uh/2+30}" x2="${x}" y2="${p}" stroke="${tape}" stroke-width="10"/>
+    <line x1="${x}" y1="${H+bd+uh/2-30}" x2="${x}" y2="${H-p}" stroke="${tape}" stroke-width="10"/>`;
+  });
+  g+=`<text x="${W/2}" y="${H/2+35}" text-anchor="middle" ${ff} font-size="110" font-weight="700" fill="${css('--blue')}">${(W/(H-2*p)).toFixed(2)}:1</text>
+  <text x="${W/2}" y="${H+bd+uh+100}" text-anchor="middle" ${ff} font-size="78" fill="${mute}">Top and bottom: same module (roller, hem bar, ${m.pods?'motor pod each end':'motor at one end + cross shaft'})</text>`;
+  s.innerHTML=g;
+}
+
+function drawSec(m){
+  const s=$('sec'),k=2.6;
+  const ink=css('--ink'),mute=css('--mute'),tape=css('--tape'),blue=css('--blue'),unitC=css('--unit'),mask=css('--mask'),b2=css('--blue2');
+  const ff='font-family="Barlow Condensed, Arial Narrow, sans-serif"';
+  const bd=num('border'),x0=40,y0=Math.max(bd,m.bH+4,m.folded?m.C+m.frame/2:0)*k+44;
+  const depth=Math.max(m.depthMain,m.podDepth);
+  const rr=m.DstdMax/2,rz=m.front+rr,ry=num('clr')/2+rr,bz=m.pocket?1:0;
+  let g=`<rect x="${x0+(m.bD+3)*k}" y="${y0-bd*k}" width="${40*k}" height="${bd*k}" fill="${mask}" opacity=".35"/>
+  <text x="${x0+(m.bD+47)*k}" y="${y0-bd*k+14}" ${ff} font-size="12" fill="${mute}">screen frame, ${bd} mm border</text>
+  <rect x="${x0}" y="${y0}" width="${m.depthMain*k}" height="${m.uh*k}" rx="6" fill="${unitC}" stroke="${ink}" stroke-width="1.5"/>
+  <rect x="${x0+bz*k}" y="${y0-m.bH*k}" width="${m.bD*k}" height="${m.bH*k}" fill="none" stroke="${ink}" stroke-width="2.5"/>
+  <text x="${x0+(bz+m.bD/2)*k}" y="${y0-m.bH*k/2+4}" text-anchor="middle" ${ff} font-size="11" fill="${ink}">bar</text>
+  <circle cx="${x0+rz*k}" cy="${y0+ry*k}" r="${rr*k}" fill="none" stroke="${ink}" stroke-width="1.5"/>
+  <circle cx="${x0+rz*k}" cy="${y0+ry*k}" r="${m.rOD/2*k}" fill="none" stroke="${mute}" stroke-dasharray="4 3"/>
+  ${m.pocket?`<path d="M ${x0+(m.bD+1.5)*k} ${y0-m.bH*k} L ${x0+(m.bD+1.5)*k} ${y0-(m.bH+2)*k} L ${x0} ${y0-(m.bH+2)*k} L ${x0} ${y0+ry*k}" fill="none" stroke="${blue}" stroke-width="2"/><line x1="${x0}" y1="${y0+ry*k}" x2="${x0+(rz-rr)*k}" y2="${y0+ry*k}" stroke="${blue}" stroke-width="2"/>`:`<line x1="${x0+(m.bD+1)*k}" y1="${y0}" x2="${x0+(rz-rr)*k}" y2="${y0+ry*k}" stroke="${blue}" stroke-width="2"/>`}
+  <text x="${x0+rz*k}" y="${y0+ry*k+4}" text-anchor="middle" ${ff} font-size="11" fill="${ink}">roller</text>`;
+  if(m.pods){
+    const sz=m.zs,sy=num('clr')/2+m.rmm;
+    g+=`<g opacity=".75"><circle cx="${x0+sz*k}" cy="${y0+sy*k}" r="${m.rmm*k}" fill="none" stroke="${tape}" stroke-width="2" stroke-dasharray="5 3"/>`;
+    if(m.belt){const mz=m.folded?sz:sz+m.C,my=m.folded?sy-m.C:sy;g+=`<rect x="${x0+(mz-m.frame/2)*k}" y="${y0+(my-m.frame/2)*k}" width="${m.frame*k}" height="${m.frame*k}" fill="none" stroke="${mute}" stroke-dasharray="5 3"/><circle cx="${x0+sz*k}" cy="${y0+sy*k}" r="${m.bigOD/2*k}" fill="none" stroke="${mute}" stroke-dasharray="2 3"/>`}
+    g+=`</g><text x="${x0+4}" y="${y0+(m.uh+12)*k+6}" ${ff} font-size="12" fill="${mute}">dashed: end pod (spool${m.belt?', belt pulley, motor':''}) sits beside the roller, outside the mask width${m.folded?'; motor folds up beside the frame':''}</text>`;
+  }else{
+    const sz=m.bD+2+m.DstdMax+4+m.rmm;g+=`<circle cx="${x0+sz*k}" cy="${y0+(num('clr')/2+m.rmm)*k}" r="${m.rmm*k}" fill="none" stroke="${tape}" stroke-width="2"/><circle cx="${x0+sz*k}" cy="${y0+(num('clr')/2+m.rmm)*k}" r="${m.sd/2*k}" fill="${ink}"/>`;
+  }
+  g+=`<line x1="${x0}" y1="${y0+m.uh*k+10}" x2="${x0+depth*k}" y2="${y0+m.uh*k+10}" stroke="${blue}"/>
+  <text x="${x0+depth*k/2}" y="${y0+m.uh*k+24}" text-anchor="middle" ${ff} font-size="13" fill="${blue}">depth about ${depth.toFixed(0)} mm</text>
+  <line x1="${x0-12}" y1="${y0}" x2="${x0-12}" y2="${y0+m.uh*k}" stroke="${blue}"/>
+  <text x="${x0-16}" y="${y0+m.uh*k/2}" text-anchor="end" ${ff} font-size="13" fill="${blue}" transform="rotate(-90 ${x0-16} ${y0+m.uh*k/2})">${m.uh.toFixed(0)} mm</text>`;
+  // tape section inset
+  const tk=7,R=m.sec.R,a=m.sec.a,cx=560,cy=60+R*tk,tw=m.tw;
+  const x1=cx-R*tk*Math.sin(a),y1=cy-R*tk*Math.cos(a),x2=cx+R*tk*Math.sin(a);
+  g+=`<path d="M ${x1} ${y1} A ${R*tk} ${R*tk} 0 0 1 ${x2} ${y1}" fill="none" stroke="${tape}" stroke-width="${Math.max(2,m.tt*tk*3)}"/>
+  <text x="${cx}" y="${y1+num('sag')*tk+22}" text-anchor="middle" ${ff} font-size="12" fill="${blue}">tape ${tw} mm, ${num('sag')} mm curve (7x)</text>
+  <text x="470" y="${y1+num('sag')*tk+44}" ${ff} font-size="13" fill="${ink}">Buckling ${m.Pcr.toFixed(0)} N per tape</text>
+  <text x="470" y="${y1+num('sag')*tk+64}" ${ff} font-size="13" fill="${ink}">Guide ${m.guideW.toFixed(0)} x ${m.guideD.toFixed(0)} x ${m.guideL.toFixed(0)} mm</text>`;
+  s.setAttribute('viewBox',`0 0 680 ${Math.max(290,y0+m.uh*k+50)}`);
+  s.setAttribute('preserveAspectRatio','xMidYMid meet');
+  s.innerHTML=g;
+}
+
+function drawChart(base0){
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const narrow=W<520,pl=40,pr=14,pt=12,pb=30,d0=20,d1=50;
+  const ms=[];for(let d=d0;d<=d1;d++)ms.push(model({dc:d}));
+  const tMax=Math.max(2,Math.ceil(Math.max(...ms.map(m=>m.time))*1.1));
+  const X=d=>pl+(d-d0)/(d1-d0)*(W-pl-pr),Y=t=>pt+(1-t/tMax)*(H-pt-pb);
+  const line=css('--line'),mute=css('--mute'),blue=css('--blue'),redbg=css('--redbg');
+  let g='';
+  ms.forEach(m=>{if(m.fail){const x0=Math.max(pl,X(m.Dc-0.5)),x1=Math.min(W-pr,X(m.Dc+0.5));g+=`<rect x="${x0}" y="${pt}" width="${x1-x0}" height="${H-pt-pb}" fill="${redbg}"/>`}});
+  const step=tMax>20?5:tMax>8?2:1;
+  for(let t=0;t<=tMax;t+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="${line}"/><text x="${pl-6}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="${mute}">${t}</text>`;
+  for(let d=20;d<=(narrow?50:45);d+=narrow?10:5)g+=`<text x="${X(d)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${mute}">${d}</text>`;
+  if(!narrow)g+=`<text x="${W-pr}" y="${H-8}" text-anchor="end" font-size="12" fill="${mute}">mm</text>`;
+  g+=`<text x="${pl+4}" y="${pt+12}" font-size="11" fill="${mute}">seconds</text>`;
+  g+=`<polyline fill="none" stroke="${blue}" stroke-width="2.5" points="${ms.map(m=>X(m.Dc)+','+Y(m.time)).join(' ')}"/>`;
+  g+=`<circle cx="${X(base0.Dc)}" cy="${Y(base0.time)}" r="6" fill="${blue}" stroke="${css('--sheet')}" stroke-width="2"/>`;
+  s.innerHTML=g;
+}
+
+const txt=id=>$(id).selectedOptions[0].text;
+function bomRows(m){
+  const mo=txt('motor'),tp=txt('tp'),bar=txt('bar'),rt=txt('rt'),fab=txt('fab'),drv=txt('drv');
+  const barLen=(m.L/304.8),tapeEach=(m.maxT+30+Math.PI*m.Dc+120)/1000;
+  const nMot=m.nM*2, rows=[
+    ['Tape blades',`4 x ${tp}, cut to about ${tapeEach.toFixed(2)} m each`,m.tw>=25?`one tape measure gives all four; ${A('https://www.homedepot.com/p/Stanley-25-ft-PowerLock-Tape-Measure-33-425D/100019154','Home Depot')}, about $13`:`one tape measure gives all four; ${A('https://www.hanessupply.com/stanley-33-116','Hanes Supply')} about $18, Staples or Walmart up to about $27`],
+    (()=>{const src=MOTOR_SRC[$('motor').value]||['StepperOnline','https://www.omc-stepperonline.com/','check price'];return [m.geared?'Gearmotors':'Motors',`${nMot} x ${mo}, single shaft${m.geared?', 8 mm output':', 5 mm'}${m.spr===400?', 0.9° (400 steps per turn)':''}`,`${A(src[1],src[0])}, ${src[2]} each`]})(),
+    m.belt?['Belt reduction',`${nMot} x GT2 ${m.n1}T (5 mm bore), ${nMot} x GT2 ${m.n2}T (8 mm bore, 6 mm belt), ${nMot} x ${m.beltL} mm closed GT2 6 mm loop`,`${A('https://phidgets.com/?prodid=758','Phidgets')} pulleys about $2.50 to $4; ${A('https://3dprintingcanada.com/products/gt2-6mm-timing-belt-loop-200mm','loops')} about $4`]:(m.geared?null:(m.Gx>1?['Gearboxes',`${nMot} x ${drv}, 5 mm input with built-in coupling, 8 mm keyed output, ${m.gbLen} mm long`,$('drv').value.endsWith('|55')?`${A('https://www.omc-stepperonline.com/mgl-series-planetary-gearbox-gear-ratio-5-1-backlash-30arc-min-for-5mm-shaft-standard-nema-17-stepper-motor-mgl17-g5','StepperOnline MGL17-G5')}, about $13.75 each; motor shaft must be 21.5 to 25 mm long`:'StepperOnline NEMA 17 planetary gearbox']:['Reduction','none, spool on the motor shaft',''])),
+    (m.geared||(m.Gx>1&&!m.belt))&&m.pods?['Spool mounting',`spool clamps straight onto each ${m.geared?'gearmotor':'gearbox'} 8 mm output shaft`,`no separate shaft or bearings needed; ${m.geared?'gearbox is rated about 100 N radial':'MGL gearbox is rated about 300 N radial'}, each tape pulls about 13 N`]:['Spool shafts and bearings',`${m.pods?4:2} x 8 mm steel shaft, about 60 mm, ${m.pods?8:6} x 608 bearings (8 x 22 x 7 mm)${m.pods?'':`, cross shaft ${txt('shaft')} about ${(m.L/1000).toFixed(2)} m`}`,'Amazon or McMaster, about $15 total'],
+    (()=>{const src=TUBE_SRC[$('rt').value];return ['Roller tubes',`2 x ${rt}, cut to ${(m.W+40).toFixed(0)} mm (${((m.W+40)/304.8).toFixed(1)} ft)`,`${A(src[0],'AV Outlet')} or Trivantage, ${src[1]}${$('rt').value.startsWith('50.8')?'':'; wall thickness estimated'}`]})(),
+    ['Roller ends',`4 x 608 bearings in printed end plugs (one per tube end)`,'spring drum end and idle end; Amazon, about $1 each'],
+    (()=>{const src=BAR_SRC[$('bar').value];return ['Hem bars',`2 x ${bar} 6063-T52 tube, ${m.L.toFixed(0)} mm (${barLen.toFixed(1)} ft) each`,`${A(src[1],src[0])}, cut to length; pieces over 8 ft may ship as oversize`]})(),
+    (()=>{const rT=rodFor(m.balT,m.L),rB=rodFor(m.balB,m.L);if(!rT&&!rB)return null;return ['Ballast',`full-length steel rod inside the bar: ${rT?`top ${rT.n} (${rT.N.toFixed(1)} N)`:''}${rB?`${rT?', ':''}bottom ${rB.n} (${rB.N.toFixed(1)} N)`:''}`,'run it the full bar length so the weight stays evenly spread; any hardware store or McMaster']})(),
+    (()=>{const src=FAB_SRC[$('fab').value]||[null,'supplier',''];const pocket=m.pocket?2*(m.bH+m.bD)+25:30;const drop=m.maxT+num('spare')+pocket+40;const ok=2*drop<=1372;const yd=(m.W+40+150)/914.4;
+      return ['Fabric',`${fab}, 54 in wide, ${Math.ceil(yd*2)/2} yd; each mask drop ${drop.toFixed(0)} mm (stroke + spare + ${m.pocket?'bar pocket':'hem'} + tube wrap)`,`railroad it: the 54 in width becomes the drop, ${ok?'so one length gives both masks with no seam':'but two drops do not fit in 54 in, so buy two lengths'}. ${src[0]?A(src[0],src[1]):src[1]}, ${src[2]}`]})(),
+    ['Roller springs',m.spt==='cf'?`constant-force strip springs near ${m.stl} lb (top) and ${m.sbl} lb (bottom), at least ${Math.ceil(m.cfExt/25.4)} in extended length, 5,000+ cycles, coil OD no more than about ${(m.uh-num('clr')).toFixed(0)} mm`:`shade springs sized for ${m.stl} lb and ${m.sbl} lb equivalent`,`${A('https://www.mcmaster.com/constant-force-springs','McMaster-Carr')}, about $8 to $20 each. Catalog loads are not round numbers: buy the nearest and set the printed drum dia so load x drum radius matches (now ${m.dr} mm). Two springs side by side if one coil is too big. Coil sits on a free spool sized to the spring's ID`],
+    ['Drivers and control',`${nMot} x TMC2209 (StealthChop, StallGuard), 1 x ESP32, 24 V supply`,'Amazon, about $35 total'],
+    ['Home switches',`${nMot} x micro switch or hall sensor`,'one per motor, at the 16:9 end'],
+    ['Printed parts',`4 corner guides, ${m.pods?4:2} ${m.folded?'pod towers':'pod housings'}, 4 bar end shoes, 2 spring drums, roller end plugs`,'PETG or nylon']
+  ];
+  return rows.filter(Boolean);
+}
+
+function render(){
+  snap();
+  const m=model();
+  $('drv').disabled=m.geared;$('drv').title=m.geared?'set by the gearmotor':'';
+  $('trav').value=m.t.toFixed(1);
+  $('dcOut').textContent=m.Dc+' mm';$('posOut').textContent=(num('pos')/100*m.t).toFixed(0)+' mm';
+  $('tOut').innerHTML=m.time.toFixed(1)+'<small>s</small>';
+  $('hOut').innerHTML=m.uh.toFixed(0)+'<small>mm</small>';
+  $('govOut').textContent=`Unit height set by the ${m.gov}; depth about ${Math.max(m.depthMain,m.podDepth).toFixed(0)} mm. Spool grows from ${m.Dc} to ${m.Dmax.toFixed(1)} mm over ${m.turns.toFixed(1)} turns. The standard unit covers screens up to about ${m.maxDiag.toFixed(0)}". From 16:9: `+m.ratT.map(x=>`${x.x.toFixed(2)} in ${x.t.toFixed(1)} s`).join(', ')+'.';
+  const bsf=num('bsf'),pl=num('pinch'),bw=num('bowMax'),sl=num('slackMax');
+  const U=[['Load on tapes (N)',u=>`${Math.min(u.lo,u.hi).toFixed(1)} to ${Math.max(u.lo,u.hi).toFixed(1)}`,u=>true],
+    ['Tapes',u=>u.mode,u=>true],
+    ['Load stays one-way',u=>u.oneWay?'yes':'no',u=>u.oneWay],
+    ['Buckling margin',u=>u.comp>0?u.buck.toFixed(0)+'×':'tension',u=>u.buck>=bsf],
+    ['Motor torque margin',u=>u.margin.toFixed(2)+'×',u=>u.margin>=m.sf],
+    ['Pinch force if blocked',u=>u.pinchF.toFixed(0)+' N',u=>u.pinchF<=pl],
+    ['Fabric tension',u=>u.Tmin.toFixed(1)+' N min',u=>u.Tmin>=num('tmin')],
+    ['Fabric evenly taut',u=>u.taut?'yes':`slack ${u.slack.toFixed(2)} mm`,u=>u.slack<=sl],
+    ['Mask edge bow',u=>u.bow.toFixed(2)+' mm',u=>u.bow<=bw],
+    ['On a power cut the mask',u=>u.holds?'stays':'opens',u=>true]];
+  $('units').querySelector('tbody').innerHTML=U.map(([lab,f,ok])=>`<tr><td>${lab}</td><td class="${ok(m.top)?'':'bad'}">${f(m.top)}</td><td class="${ok(m.bot)?'':'bad'}">${f(m.bot)}</td></tr>`).join('');
+  const C=[
+    {t:'Fits the standard unit',v:`${m.t.toFixed(0)} / ${m.maxT} mm`,ok:m.t<=m.maxT,d:`this screen's travel vs unit max; up to about ${m.maxDiag.toFixed(0)}" screens`},
+    {t:'Tape coil stress on spool',v:m.coil.toFixed(0)+' MPa',ok:m.coil<=num('sy'),d:`allowed ${num('sy')} MPa; a smaller spool bends the blade harder`},
+    {t:'Unit height',v:m.uh.toFixed(0)+' mm',ok:m.uh<=num('maxH'),d:`fabric roll ${m.DstdMax.toFixed(0)} mm, end pod ${m.podH.toFixed(0)} mm, limit ${num('maxH')} mm`},
+    {t:'Hem bar hides on the frame border at 16:9',v:`${m.bH.toFixed(0)} / ${num('border')} mm`,ok:m.bH<=num('border'),d:'bar height vs the screen frame border it parks in front of'},
+    m.pods?{t:'Left-right sync',v:'per-side homing',ok:true,d:'each pod homes on its own switch, so the bar is re-squared every time it parks'}:{t:'Left-right skew from shaft twist',v:m.skew.toFixed(2)+' mm',ok:m.skew<=num('skewMax'),d:`far end lags by this much; clock the far spool to cancel it`},
+    m.outboard?{t:'Pod sticks out past the guide',v:`about ${m.outboard.toFixed(0)} mm`,ok:true,d:'motor in line with the spool, so each end of the unit gets this much wider'}:null,
+    m.folded?{t:'Pod tower beside the frame',v:`${m.tower.toFixed(0)} mm`,ok:m.tower<=m.guideL,d:`motor sits above the spool (below it on the top unit), alongside the ${m.guideL.toFixed(0)} mm corner guide`}:null,
+    m.belt?{t:'Belt',v:m.C?`${m.beltL} mm loop`:'no fit',ok:!!m.C,d:m.C?`center distance ${m.C.toFixed(1)} mm; slot the motor mount to tension`:'no stock loop clears the motor'}:{t:'Belt',v:'none',ok:true,d:'no belt in this drive'},
+    {t:'Resolution',v:m.microMask.toFixed(4)+' mm',ok:true,d:`per microstep at mid-spool, ${m.spr} steps per motor turn${m.spr===400?' (set firmware steps per mm to match)':''}`},
+    {t:'Corner guide',v:`${m.guideW.toFixed(0)} × ${m.guideD.toFixed(0)} × ${m.guideL.toFixed(0)} mm`,ok:true,d:'width × depth × length, one per corner; light loads, so it can be 3D printed'}
+  ];
+  $('checks').innerHTML=C.filter(Boolean).map(k=>`<div class="chk ${k.ok?'':'bad'}"><span>${k.t}<br><span class="gov">${k.d}</span></span><b>${k.ok?'':'✕ '}${k.v}</b></div>`).join('');
+  const bom=bomRows(m);
+  $('bom').querySelector('tbody').innerHTML=bom.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  const mo=txt('motor'),S=t=>['§',t,''];
+  const rows=[
+    S('Overview'),
+    ['Screen',`${num('diag')}" 16:9, ${m.W.toFixed(0)} × ${m.H.toFixed(0)} mm`,`travel ${m.t.toFixed(0)} mm per mask to ${m.ar}:1`],
+    ['Layout',`2 identical units (top, bottom flipped), ${m.pods?'a motor pod at each end of each unit':'one motor at one end of each unit with a cross shaft'}`,'fabric masks on spring rollers, positioned by steel tapes in 4 corner guides'],
+    ['Standard unit',`${m.maxT} mm max travel, ${m.uh.toFixed(0)} mm tall, about ${Math.max(m.depthMain,m.podDepth).toFixed(0)} mm deep`,`screens up to about ${m.maxDiag.toFixed(0)}"; firmware sets travel. Cut to width: roller tube, fabric, hem bar, housing${m.pods?'':', cross shaft'}`],
+    S('Masks'),
+    ['Fabric',`${txt('fab')} on ${txt('rt')}, ${(m.W+40).toFixed(0)} mm wide`,`roll ${m.Dout.toFixed(0)} to ${m.Dret.toFixed(0)} mm on this screen`],
+    ['Hem bar',`${txt('bar')} 6063 tube, ${m.L.toFixed(0)} mm, ${m.Wbar.toFixed(1)} N with fittings`,`${m.pocket?'slides into a sewn fabric pocket so the fabric covers its front and no aluminum shows; ':''}parks in front of the ${num('border')} mm frame border at 16:9; bar ends stick out past the fabric into end shoes that ride in the guides and clamp the tape tips`],
+    ['Ballast',`top ${m.balT.toFixed(1)} N${rodFor(m.balT,m.L)?` (${rodFor(m.balT,m.L).n} steel rod, full length)`:''}, bottom ${m.balB.toFixed(1)} N`,'matches the bar sag to the roller so the fabric stays evenly taut'],
+    ['Roller springs',`${m.spt==='cf'?'constant-force strip spring on a':'shade spring,'} ${m.dr} mm drum: top ${m.stl} lb, bottom ${m.sbl} lb`,`fabric tension top ${m.top.Tmin.toFixed(1)} N, bottom ${m.bot.Tmin.toFixed(1)} N minimum; spring extends about ${(m.cfExt/25.4).toFixed(0)} in`],
+    ['Edge straightness',`bow top ${m.top.bow.toFixed(2)} mm, bottom ${m.bot.bow.toFixed(2)} mm at mid width`,`fabric ${m.top.taut&&m.bot.taut?'evenly taut in both units':`slack up to ${m.slackMax.toFixed(2)} mm at mid width`}; set presets to overlap the image edge by about 2 mm`],
+    S('Tapes and spools'),
+    ['Steel tapes',`4 × ${txt('tp')}, ${m.tw} mm, ${m.tt} mm thick, ${num('sag')} mm curve`,`about ${((m.maxT+30+Math.PI*m.Dc+120)/1000).toFixed(2)} m each; keep the hook end riveted on and clamp it in the bar end shoe`],
+    ['Spools',`${m.Dc} mm core, grows to ${m.Dmax.toFixed(1)} mm`,`${m.turns.toFixed(1)} turns for full stroke; coil stress ${m.coil.toFixed(0)} MPa`],
+    ['Corner guides',`${m.guideW.toFixed(0)} × ${m.guideD.toFixed(0)} × ${m.guideL.toFixed(0)} mm, 4 total`,'curved channel holds the tape profile; entry shoe re-forms the curve as tape leaves the spool; printable in PETG or nylon'],
+    ['Buckling',`top ${m.top.comp>0?m.top.buck.toFixed(0)+'×':'tension'}, bottom ${m.bot.comp>0?m.bot.buck.toFixed(0)+'×':'tension'}`,`${m.Pcr.toFixed(0)} N per tape over ${m.Le.toFixed(0)} mm unguided, after a ${num('kd')} kinking knockdown`],
+    S('Drive'),
+    ['Motors',`${m.nM*2} × ${mo}${m.belt?`, GT2 ${m.n1}T to ${m.n2}T (${m.Gx}:1), ${m.beltL} mm loop`:m.geared?'':m.Gx>1?`, ${m.Gx}:1 planetary`:', direct'}`,`${num('rpm')} rpm, run current ${num('cur')}%; rubber-isolated mounts`],
+    m.pods?['Pods',`motor, spool${m.belt?`, ${m.n2}T pulley`:''} and home switch in one housing at each end${m.folded?`, motor folded ${m.C.toFixed(0)} mm up beside the corner guide (tower about ${m.tower.toFixed(0)} mm long, ${m.podDepth.toFixed(0)} mm deep)`:''}`,'no cross shaft: each side homes on its own and re-squares the bar every park']:['Cross shaft',`${txt('shaft')}, about ${(m.L/1000).toFixed(2)} m`,`twist skew ${m.skew.toFixed(2)} mm; bearing about every 1 m`],
+    ['Driver',`TMC2209 per motor, StealthChop`,'StallGuard for backup homing and pinch stop'],
+    S('Control and safety'),
+    ['Homing',`1 switch per motor at the 16:9 end`,'home on power-up and whenever parked at 16:9; soft limits'],
+    ['Power-off',`top ${m.top.holds?'stays':'opens'}, bottom ${m.bot.holds?'stays':'opens'}`,'opening to 16:9 on a power cut is the safe direction'],
+    ['Pinch protection',`top ${m.top.pinchF.toFixed(0)} N, bottom ${m.bot.pinchF.toFixed(0)} N max`,'StallGuard stops or reverses on contact'],
+    S('Performance'),
+    ['Unit size',`${m.uh.toFixed(0)} mm tall`,`set by the ${m.gov}`],
+    ['Speed',`${m.time.toFixed(1)} s full move`,m.ratT.map(x=>`${x.x.toFixed(2)} in ${x.t.toFixed(1)} s`).join(', ')],
+    ['Margins',`torque top ${m.top.margin.toFixed(1)}×, bottom ${m.bot.margin.toFixed(1)}×`,`buckling at least ${isFinite(m.minBuck)?m.minBuck.toFixed(0)+'×':'n/a'}`],
+    ['Precision',`${m.microMask.toFixed(4)} mm per microstep`,`${m.spr} full steps per motor turn; spool growth calibrated out by presets`]
+  ];
+  $('sum').querySelector('tbody').innerHTML=rows.map(r=>r[0]==='§'?`<tr class="sec"><td colspan="3">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  const strip=h=>h.replace(/<[^>]+>/g,'');
+  window.__sumText=rows.map(r=>r[0]==='§'?`\n${r[1].toUpperCase()}`:`${r[0]}: ${r[1]}${r[2]?' ('+r[2]+')':''}`).join('\n').trim()+'\n\nPARTS\n'+bom.map(r=>`${r[0]}: ${strip(r[1])} (${strip(r[2])})`).join('\n')+(m.fail?`\n\nFAILING: ${m.fails.join(', ')}`:'\n\nAll checks pass.');
+  drawFront(m);drawSec(m);drawChart(m);
+  try{const o={};ids.forEach(i=>o[i]=val(i));localStorage.setItem('tapeSizer6',JSON.stringify(o))}catch(e){}
+  return m;
+}
+
+function optimize(){
+  snap();
+  const opt=id=>[...$(id).options].map(o=>o.value);
+  const target=num('tTarget'),tmin=num('tmin'),sf=num('sf');
+  let best=null;
+  for(const tp of opt('tp'))for(let dc=24;dc<=44;dc+=2)for(const bar of opt('bar'))for(const rt of opt('rt'))for(const lay of opt('lay'))for(const drv of opt('drv'))for(const mot of opt('motor')){
+    if(mot.endsWith('|pg')&&!drv.startsWith('5.18'))continue;
+    const tth=num('tth'),sag=tp==='25'?6:4.5;
+    for(const dr of [32,36,40,44,48]){
+    const ov={tp,dc,bar,rt,lay,drv,motor:mot,tth,sag,dr,st:1,sb:1,balT:0,balB:0,cur:100,rpm:240};
+    let m=model(ov);
+    // top ballast so the bar sags at least as much as the roller
+    const need=m.top.Wr*m.EIb/m.EIr-(m.top.Wb)+0.3;
+    const rod=rodFor(need,m.L);ov.balT=rod?Math.round(rod.N*10)/10:0;
+    m=model(ov);
+    const Wt=m.Wbar+ov.balT;
+    const pick=req=>LB.find(v=>v>=req);
+    // top: push mode, at least 1 N one-way push
+    const lbT=pick(Math.max((Wt+m.Wf/2+1)*m.Dout/dr,(Wt+1)*m.Dret/dr,tmin*m.Dret/dr)/4.448);
+    // bottom: enough tension and enough to let fabric redistribute
+    const lbB=pick(Math.max(tmin,m.bot.F/1.6)*m.Dret/dr/4.448);
+    if(lbT==null||lbB==null)continue;
+    ov.st=lbT;ov.sb=lbB;
+    m=model(ov);
+    // lowest current meeting torque margin, then speed for target time
+    const curNeed=Math.max(m.top.tq,m.bot.tq)*sf/(m.hold*0.6);
+    ov.cur=Math.max(20,Math.ceil(curNeed*100/5)*5);if(ov.cur>100)continue;
+    const rpm=Math.min(600,Math.max(60,Math.ceil(m.t/(Math.PI*m.Dm)*m.Gx/target*60/10)*10));ov.rpm=rpm;
+    m=model(ov);
+    if(m.fail)continue;
+    // smaller and straighter first; then quieter (no gear mesh, lower current and speed), shallower, cheaper
+    const score=m.uh+4*m.bowMax+0.05*ov.cur+0.004*ov.rpm+2*Math.max(0,m.time-target)+3*m.slackMax+0.03*Math.max(m.depthMain,m.podDepth)+(m.pods?0:1)+(m.hold>0.45?0.5:0)+(m.Gx>1&&!m.belt?4:0)+0.02*(ov.st+ov.sb);
+    if(!best||score<best.score)best={score,ov,m};
+  }}
+  if(!best){$('optOut').textContent='No combination of the listed parts passes every check for this screen and these limits. Try relaxing the edge bow, unit height or pinch limit.';return}
+  Object.entries(best.ov).forEach(([k,v])=>{$(k).value=String(v)});
+  const m=render();
+  $('optOut').innerHTML=`<b>Best design:</b> ${txt('tp')} on ${m.Dc} mm spools, ${txt('bar')} hem bar, ${txt('rt')} roller, ${m.pods?'motor pod at each end':'one motor and cross shaft'}, ${txt('motor')} with ${txt('drv')}, ${num('cur')}% current at ${num('rpm')} rpm. Springs ${m.stl} lb top and ${m.sbl} lb bottom${m.balT>0?`, ${m.balT.toFixed(1)} N ballast in the top bar`:''}. Unit ${m.uh.toFixed(0)} mm, move ${m.time.toFixed(1)} s, edge bow ${m.bowMax.toFixed(2)} mm. Inputs have been updated.`;
+}
+
+ids.forEach(i=>$(i).addEventListener('input',render));
+$('tp').addEventListener('change',()=>{$('sag').value=$('tp').value==='25'?6:4.5;render()});
+$('optBtn').addEventListener('click',optimize);
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window.__sumText||'');b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy as text',1500)});
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defaults[i]);$('optOut').textContent='';render()});
+const obs=new ResizeObserver(()=>{snap();drawChart(model())});obs.observe($('chart'));
+render();
+window.__opt=optimize;window.__model=()=>{snap();return model()};
+}
+</script>
+</body>
+</html>

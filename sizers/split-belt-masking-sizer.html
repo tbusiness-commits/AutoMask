@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split-belt masking sizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm, a drafting-table tool for one engineer
+   IDEA: a live engineering drawing sheet with a title block of results
+   PICTURE: front view of the screen with the top and bottom units, four short belt tracks, nested panel strips and center motors
+   COLOUR and TYPE: white sheet, ink navy, construction blue, purple belts, red home switches and failing checks; Barlow Condensed + Barlow
+   LAYOUT: drawing beside big results and a top/bottom unit table, chart, inputs, design sheet */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0f141a);--sheet:light-dark(#ffffff,#161d25);--ink:light-dark(#18222e,#e3e9ef);--mute:light-dark(#5a6878,#93a1b0);--line:light-dark(#d5dce4,#2a3440);--blue:light-dark(#1f63c6,#6aa7ff);--blue2:light-dark(#dbe7f8,#1c2d45);--red:light-dark(#c3291c,#ff7a6b);--redbg:light-dark(#fbe5e2,#3a1e1b);--belt:light-dark(#534ab7,#a39cf0);--mask:light-dark(#2a2f36,#05070a);--mask2:light-dark(#3d434c,#14181e);--unit:light-dark(#e1f5ee,#103a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:74ch}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.fig{position:relative;min-height:440px;border-right:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.block{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{font:700 clamp(44px,5.5vw,66px)/1 "Barlow Condensed",sans-serif;color:var(--blue)}
+.big small{font-size:.42em;color:var(--mute);font-weight:600;margin-left:3px}
+.lbl{font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);letter-spacing:.02em}
+.gov{font-size:14px;color:var(--mute)}
+.slider{display:grid;grid-template-columns:96px minmax(0,1fr) 72px;gap:10px;align-items:center}
+.slider output{font:600 20px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+table.u{width:100%;border-collapse:collapse;font-size:15px}
+table.u th{font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.u th:first-child{text-align:left}
+table.u td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font:600 16px "Barlow Condensed",sans-serif}
+table.u td:first-child{text-align:left;font:400 15px Barlow,sans-serif;white-space:normal}
+table.u td.bad{color:var(--red);background:var(--redbg)}
+.checks{display:grid;gap:8px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 12px;border-radius:6px;background:var(--blue2);font-size:15px}
+.chk b{font:600 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.chk.bad{background:var(--redbg)}.chk.bad b{color:var(--red)}
+.chartwrap{margin-top:14px;padding:16px 18px}
+.chartwrap .fig{min-height:230px;border:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--sheet);padding:12px 16px 16px;margin:0}
+legend{font:700 17px "Barlow Condensed",sans-serif;padding:0 6px}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;gap:10px;font-size:15px;margin-top:8px}
+label.f.w{grid-template-columns:minmax(0,1fr) 172px}
+label.f input,label.f select{font:16px Barlow,sans-serif;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
+label.f select{text-align:left;padding:0 4px}
+label.c{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:10px;min-height:40px}
+label.c input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table.sum{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+table.sum th{text-align:left;font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px}
+table.sum td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+table.sum td:nth-child(2){font-weight:600}
+table.sum td:nth-child(3){color:var(--mute);font-size:14px}
+table.sum tr.sec td{font:700 15px "Barlow Condensed",sans-serif;color:var(--blue);background:var(--blue2);border-bottom:0}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+button{font:600 15px Barlow,sans-serif;height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.top>.fig{border-right:0;border-bottom:1px solid var(--line);min-height:340px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Split-belt masking sizer</h1>
+<p class="sub">Separate top and bottom units, each with a center motor driving a split cross-shaft and two short belt loops at its corners. Belts run hidden inside the V-slot, a toothed clamp joins the belt ends, sets the tension and holds the panel. Nested panel strips each carry a window-sash spring, so the drive runs direct with no gearbox and holds unpowered. One standard unit covers a range of screen sizes; firmware sets the travel.</p>
+
+<section class="sheet top">
+  <div class="fig"><svg id="front" aria-label="Front view with top and bottom units"></svg></div>
+  <div class="block">
+    <div class="kpis">
+      <div><div class="lbl">Full move</div><div class="big" id="tOut">0<small>s</small></div></div>
+      <div><div class="lbl">Unit height</div><div class="big" id="hOut">0<small>mm</small></div></div>
+    </div>
+    <div class="gov" id="govOut"></div>
+    <div class="slider"><span class="lbl">Pulley teeth</span><input type="range" id="teeth" min="16" max="60" step="1" value="22"><output id="teethOut"></output></div>
+    <div class="slider"><span class="lbl">Mask travel</span><input type="range" id="pos" min="0" max="100" step="1" value="100"><output id="posOut"></output></div>
+    <table class="u" id="units"><thead><tr><th>Per unit</th><th>Top</th><th>Bottom</th></tr></thead><tbody></tbody></table>
+    <div class="checks" id="checks"></div>
+  </div>
+</section>
+
+<section class="sheet chartwrap">
+  <div class="lbl">Full move time vs pulley size. Red zone fails a check (torque, pinch force, belt alignment with the slots, unit height or track depth). With the belt hidden in the slot, only the tooth count that matches the slot spacing passes. Dot is your pulley.</div>
+  <div class="fig"><svg id="chart" aria-label="Move time versus pulley teeth"></svg></div>
+</section>
+
+<div class="grid">
+  <fieldset><legend>Screen and standard unit</legend>
+    <label class="f">Diagonal (in)<input type="number" id="diag" value="135" step="1"></label>
+    <label class="f">Widest ratio<select id="ar"><option>2.35</option><option selected>2.39</option><option>2.40</option><option>2.76</option></select></label>
+    <label class="f">Travel this screen (mm)<input type="number" id="trav" readonly></label>
+    <label class="f">Unit max travel (mm)<input type="number" id="maxT" value="300" step="10"></label>
+  </fieldset>
+  <fieldset><legend>Masks</legend>
+    <label class="f w">Mask type<select id="mtype"><option value="panel" selected>Rigid panel</option><option value="fabric">Fabric + spring roller</option></select></label>
+    <label class="f">Panel strips (nested)<select id="strips"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label class="f">Strip overlap lip (mm)<input type="number" id="lip" value="15" step="5"></label>
+    <label class="f">Panel overlap past travel (mm)<input type="number" id="ovl" value="25" step="5"></label>
+    <label class="f">Top panel or bar weight (N)<input type="number" id="wt" value="12" step="1"></label>
+    <label class="f">Bottom panel or bar weight (N)<input type="number" id="wb" value="12" step="1"></label>
+    <label class="f">Top roller tension (N, fabric)<input type="number" id="tt" value="12" step="1"></label>
+    <label class="f">Bottom roller tension (N, fabric)<input type="number" id="tb" value="8" step="1"></label>
+    <label class="f">Roller tension change (%)<input type="number" id="dT" value="20" step="5"></label>
+  </fieldset>
+  <fieldset><legend>Springs, friction, safety</legend>
+    <label class="f w">Sash springs<select id="cb"><option value="cf" selected>Constant-force</option><option value="none">None</option></select></label>
+    <label class="f">Spring cancels (% of weight)<input type="number" id="cbk" value="80" step="5" min="0" max="100"></label>
+    <label class="f">Friction per panel end (N)<input type="number" id="fr" value="1" step="0.5"></label>
+    <label class="f">Min one-way net load (N)<input type="number" id="biasN" value="1" step="0.5"></label>
+    <label class="f">Max closing force if blocked (N)<input type="number" id="pinch" value="50" step="5"></label>
+  </fieldset>
+  <fieldset><legend>Drive (each unit)</legend>
+    <label class="f w">Motor (dual shaft)<select id="motor">
+      <option value="28|0.10">NEMA 11</option>
+      <option value="35|0.20">NEMA 14</option>
+      <option value="42|0.42" selected>NEMA 17, 40 mm</option>
+      <option value="42|0.55">NEMA 17, 48 mm</option></select></label>
+    <label class="f">Run current (% of rated)<input type="number" id="cur" value="70" step="5" min="10" max="100"></label>
+    <label class="f">Gear ratio (x:1)<input type="number" id="G" value="1" step="0.01" min="1"></label>
+    <label class="f">Gear efficiency<input type="number" id="ge" value="0.9" step="0.05"></label>
+    <label class="c"><input type="checkbox" id="lock"> Gearbox is self-locking (worm)</label>
+    <label class="f">Required torque margin<input type="number" id="sf" value="1.5" step="0.1"></label>
+    <label class="f">Motor speed (rpm)<input type="number" id="rpm" value="120" step="10"></label>
+    <label class="f">Microsteps<input type="number" id="micro" value="16" step="1"></label>
+  </fieldset>
+  <fieldset><legend>Belt and track</legend>
+    <label class="c"><input type="checkbox" id="inslot" checked> Belt runs hidden inside the V-slot</label>
+    <label class="f w">Extrusion (depth)<select id="ext"><option value="20" selected>2020 (20 deep)</option><option value="40">2040 (40 deep)</option></select></label>
+    <label class="f">Belt inset inside slot (mm)<input type="number" id="inset" value="3" step="0.5"></label>
+    <label class="f w">Belt type<select id="btype"><option value="450" selected>Rubber + fiberglass</option><option value="600">PU + steel core</option><option value="550">PU + aramid core</option></select></label>
+    <label class="f">Belt width (mm)<select id="bw"><option selected>6</option><option>9</option><option>10</option></select></label>
+    <label class="f">Stiffness per mm width (N/mm)<input type="number" id="ksp" value="450" step="25"></label>
+    <label class="f">Clamp length (mm)<input type="number" id="lc" value="30" step="5"></label>
+    <label class="f">Clearance at each belt end (mm)<input type="number" id="ce" value="10" step="5"></label>
+  </fieldset>
+  <fieldset><legend>Unit packaging</legend>
+    <label class="f">Roller tube OD (mm, fabric)<input type="number" id="tube" value="32" step="1"></label>
+    <label class="f">Fabric thickness (mm)<input type="number" id="fab" value="1.2" step="0.1"></label>
+    <label class="f">Unit clearance (mm)<input type="number" id="clr" value="10" step="1"></label>
+    <label class="f">Max unit height (mm)<input type="number" id="maxH" value="200" step="10"></label>
+    <label class="f">Max track depth (mm)<input type="number" id="maxD" value="50" step="5"></label>
+  </fieldset>
+</div>
+
+<section class="sheet chartwrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:17px;color:var(--ink)">Design sheet: split-belt top and bottom units, current inputs</div><button id="copy" type="button">Copy as text</button></div>
+  <table class="sum stack" id="sum"><thead><tr><th>Item</th><th>Spec</th><th>Notes</th></tr></thead><tbody></tbody></table>
+</section>
+<p class="note">Loads use "toward closing" as positive: a top panel's weight helps it close; a bottom panel's weight and both roller springs pull toward open. Each nested strip rides its own carriage with its own constant-force sash spring, so picking up the next strip mid-stroke only adds that strip's small leftover weight. With the belt hidden in the slot, the front and back belt runs sit in opposite slots of the extrusion, so the pulley pitch diameter must match the slot spacing (extrusion depth minus twice the inset); check the belt fits your extrusion's slot. Torque and closing force use the run current setting (running torque about 60% of holding torque at full current). Power-off hold compares the leftover load with friction plus an unpowered stepper's detent (about 5% of holding torque). Belt stiffness values are rough typical figures. Move times ignore acceleration ramps. <button id="reset" type="button">Reset defaults</button></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['teeth','pos','diag','ar','maxT','mtype','strips','lip','ovl','wt','wb','tt','tb','dT','cb','cbk','fr','biasN','pinch','motor','cur','G','ge','lock','sf','rpm','micro','inslot','ext','inset','btype','bw','ksp','lc','ce','tube','fab','clr','maxH','maxD'];
+const val=i=>$(i).type==='checkbox'?$(i).checked:$(i).value;
+const setv=(i,v)=>{if($(i).type==='checkbox')$(i).checked=(v===true||v==='true');else $(i).value=v};
+const defaults={};ids.forEach(i=>defaults[i]=val(i));
+try{const s=JSON.parse(localStorage.getItem('splitSizer2')||'{}');ids.forEach(i=>{if(s[i]!=null)setv(i,s[i])})}catch(e){}
+const num=i=>parseFloat($(i).value)||0;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const RATIOS=[1.85,2.0,2.2,2.35];
+
+function unit(lo,hi,o){
+  const nMax=Math.max(Math.abs(lo),Math.abs(hi)),nMin=Math.min(Math.abs(lo),Math.abs(hi));
+  const oneWay=Math.sign(lo)===Math.sign(hi)&&nMin>=o.biasN;
+  const tq=(nMax+o.Ff)*o.r/(o.G*o.ge), margin=o.tAvail/Math.max(1e-9,tq);
+  const holds=o.lock||nMax<=o.Ff+o.detent*o.G*o.ge/o.r;
+  return {lo,hi,nMax,oneWay,tq,margin,holds,drift:(lo+hi)>0?'closes':'opens'};
+}
+
+function model(teethOverride){
+  const d=num('diag')*25.4,W=d*0.8716,H=d*0.4904,ar=parseFloat($('ar').value);
+  const t=(H-W/ar)/2, perIn=t/num('diag');
+  const maxT=Math.max(num('maxT'),10), maxDiag=maxT/perIn;
+  const N=teethOverride??num('teeth'),circ=2*N,PD=circ/Math.PI,r=PD/2000;
+  const [frame,hold]=$('motor').value.split('|').map(Number);
+  const cur=num('cur')/100;
+  const G=Math.max(1,num('G')),ge=G>1?(num('ge')||0.9):1,lock=$('lock').checked,sf=num('sf');
+  const panel=$('mtype').value==='panel', v=num('dT')/100;
+  const n=panel?Math.max(1,parseInt($('strips').value)):1, lip=num('lip');
+  const Wt=num('wt'),Wb=num('wb'),Tt=num('tt'),Tb=num('tb');
+  const k=$('cb').value==='cf'?num('cbk')/100:0;
+  const o={biasN:num('biasN'),Ff:2*num('fr')*n,r,G,ge,tAvail:hold*0.6*cur,detent:hold*0.05,lock};
+  let top,bot,sprTop,sprBot;
+  if(panel){
+    const rt=(1-k)*Wt,rb=(1-k)*Wb;
+    top=unit(rt/n,rt,o); bot=unit(-rb,-rb/n,o);
+    sprTop=k*Wt/n/2; sprBot=k*Wb/n/2;
+  }else{
+    const eT=Wt-Tt,eB=-(Wb+Tb),fsT=-k*eT,fsB=-k*eB;
+    top=unit(Wt-Tt*(1+v/2)+fsT,Wt-Tt*(1-v/2)+fsT,o);
+    bot=unit(-(Wb+Tb*(1+v/2))+fsB,-(Wb+Tb*(1-v/2))+fsB,o);
+    sprTop=Math.abs(fsT)/2; sprBot=Math.abs(fsB)/2;
+  }
+  const pinchF=o.tAvail*G*ge/r;
+  const screwRpm=num('rpm')/G, time=t/circ/(screwRpm/60);
+  const ratT=RATIOS.filter(x=>x<ar).map(x=>({x,t:time*((H-W/x)/2)/t}));
+  const stepMask=circ/(200*G),microMask=stepMask/(num('micro')||1);
+  const lc=num('lc'),ce=num('ce');
+  const span=maxT+lc+2*ce+PD, loop=2*span+circ, cut=loop+60;
+  const trackLen=span+PD+20, reach=maxT+lc/2+ce+PD;
+  const inslot=$('inslot').checked, ext=parseFloat($('ext').value);
+  const bw=inslot?Math.min(6,num('bw')):num('bw'),EA=num('ksp')*bw;
+  const reqPD=ext-2*num('inset'), reqN=Math.round(Math.PI*reqPD/2), slotOK=!inslot||Math.abs(PD-reqPD)<=1.5;
+  const L1=span-ce, kB=EA*(1/L1+1/(loop-L1));
+  const shift=(panel?0.5:v*Math.max(Tt,Tb)/2)/kB, hyst=2*num('fr')/kB;
+  const ph=t+num('ovl'), stripH=(ph+(n-1)*lip)/n, maxPh=maxT+num('ovl'), maxStrip=(maxPh+(n-1)*lip)/n;
+  const roll=Math.sqrt(num('tube')**2+4*num('fab')*(maxT+150)/Math.PI);
+  const store=panel?maxStrip+10:roll;
+  const uh=Math.max(store,PD+6,frame)+num('clr');
+  const gov=uh-num('clr')===store?(panel?(n>1?'nested panel pocket':'panel pocket'):'fabric roll'):(uh-num('clr')===frame?'motor body':'pulley');
+  const trackW=inslot?20+10:20+bw+12, trackD=inslot?ext+8:PD+18;
+  const fail=Math.min(top.margin,bot.margin)<sf||uh>num('maxH')||trackD>num('maxD')||!slotOK||pinchF>num('pinch')||t>maxT;
+  return {lc,ce,W,H,ar,t,perIn,maxT,maxDiag,N,circ,PD,frame,G,ge,lock,sf,panel,n,lip,top,bot,sprTop,sprBot,k,pinchF,time,screwRpm,ratT,stepMask,microMask,span,loop,cut,trackLen,reach,inslot,ext,reqPD,reqN,slotOK,EA,kB,shift,hyst,ph,stripH,uh,gov,trackW,trackD,fail,bw,o};
+}
+
+function drawFront(m){
+  const s=$('front'),p=num('pos')/100*m.t;
+  const ink=css('--ink'),mute=css('--mute'),mask=css('--mask'),mask2=css('--mask2'),belt=css('--belt'),b2=css('--blue2'),red=css('--red'),unitC=css('--unit');
+  const ff='font-family="Barlow Condensed, Arial Narrow, sans-serif"';
+  const uh=m.uh,W=m.W,H=m.H,side=90,xL=-side/2,xR=W+side/2;
+  s.setAttribute('viewBox',`${-side-60} ${-uh-170} ${W+2*side+120} ${H+2*uh+330}`);
+  s.setAttribute('preserveAspectRatio','xMidYMid meet');
+  const off=m.lc/2+m.ce+m.PD/2, pTop=-off, iTop=m.maxT+off;
+  let g=`<rect x="0" y="0" width="${W}" height="${H}" fill="${b2}" stroke="${mute}" stroke-width="3"/>`;
+  if(m.panel){
+    for(let i=m.n-1;i>=0;i--){
+      const bt=Math.max(0,p-i*(m.stripH-m.lip)), col=i%2?mask2:mask;
+      g+=`<rect x="-20" y="${bt-m.stripH}" width="${W+40}" height="${m.stripH}" fill="${col}" stroke="${mute}" stroke-width="2"/>`;
+      g+=`<rect x="-20" y="${H-bt}" width="${W+40}" height="${m.stripH}" fill="${col}" stroke="${mute}" stroke-width="2"/>`;
+    }
+  }else{
+    g+=`<rect x="-20" y="0" width="${W+40}" height="${p}" fill="${mask}"/><rect x="-26" y="${p-10}" width="${W+52}" height="20" fill="${ink}"/>
+    <rect x="-20" y="${H-p}" width="${W+40}" height="${p}" fill="${mask}"/><rect x="-26" y="${H-p-10}" width="${W+52}" height="20" fill="${ink}"/>`;
+  }
+  g+=`<rect x="${-side}" y="${-uh}" width="${W+2*side}" height="${uh}" rx="10" fill="${unitC}" opacity=".85" stroke="${ink}" stroke-width="4"/>
+  <rect x="${-side}" y="${H}" width="${W+2*side}" height="${uh}" rx="10" fill="${unitC}" opacity=".85" stroke="${ink}" stroke-width="4"/>`;
+  [pTop,H-pTop].forEach(y=>{g+=`<line x1="${xL}" y1="${y}" x2="${W/2-70}" y2="${y}" stroke="${ink}" stroke-width="8" stroke-dasharray="30 18"/><line x1="${W/2+70}" y1="${y}" x2="${xR}" y2="${y}" stroke="${ink}" stroke-width="8" stroke-dasharray="30 18"/><rect x="${W/2-60}" y="${y-60}" width="120" height="120" rx="8" fill="${b2}" stroke="${mute}" stroke-width="3"/>`});
+  [xL,xR].forEach(x=>{
+    [[pTop,iTop,p],[H-pTop,H-iTop,H-p]].forEach(([a,b,cl])=>{
+      g+=`<rect x="${x-m.trackW/2-6}" y="${Math.min(a,b)-12}" width="${m.trackW+12}" height="${Math.abs(b-a)+24}" rx="4" fill="${b2}" stroke="${mute}" stroke-width="3"/>
+      <line x1="${x}" y1="${a}" x2="${x}" y2="${b}" stroke="${belt}" stroke-width="6" ${m.inslot?'stroke-dasharray="14 10"':''}/>
+      <circle cx="${x}" cy="${a}" r="20" fill="none" stroke="${ink}" stroke-width="5"/><circle cx="${x}" cy="${b}" r="20" fill="none" stroke="${ink}" stroke-width="5"/>
+      <rect x="${x-24}" y="${cl-18}" width="48" height="36" rx="4" fill="${ink}"/>`;
+    });
+  });
+  g+=`<rect x="${xL+40}" y="-40" width="30" height="30" fill="${red}"/><rect x="${xL+40}" y="${H+10}" width="30" height="30" fill="${red}"/>
+  <text x="${W/2}" y="${H/2+35}" text-anchor="middle" ${ff} font-size="110" font-weight="700" fill="${css('--blue')}">${(W/(H-2*p)).toFixed(2)}:1</text>
+  <text x="${W/2}" y="${-uh-50}" text-anchor="middle" ${ff} font-size="78" fill="${mute}">Top unit: center motor, split cross-shaft, ${m.panel?(m.n>1?m.n+'-strip panel pocket':'panel pocket'):'roller'}</text>
+  <text x="${W/2}" y="${H+uh+100}" text-anchor="middle" ${ff} font-size="78" fill="${mute}">Bottom unit (mirror)</text>
+  <text x="${xL+80}" y="-60" ${ff} font-size="60" fill="${red}">home</text>`;
+  s.innerHTML=g;
+}
+
+function drawChart(base){
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const narrow=W<520,pl=40,pr=14,pt=12,pb=30;
+  const ms=[];for(let n=16;n<=60;n++)ms.push(model(n));
+  const tMax=Math.max(2,Math.ceil(Math.max(...ms.map(m=>m.time))*1.1));
+  const X=n=>pl+(n-16)/44*(W-pl-pr),Y=t=>pt+(1-t/tMax)*(H-pt-pb);
+  const line=css('--line'),mute=css('--mute'),blue=css('--blue'),redbg=css('--redbg');
+  let g='';
+  ms.forEach(m=>{if(m.fail){const x0=Math.max(pl,X(m.N-0.5)),x1=Math.min(W-pr,X(m.N+0.5));g+=`<rect x="${x0}" y="${pt}" width="${x1-x0}" height="${H-pt-pb}" fill="${redbg}"/>`}});
+  const step=tMax>20?5:tMax>8?2:1;
+  for(let t=0;t<=tMax;t+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="${line}"/><text x="${pl-6}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="${mute}">${t}</text>`;
+  for(let n=20;n<=(narrow?60:50);n+=narrow?20:5)g+=`<text x="${X(n)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${mute}">${n}</text>`;
+  if(!narrow)g+=`<text x="${W-pr}" y="${H-8}" text-anchor="end" font-size="12" fill="${mute}">teeth</text>`;
+  g+=`<text x="${pl+4}" y="${pt+12}" font-size="11" fill="${mute}">seconds</text>`;
+  g+=`<polyline fill="none" stroke="${blue}" stroke-width="2.5" points="${ms.map(m=>X(m.N)+','+Y(m.time)).join(' ')}"/>`;
+  g+=`<circle cx="${X(base.N)}" cy="${Y(base.time)}" r="6" fill="${blue}" stroke="${css('--sheet')}" stroke-width="2"/>`;
+  s.innerHTML=g;
+}
+
+function render(){
+  const m=model();
+  $('trav').value=m.t.toFixed(1);
+  $('teethOut').textContent=m.N+'T';$('posOut').textContent=(num('pos')/100*m.t).toFixed(0)+' mm';
+  $('tOut').innerHTML=m.time.toFixed(1)+'<small>s</small>';
+  $('hOut').innerHTML=m.uh.toFixed(0)+'<small>mm</small>';
+  $('govOut').textContent=`Unit height set by the ${m.gov}. The standard unit (${m.maxT} mm max travel) covers screens up to about ${m.maxDiag.toFixed(0)}" at ${m.ar}:1. From 16:9: `+m.ratT.map(x=>`${x.x.toFixed(2)} in ${x.t.toFixed(1)} s`).join(', ')+'.';
+  const U=[['Leftover load range (N)',u=>`${Math.min(Math.abs(u.lo),Math.abs(u.hi)).toFixed(1)} to ${u.nMax.toFixed(1)}`,u=>true],
+    ['Motor torque margin',u=>u.margin.toFixed(2)+'×',u=>u.margin>=m.sf],
+    ['Load stays one-way',u=>u.oneWay?'yes':'no',u=>u.oneWay],
+    ['Holds with power off',u=>u.holds?'yes':'hold current',u=>true],
+    ['On a power cut the mask',u=>u.holds?'stays':u.drift,u=>true],
+    ['Sash spring, each strip per side (N)',(u,w)=>$('cb').value==='cf'?(w==='t'?m.sprTop:m.sprBot).toFixed(1):'none',u=>true]];
+  $('units').querySelector('tbody').innerHTML=U.map(([lab,f,ok])=>`<tr><td>${lab}</td><td class="${ok(m.top)?'':'bad'}">${f(m.top,'t')}</td><td class="${ok(m.bot)?'':'bad'}">${f(m.bot,'b')}</td></tr>`).join('');
+  const C=[
+    {t:'Fits the standard unit',v:`${m.t.toFixed(0)} / ${m.maxT} mm`,ok:m.t<=m.maxT,d:`this screen's travel vs unit max; up to about ${m.maxDiag.toFixed(0)}" screens`},
+    {t:'Unit height',v:m.uh.toFixed(0)+' mm',ok:m.uh<=num('maxH'),d:`set by the ${m.gov}; max ${num('maxH')} mm${m.panel&&m.n<3?'; 3 strips would shrink it':''}`},
+    {t:'Belt lines up with the V-slot',v:m.inslot?`${m.PD.toFixed(1)} / ${m.reqPD.toFixed(1)} mm`:'open belt',ok:m.slotOK,d:m.inslot?`pulley pitch dia vs slot spacing; ${m.reqN}T matches a ${m.ext===20?'2020':'2040'}`:'belt runs outside the extrusion'},
+    {t:'Closing force if blocked (pinch)',v:m.pinchF.toFixed(0)+' N',ok:m.pinchF<=num('pinch'),d:'at the set run current; StallGuard stops or backs off on contact'},
+    {t:'Resolution',v:m.microMask.toFixed(3)+' mm',ok:true,d:`per microstep; ${m.stepMask.toFixed(3)} mm per full step`},
+    {t:'Belt stretch shift / friction hysteresis',v:`${m.shift.toFixed(2)} / ${m.hyst.toFixed(2)} mm`,ok:m.hyst<=0.5,d:`${m.kB.toFixed(0)} N/mm at the clamp; approach presets from one direction`},
+    {t:'Corner track',v:`${m.trackW.toFixed(0)} × ${m.trackD.toFixed(0)} × ${m.trackLen.toFixed(0)} mm`,ok:m.trackD<=num('maxD'),d:`width × depth × length; reaches about ${m.reach.toFixed(0)} mm down the screen side from each corner`},
+    {t:'Belt to buy',v:(4*m.cut/1000).toFixed(2)+' m',ok:true,d:`4 loops × ${(m.cut/1000).toFixed(2)} m, GT2 ${m.bw} mm open belt`}
+  ];
+  $('checks').innerHTML=C.map(k=>`<div class="chk ${k.ok?'':'bad'}"><span>${k.t}<br><span class="gov">${k.d}</span></span><b>${k.ok?'':'✕ '}${k.v}</b></div>`).join('');
+  const mo=$('motor').selectedOptions[0].text, half=(m.W+90)/2000;
+  const S=t=>['§',t,''];
+  const rows=[
+    S('Overview'),
+    ['Screen',`${num('diag')}" 16:9, ${m.W.toFixed(0)} × ${m.H.toFixed(0)} mm`,`travel ${m.t.toFixed(0)} mm per mask to ${m.ar}:1`],
+    ['Layout','2 units (top, bottom), 4 short belt loops','middle of each screen side stays clear'],
+    ['Standard unit',`${m.maxT} mm max travel`,`one unit design for screens up to about ${m.maxDiag.toFixed(0)}"; firmware sets travel. Cut to width: cross-shaft, panels, unit housing`],
+    S('Masks'),
+    m.panel?['Panels',`${m.n} nested strip${m.n>1?'s':''} per mask, ${m.stripH.toFixed(0)} mm tall, ${(m.W+40).toFixed(0)} mm wide`,`velvet-wrapped foam board or Coroplast, aluminum edge angle on the masking strip; ${m.lip} mm overlap lips pick up the next strip`]:['Fabric masks','fabric on spring rollers, hem bar on the clamps','roller in each unit'],
+    ['Strip guides',m.panel?`each strip on its own V-wheel carriage`:'hem bar carriage only','all ride the same corner extrusion'],
+    S('Drive'),
+    ['Motor, each unit',`${mo}, dual shaft, at center of unit${m.G>1?`, ${m.G}:1 ${m.lock?'worm':'gearbox'}`:', direct drive'}`,`${num('rpm')} rpm, run current ${num('cur')}%; rubber-isolated mount`],
+    ['Cross-shaft, each unit',`2 × 8 mm steel half-shafts ≈ ${half.toFixed(2)} m`,'coupled to each motor shaft end; KFL08 bearings about every meter; flats for set screws'],
+    ['Pulleys',`GT2 ${m.N}T, 6 mm belt, 8 mm bore`,`${m.circ} mm per turn${m.inslot?`; pitch dia ${m.PD.toFixed(1)} mm matches slot spacing ${m.reqPD.toFixed(1)} mm`:''}`],
+    ['Idlers','fixed toothed idlers, same size as pulleys','no slotted mount: tension is set in the clamp'],
+    ['Driver','TMC2209 per motor, StealthChop','StallGuard for backup homing and pinch stop'],
+    S('Belt, clamp and track'),
+    ['Belts',`4 × ${(m.cut/1000).toFixed(2)} m GT2 ${m.bw} mm open belt`,`${(4*m.cut/1000).toFixed(2)} m total; pulley to idler ${m.span.toFixed(0)} mm (sized for max travel)`],
+    ['Belt routing',m.inslot?`hidden inside front and back slots of the ${m.ext===20?'2020':'2040'}`:'open, beside the extrusion',m.inslot?'check the belt fits your extrusion slot; clamp grips through the slot with a T-nut-shaped belt block':''],
+    ['Clamp',`toothed GT2 clamp, ${m.lc} mm, joins both belt ends`,'built-in tension screw pulls the ends together; holds the leading strip bracket; slotted bracket on one side for float'],
+    ['Guide',`${m.ext===20?'2020':'2040'} V-slot, ${m.trackLen.toFixed(0)} mm per corner`,`track ${m.trackW.toFixed(0)} wide × ${m.trackD.toFixed(0)} deep; fits behind a typical screen frame border`],
+    S('Balance, homing, safety'),
+    ['Sash springs',$('cb').value==='cf'?`constant-force, top ${m.sprTop.toFixed(1)} N, bottom ${m.sprBot.toFixed(1)} N per strip per side`:'none',$('cb').value==='cf'?`${4*m.n} springs total; travel ≥ ${(m.maxT+20).toFixed(0)} mm; top pull up, bottom pull up; cancel ${(m.k*100).toFixed(0)}% of weight`:''],
+    ['Homing','1 switch per unit at the 16:9 end','home each unit on power-up and whenever parked at 16:9; soft travel limits in firmware'],
+    ['Pinch protection',`${m.pinchF.toFixed(0)} N max closing force`,'StallGuard stops or reverses on contact'],
+    ['Quiet',`StealthChop, isolated motor mounts`,'felt on strip lips, carriage stops and panel edges'],
+    ['Left/right masking','same unit rotated 90°, vertical split cross-shaft','one unit at each side'],
+    S('Performance'),
+    ['Unit height',`${m.uh.toFixed(0)} mm`,`set by the ${m.gov}`],
+    ['Speed',`${m.time.toFixed(1)} s full move`,m.ratT.map(x=>`${x.x.toFixed(2)} in ${x.t.toFixed(1)} s`).join(', ')],
+    ['Margins',`torque top ${m.top.margin.toFixed(1)}×, bottom ${m.bot.margin.toFixed(1)}×`,`holds with power off: top ${m.top.holds?'yes':'no'}, bottom ${m.bot.holds?'yes':'no'}`],
+    ['Precision',`${m.microMask.toFixed(3)} mm per microstep`,`belt shift ${m.shift.toFixed(2)} mm, hysteresis ${m.hyst.toFixed(2)} mm`]
+  ];
+  $('sum').querySelector('tbody').innerHTML=rows.map(r=>r[0]==='§'?`<tr class="sec"><td colspan="3">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  window.__sumText=rows.map(r=>r[0]==='§'?`\n${r[1].toUpperCase()}`:`${r[0]}: ${r[1]}${r[2]?' ('+r[2]+')':''}`).join('\n').trim();
+  drawFront(m);drawChart(m);
+  try{const o={};ids.forEach(i=>o[i]=val(i));localStorage.setItem('splitSizer2',JSON.stringify(o))}catch(e){}
+}
+$('btype').addEventListener('change',()=>{$('ksp').value=$('btype').value});
+ids.forEach(i=>$(i).addEventListener('input',render));
+['lock','inslot'].forEach(i=>$(i).addEventListener('change',render));
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window.__sumText||'');b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy as text',1500)});
+$('reset').addEventListener('click',()=>{ids.forEach(i=>setv(i,defaults[i]));render()});
+const obs=new ResizeObserver(()=>drawChart(model()));obs.observe($('chart'));
+render();
+}
+</script>
+</body>
+</html>

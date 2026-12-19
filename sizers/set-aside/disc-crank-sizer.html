@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc crank sizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm, a drafting-table tool for one engineer
+   IDEA: a live engineering drawing sheet with a title block of results
+   PICTURE: lever end, rod and worm-driven disc drawn to scale in the header, header height dimensioned
+   COLOUR and TYPE: white sheet, ink navy, construction blue, amber levers, red only for failing checks; Barlow Condensed + Barlow
+   LAYOUT: drawing beside the big header-height result, two charts, inputs in ruled groups */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0f141a);--sheet:light-dark(#ffffff,#161d25);--ink:light-dark(#18222e,#e3e9ef);--mute:light-dark(#5a6878,#93a1b0);--line:light-dark(#d5dce4,#2a3440);--blue:light-dark(#1f63c6,#6aa7ff);--blue2:light-dark(#dbe7f8,#1c2d45);--red:light-dark(#c3291c,#ff7a6b);--redbg:light-dark(#fbe5e2,#3a1e1b);--lever:light-dark(#d98a14,#f2b24a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.fig{position:relative;min-height:380px;border-right:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.block{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.big{font:700 clamp(54px,7vw,84px)/1 "Barlow Condensed",sans-serif;color:var(--blue)}
+.big small{font-size:.4em;color:var(--mute);font-weight:600;margin-left:4px}
+.lbl{font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);letter-spacing:.02em}
+.gov{font-size:14px;color:var(--mute)}
+.slider{display:grid;grid-template-columns:86px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.slider output{font:600 20px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+.checks{display:grid;gap:8px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 12px;border-radius:6px;background:var(--blue2);font-size:15px}
+.chk b{font:600 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.chk.bad{background:var(--redbg)}.chk.bad b{color:var(--red)}
+.min{padding:12px 14px;border:1.5px solid var(--blue);border-radius:8px;font-size:15px}
+.min strong{font:700 22px "Barlow Condensed",sans-serif;color:var(--blue)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}
+.chartwrap{padding:16px 18px}
+.chartwrap .fig{border:0;min-height:240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:14px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--sheet);padding:12px 16px 16px;margin:0}
+legend{font:700 17px "Barlow Condensed",sans-serif;padding:0 6px}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;gap:10px;font-size:15px;margin-top:8px}
+label.f.w{grid-template-columns:minmax(0,1fr) 172px}
+label.f input,label.f select{font:16px Barlow,sans-serif;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
+label.f select{text-align:left;padding:0 4px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+table.sum{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}table.sum th{text-align:left;font:600 14px "Barlow Condensed",sans-serif;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px}table.sum td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}table.sum td:nth-child(2){font-weight:600;white-space:nowrap}table.sum td:nth-child(3){color:var(--mute);font-size:14px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 0;white-space:normal!important}}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+button{font:600 15px Barlow,sans-serif;height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.fig{border-right:0;border-bottom:1px solid var(--line);min-height:300px}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Disc crank sizer</h1>
+<p class="sub">Worm-driven disc at the header center, two pins 180° apart, one rod to each lever. The disc turns 180° from 16:9 to the widest ratio, so the pin radius is half the lever crank. Drag the sizes and watch header height, torque, speed and precision.</p>
+
+<section class="sheet top">
+  <div class="fig"><svg id="draw" aria-label="Header cross-section with lever, rod and disc"></svg></div>
+  <div class="block">
+    <div>
+      <div class="lbl">Header height (inside)</div>
+      <div class="big" id="hOut">0<small>mm</small></div>
+      <div class="gov" id="govOut"></div>
+    </div>
+    <div class="slider"><span class="lbl">Crank c</span><input type="range" id="c" min="10" max="100" step="1" value="35"><output id="cOut"></output></div>
+    <div class="slider"><span class="lbl">Disc angle</span><input type="range" id="phi" min="0" max="180" step="1" value="90"><output id="phiOut"></output></div>
+    <div class="checks" id="checks"></div>
+    <div class="min" id="minBox"></div>
+  </div>
+</section>
+
+<div class="charts">
+  <section class="sheet chartwrap">
+    <div class="lbl">Header height vs lever crank. Red zone fails a check; dot is your crank.</div>
+    <div class="fig"><svg id="chartH" aria-label="Header height versus crank chart"></svg></div>
+  </section>
+  <section class="sheet chartwrap">
+    <div class="lbl">Motor torque needed across the stroke (blue) vs available (dashed). Ticks mark aspect ratios.</div>
+    <div class="fig"><svg id="chartT" aria-label="Motor torque across stroke chart"></svg></div>
+  </section>
+</div>
+
+<div class="grid">
+  <fieldset><legend>Screen</legend>
+    <label class="f">Diagonal (in)<input type="number" id="diag" value="135" step="1"></label>
+    <label class="f">Widest ratio<select id="ar"><option>2.35</option><option selected>2.39</option><option>2.40</option><option>2.76</option></select></label>
+    <label class="f">Lever length L (mm)<input type="number" id="L" readonly></label>
+  </fieldset>
+  <fieldset><legend>Load and precision</legend>
+    <label class="f">Load at bar, both levers (N)<input type="number" id="F" value="40" step="1"></label>
+    <label class="f w">Counterbalance at lever ends<select id="cbType"><option value="cf" selected>Constant-force (pin)</option><option value="tor">Torsion (pivot)</option><option value="none">None</option></select></label>
+    <label class="f">Spring cancels (% of nominal load)<input type="number" id="cbk" value="70" step="5" min="0" max="100"></label>
+    <label class="f">Load variation over travel (%)<input type="number" id="var" value="20" step="5" min="0" max="80"></label>
+    <label class="f">Min one-way bias to keep (%)<input type="number" id="bias" value="15" step="5" min="0" max="60"></label>
+    <label class="f">Play at lever pin (mm)<input type="number" id="play" value="0.05" step="0.01"></label>
+    <label class="f">Allowed mask error (mm)<input type="number" id="tol" value="0.5" step="0.05"></label>
+    <label class="f">Max force per rod (N)<input type="number" id="rodMax" value="250" step="10"></label>
+  </fieldset>
+  <fieldset><legend>Worm drive</legend>
+    <label class="f w">Motor<select id="motor">
+      <option value="28|0.10">NEMA 11</option>
+      <option value="35|0.20" selected>NEMA 14</option>
+      <option value="42|0.42">NEMA 17, 40 mm</option>
+      <option value="42|0.55">NEMA 17, 48 mm</option></select></label>
+    <label class="f">Worm ratio (x:1)<input type="number" id="G" value="50" step="1" min="1"></label>
+    <label class="f">Worm efficiency<input type="number" id="eff" value="0.45" step="0.05"></label>
+    <label class="f">Gearbox rated torque (N·m)<input type="number" id="rated" value="6" step="0.5"></label>
+    <label class="f">Worm backlash (deg)<input type="number" id="bl" value="1" step="0.25"></label>
+    <label class="f">Required torque margin<input type="number" id="sf" value="1.5" step="0.1"></label>
+    <label class="f">Motor speed (rpm)<input type="number" id="rpm" value="600" step="50"></label>
+    <label class="f">Microsteps<input type="number" id="micro" value="16" step="1"></label>
+  </fieldset>
+  <fieldset><legend>Header packaging</legend>
+    <label class="f w">Disc orientation<select id="orient"><option value="v" selected>Upright</option><option value="h">Flat</option></select></label>
+    <label class="f">Gearbox height, upright (mm)<input type="number" id="gbV" value="58" step="1"></label>
+    <label class="f">Gearbox height, flat (mm)<input type="number" id="gbH" value="40" step="1"></label>
+    <label class="f">Disc margin past pin (mm)<input type="number" id="boss" value="8" step="1"></label>
+    <label class="f">Drive clearance (mm)<input type="number" id="clr" value="6" step="1"></label>
+    <label class="f">Below pivot: hub + wall (mm)<input type="number" id="below" value="15" step="1"></label>
+    <label class="f">Above pin: clearance + wall (mm)<input type="number" id="above" value="12" step="1"></label>
+    <label class="f">Pivot outside image edge (mm)<input type="number" id="pout" value="20" step="5"></label>
+  </fieldset>
+</div>
+<section class="sheet chartwrap" style="margin-top:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="lbl" style="font-size:17px;color:var(--ink)">Design sheet: lever module, current inputs</div><button id="copy" type="button">Copy as text</button></div>
+  <table class="sum stack" id="sum"><thead><tr><th>Item</th><th>Spec</th><th>Notes</th></tr></thead><tbody></tbody></table>
+</section>
+<p class="note">Rod length is compressed in the drawing. Upright disc: output shaft points at the screen, so the gearbox and disc stack in header height. Flat disc: shaft vertical, so the disc and most of the gearbox go into header depth instead. Running torque is taken as 60% of motor holding torque. Gearbox height and rated torque defaults are placeholders: replace them with the numbers from the gearmotor's drawing and datasheet. Counterbalance springs act at each lever end, so they lower rod force, pin load, disc torque and motor torque. A constant-force spring pulling the crank pin toward the center cancels the load exactly at every angle; a torsion spring at the pivot (free at the widest ratio, wound 90° at 16:9) follows a straight line instead of the cosine, so it leaves more load near the widest ratio. Torque, rod force and margins use the high end of the load variation; the bias check uses the low end. Play and worm backlash only reach the mask if the load reverses, so keep some net load in one direction. Move times ignore acceleration ramps. <button id="reset" type="button">Reset defaults</button></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['c','phi','diag','ar','F','cbType','cbk','var','bias','pout','play','tol','rodMax','motor','G','eff','rated','bl','sf','rpm','micro','orient','gbV','gbH','boss','clr','below','above'];
+const defaults={};ids.forEach(i=>defaults[i]=$(i).value);
+try{const s=JSON.parse(localStorage.getItem('discSizer2')||'{}');ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
+const num=i=>parseFloat($(i).value)||0;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const RATIOS=[1.85,2.0,2.2,2.35];
+
+function sprS(type,k,th){if(type==='cf')return k*Math.cos(th);if(type==='tor')return k*(1-2*th/Math.PI);return 0}
+function gfun(type,k,f,th){const co=Math.cos(th);if(co<1e-4)return type==='cf'?f-k:type==='tor'?f-0.63662*k:f;return (f*co-sprS(type,k,th))/co}
+function model(cOverride){
+  const d=num('diag')*25.4,W=d*0.8716,H=d*0.4904,ar=parseFloat($('ar').value);
+  const L=(H-W/ar)/2, c=cOverride??num('c'), r=c/2;
+  const [frame,hold]=$('motor').value.split('|').map(Number);
+  const F=num('F'), type=$('cbType').value, k=type==='none'?0:num('cbk')/100, v=num('var')/100, fH=1+v/2, fL=1-v/2;
+  const G=Math.max(1,num('G')),eff=num('eff')||0.45,sf=num('sf');
+  const A=F/2*L/1000;
+  let tDisc=0,gmax=0,gmin=1e9;const Tc=[];
+  for(let p=0;p<=180;p+=1){const pr=p*Math.PI/180,th=Math.asin(Math.min(1,Math.sin(pr/2)**2));
+    const gh=gfun(type,k,fH,th),gl=gfun(type,k,fL,th);const T=A*gh*Math.sin(pr);
+    Tc.push([p,T]);tDisc=Math.max(tDisc,T);gmax=Math.max(gmax,gh);gmin=Math.min(gmin,gl)}
+  const tNo=A*fH;
+  const rodF=F/2*L/c*gmax, rodNo=F/2*L/c*fH;
+  const tMotor=tDisc/(G*eff), tAvail=hold*0.6, margin=tAvail/Math.max(1e-9,tMotor);
+  const gbMargin=num('rated')/Math.max(1e-9,tDisc);
+  const bias=gmin*100;
+  const cfF=k*F/2*L/c, torT=k*A*1000;
+  const slop=num('play')*L/c;
+  const blMask=L/2*num('bl')*Math.PI/180;
+  const stepMask=L/2*(1.8*Math.PI/180)/G, microMask=stepMask/(num('micro')||1);
+  const time=0.5*G/(num('rpm')/60);
+  const ratT=RATIOS.filter(x=>x<ar).map(x=>{const y=(H-W/x)/2;const ph=2*Math.asin(Math.sqrt(Math.min(1,y/L)));return {x,y,phi:ph,t:time*ph/Math.PI}});
+  const discOD=c+2*num('boss');
+  const hLever=num('below')+c+num('above');
+  const up=$('orient').value==='v';
+  const hDrive=(up?Math.max(num('gbV'),discOD,frame):Math.max(num('gbH'),frame))+num('clr');
+  const hdr=Math.max(hLever,hDrive);
+  const cPlay=num('play')*L/num('tol'), cRod=F/2*L*gmax/num('rodMax');
+  const cFloor=hDrive-num('below')-num('above');
+  const rodLen=W/2+num('pout')-r;
+  return {W,H,ar,L,c,r,frame,hold,F,type,k,v,A,Tc,tDisc,tNo,rodF,rodNo,tMotor,tAvail,margin,gbMargin,bias,cfF,torT,slop,blMask,stepMask,microMask,time,ratT,discOD,hLever,hDrive,hdr,cPlay,cRod,cFloor,sf,up,G,eff,rodLen};
+}
+
+function checks(m){
+  return [
+    {t:'Motor torque margin (peak, mid-stroke)',v:m.margin.toFixed(2)+'×',ok:m.margin>=m.sf,d:`needs ${m.tMotor.toFixed(3)} N·m, has ${m.tAvail.toFixed(2)}`},
+    {t:'Gearbox torque rating',v:m.gbMargin.toFixed(2)+'×',ok:m.gbMargin>=m.sf,d:`disc peak ${m.tDisc.toFixed(2)} N·m (${m.tNo.toFixed(2)} without springs), same for any disc size`},
+    {t:'Pin play at mask (only if load reverses)',v:m.slop.toFixed(2)+' mm',ok:m.slop<=num('tol'),d:`lever ratio ${(m.L/m.c).toFixed(1)} : 1`},
+    {t:'Force per rod (peak)',v:m.rodF.toFixed(0)+' N',ok:m.rodF<=num('rodMax'),d:`${m.rodNo.toFixed(0)} N without springs; disc pin radius ${m.r.toFixed(1)} mm, disc OD ${m.discOD.toFixed(0)} mm`},
+    {t:'Load stays one-way (bias, low load)',v:m.bias.toFixed(0)+'%',ok:m.bias>=num('bias'),d:'keeps pin play and worm backlash taken up; lower the spring % if this fails'},
+    {t:'Counterbalance spring, each lever end',v:m.type==='cf'?(m.cfF.toFixed(0)+' N'):m.type==='tor'?((m.torT/1000).toFixed(2)+' N·m'):'none',ok:true,d:m.type==='cf'?`constant-force spring, ${(m.cfF/4.448).toFixed(1)} lbf, at least ${(m.c+10).toFixed(0)} mm of travel, pulling the crank pin toward the center`:m.type==='tor'?`torsion spring, ${(m.torT/112.98).toFixed(1)} lbf·in at 90° wind, free at the widest ratio, rate ${(m.torT/90).toFixed(1)} N·mm/deg`:'add one to cut drive load'},
+    {t:'Full open or close time',v:m.time.toFixed(1)+' s',ok:true,d:`${(0.5*m.G).toFixed(1)} motor turns. From 16:9: `+m.ratT.map(x=>`${x.x.toFixed(2)} in ${x.t.toFixed(1)} s`).join(', ')},
+    {t:'Resolution and backlash (worst, mid-stroke)',v:m.microMask.toFixed(3)+' mm',ok:true,d:`per microstep; ${m.stepMask.toFixed(3)} mm per full step; worm backlash ${m.blMask.toFixed(2)} mm if load ever reversed`}
+  ];
+}
+
+function drawSheet(m){
+  const s=$('draw'),phi=num('phi')*Math.PI/180;
+  const st=(1-Math.cos(phi))/2, th=Math.asin(Math.min(1,st));
+  const px=30,py=m.hdr-num('below');
+  const dx=px+m.L+70, dy=py-m.c/2;
+  const tip=[px+m.L*Math.cos(th),py+m.L*Math.sin(th)];
+  const lp=[px+m.c*Math.sin(th),py-m.c*Math.cos(th)];
+  const dp=[dx-m.r*Math.cos(phi),dy-m.r*Math.sin(phi)];
+  const dp2=[dx+m.r*Math.cos(phi),dy+m.r*Math.sin(phi)];
+  const gbH=m.up?num('gbV'):num('gbH'), gbW=Math.max(gbH,m.discOD)+10;
+  const mx=dx+gbW/2+6, wTot=mx+m.frame+44, barY=py+m.L*Math.sin(th);
+  const blue=css('--blue'),ink=css('--ink'),mute=css('--mute'),lev=css('--lever'),b2=css('--blue2');
+  const ff='font-family="Barlow Condensed, Arial Narrow, sans-serif"';
+  s.setAttribute('viewBox',`-20 -26 ${wTot+20} ${m.hdr+m.L+60}`);
+  s.setAttribute('preserveAspectRatio','xMidYMid meet');
+  let disc;
+  if(m.up){
+    disc=`<circle cx="${dx}" cy="${dy}" r="${m.discOD/2}" fill="${b2}" stroke="${blue}" stroke-width="1.6"/>
+    <circle cx="${dx}" cy="${dy}" r="3" fill="${ink}"/>
+    <circle cx="${dp[0]}" cy="${dp[1]}" r="4" fill="${blue}"/><circle cx="${dp2[0]}" cy="${dp2[1]}" r="4" fill="${blue}"/>
+    <line x1="${dp2[0]}" y1="${dp2[1]}" x2="${dp2[0]+28}" y2="${dp2[1]}" stroke="${blue}" stroke-width="3" stroke-dasharray="5 4"/>`;
+  }else{
+    disc=`<rect x="${dx-m.discOD/2}" y="${dy-4}" width="${m.discOD}" height="8" rx="2" fill="${b2}" stroke="${blue}" stroke-width="1.6"/>
+    <circle cx="${dp[0]}" cy="${dy}" r="4" fill="${blue}"/>`;
+    dp[1]=dy;
+  }
+  s.innerHTML=`
+  <rect x="0" y="0" width="${wTot-20}" height="${m.hdr}" fill="none" stroke="${ink}" stroke-width="1.6"/>
+  <rect x="0" y="${m.hdr}" width="${wTot-20}" height="${Math.max(0,barY-m.hdr)}" fill="${b2}" opacity=".6"/>
+  <line x1="0" y1="${barY}" x2="${wTot-20}" y2="${barY}" stroke="${ink}" stroke-width="5"/>
+  <path d="M ${px+m.L} ${py} A ${m.L} ${m.L} 0 0 1 ${px} ${py+m.L}" fill="none" stroke="${mute}" stroke-dasharray="4 5"/>
+  <rect x="${dx-gbW/2}" y="${dy-gbH/2}" width="${gbW}" height="${gbH}" rx="4" fill="none" stroke="${mute}" stroke-dasharray="3 3"/>
+  <rect x="${mx}" y="${dy-m.frame/2}" width="${m.frame}" height="${m.frame}" rx="3" fill="${b2}" stroke="${mute}" stroke-dasharray="3 3"/>
+  <line x1="${lp[0]}" y1="${lp[1]}" x2="${dp[0]}" y2="${dp[1]}" stroke="${blue}" stroke-width="3"/>
+  ${disc}
+  ${m.type==='cf'?`<line x1="${lp[0]}" y1="${lp[1]}" x2="${px+m.c+38}" y2="${lp[1]}" stroke="${css('--red')}" stroke-width="2"/><circle cx="${px+m.c+46}" cy="${lp[1]}" r="8" fill="none" stroke="${css('--red')}" stroke-width="2"/>`:m.type==='tor'?`<circle cx="${px}" cy="${py}" r="12" fill="none" stroke="${css('--red')}" stroke-width="2" stroke-dasharray="10 4"/>`:''}
+  <line x1="${px}" y1="${py}" x2="${tip[0]}" y2="${tip[1]}" stroke="${lev}" stroke-width="7" stroke-linecap="round"/>
+  <line x1="${px}" y1="${py}" x2="${lp[0]}" y2="${lp[1]}" stroke="${lev}" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="${px}" cy="${py}" r="6" fill="${ink}"/><circle cx="${lp[0]}" cy="${lp[1]}" r="4.5" fill="${blue}"/>
+  <line x1="${wTot-8}" y1="0" x2="${wTot-8}" y2="${m.hdr}" stroke="${blue}" stroke-width="1.2"/>
+  <line x1="${wTot-14}" y1="0" x2="${wTot-2}" y2="0" stroke="${blue}"/><line x1="${wTot-14}" y1="${m.hdr}" x2="${wTot-2}" y2="${m.hdr}" stroke="${blue}"/>
+  <text x="${wTot-14}" y="${m.hdr/2+5}" text-anchor="end" ${ff} font-weight="700" font-size="15" fill="${blue}">${m.hdr.toFixed(0)}</text>
+  <text x="${dx}" y="-8" text-anchor="middle" ${ff} font-size="13" fill="${mute}">Disc + worm box</text>
+  <text x="${mx+m.frame/2}" y="${m.hdr+16}" text-anchor="middle" ${ff} font-size="13" fill="${mute}">Motor</text>
+  <text x="${px}" y="-8" text-anchor="middle" ${ff} font-size="13" fill="${mute}">Lever end</text>
+  <text x="${m.type==='tor'?px+40:px+m.c+46}" y="-8" text-anchor="middle" ${ff} font-size="13" fill="${css('--red')}">${m.type==='none'?'':'Spring'}</text>
+  <text x="${px+m.L*Math.cos(th)*0.45+14}" y="${py+m.L*Math.sin(th)*0.45-6}" ${ff} font-size="13" fill="${mute}">Lever ${m.L.toFixed(0)}</text>
+  <text x="${(wTot-20)*0.72}" y="${barY+20}" text-anchor="middle" ${ff} font-size="13" fill="${mute}">Hem bar, drop ${(m.L*Math.sin(th)).toFixed(0)} mm</text>`;
+}
+
+function axes(s,W,H,pl,pr,pt,pb,xs,ys,X,Y,xl){
+  const line=css('--line'),mute=css('--mute');let g='';
+  ys.forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${line}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${mute}">${v}</text>`);
+  xs.forEach(v=>g+=`<text x="${X(v)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${mute}">${v}</text>`);
+  return g;
+}
+
+function drawH(base){
+  const s=$('chartH'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const narrow=W<420,pl=36,pr=12,pt=10,pb=28;
+  const cs=[];for(let c=10;c<=100;c++)cs.push(model(c));
+  const hMax=Math.ceil(Math.max(...cs.map(m=>m.hdr))*1.1/20)*20;
+  const X=c=>pl+(c-10)/90*(W-pl-pr),Y=h=>pt+(1-h/hMax)*(H-pt-pb);
+  const cMin=Math.max(base.cPlay,base.cRod,10);
+  let g='';
+  if(cMin>10)g+=`<rect x="${pl}" y="${pt}" width="${Math.min(X(cMin),W-pr)-pl}" height="${H-pt-pb}" fill="${css('--redbg')}"/>`;
+  const ys=[];for(let h=0;h<=hMax;h+=hMax>120?40:20)ys.push(h);
+  const xs=narrow?[20,40,60,80,100]:[10,20,30,40,50,60,70,80,90,100];
+  g+=axes(s,W,H,pl,pr,pt,pb,xs,ys,X,Y);
+  g+=`<polyline fill="none" stroke="${css('--blue')}" stroke-width="2.5" points="${cs.map(m=>X(m.c)+','+Y(m.hdr)).join(' ')}"/>`;
+  g+=`<circle cx="${X(base.c)}" cy="${Y(base.hdr)}" r="6" fill="${css('--blue')}" stroke="${css('--sheet')}" stroke-width="2"/>`;
+  s.innerHTML=g;
+}
+
+function drawT(base){
+  const s=$('chartT'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const pl=46,pr=12,pt=10,pb=28;
+  const tMax=Math.max(base.tMotor,base.tAvail)*1.15, k2=1/(base.G*base.eff);
+  const X=p=>pl+p/180*(W-pl-pr),Y=t=>pt+(1-t/tMax)*(H-pt-pb);
+  const step=tMax>0.6?0.2:tMax>0.25?0.1:0.05;
+  const ys=[];for(let t=0;t<=tMax+1e-9;t+=step)ys.push(+t.toFixed(2));
+  let g=axes(s,W,H,pl,pr,pt,pb,[0,45,90,135,180],ys,X,Y);
+  const pts=base.Tc.filter(q=>q[0]%3===0).map(q=>X(q[0])+','+Y(q[1]*k2));
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(base.tAvail)}" y2="${Y(base.tAvail)}" stroke="${css('--red')}" stroke-dasharray="6 4" stroke-width="1.5"/>`;
+  g+=`<polyline fill="none" stroke="${css('--blue')}" stroke-width="2.5" points="${pts.join(' ')}"/>`;
+  base.ratT.forEach(r=>{const x=X(r.phi*180/Math.PI);g+=`<line x1="${x}" x2="${x}" y1="${H-pb}" y2="${H-pb-8}" stroke="${css('--ink')}"/>`;if(W>460)g+=`<text x="${x}" y="${H-pb-12}" text-anchor="middle" font-size="11" fill="${css('--mute')}">${r.x.toFixed(2)}</text>`});
+  const pv=num('phi'),tq=(base.Tc[Math.round(pv)]||[0,0])[1]*k2;g+=`<circle cx="${X(pv)}" cy="${Y(tq)}" r="5" fill="${css('--blue')}" stroke="${css('--sheet')}" stroke-width="2"/>`;
+  g+=`<text x="${pl+4}" y="${pt+12}" font-size="11" fill="${css('--mute')}">N·m at motor</text>`;
+  s.innerHTML=g;
+}
+
+function render(){
+  const m=model();
+  $('L').value=m.L.toFixed(1);
+  $('cOut').textContent=m.c+' mm';$('phiOut').textContent=num('phi')+'°';
+  $('hOut').innerHTML=m.hdr.toFixed(0)+'<small>mm</small>';
+  $('govOut').textContent=m.hLever>=m.hDrive?`Set by the lever crank swing (${m.hLever.toFixed(0)} mm). Drive needs ${m.hDrive.toFixed(0)} mm.`:`Set by the drive (${m.hDrive.toFixed(0)} mm: ${m.up?'gearbox, disc or motor':'gearbox or motor'}). Lever end only needs ${m.hLever.toFixed(0)} mm.`;
+  $('checks').innerHTML=checks(m).map(k=>`<div class="chk ${k.ok?'':'bad'}"><span>${k.t}<br><span class="gov">${k.d}</span></span><b>${k.ok?'':'✕ '}${k.v}</b></div>`).join('');
+  const cMin=Math.ceil(Math.max(m.cPlay,m.cRod,10)), why=m.cPlay>=m.cRod?'pin play':'rod force';
+  const best=model(cMin), floor=Math.ceil(m.cFloor);
+  let txt=`Smallest crank that passes: <strong>${cMin} mm</strong> (limited by ${why}), header ${best.hdr.toFixed(0)} mm.`;
+  if(floor>cMin)txt+=`<br><span class="gov">The drive sets the height below ${floor} mm, so any crank from ${cMin} to ${floor} mm gives the same ${best.hdr.toFixed(0)} mm header. Larger in that range means lower rod force.</span>`;
+  if(m.margin<m.sf||m.gbMargin<m.sf)txt+=`<br><span class="gov">Torque checks don't depend on crank size: change the worm ratio, motor, efficiency or load to pass them.</span>`;
+  $('minBox').innerHTML=txt;
+  const rows=[
+    ['Screen',`${num('diag')}" 16:9, ${m.W.toFixed(0)} × ${m.H.toFixed(0)} mm`,`constant width, widest ratio ${m.ar}:1`],
+    ['Lever length L',`${m.L.toFixed(0)} mm pivot to tip`,`90° = ${m.ar}:1; slotted lever 150 to 270 mm covers about 95" to 170"`],
+    ['Lever tip',`roller in C-channel on hem bar`,`slides ${m.L.toFixed(0)} mm toward the pivot over the stroke`],
+    ['Crank arm c',`${m.c} mm, 90° to lever`,`both crank pins above pivots (mirror image)`],
+    ['Pivot',`608 bearings, ${num('pout')} mm outside image edge`,`levers stay behind the mask fabric`],
+    ['Counterbalance',m.type==='cf'?`constant-force spring, ${m.cfF.toFixed(0)} N (${(m.cfF/4.448).toFixed(1)} lbf) each end`:m.type==='tor'?`torsion spring, ${(m.torT/1000).toFixed(2)} N·m (${(m.torT/112.98).toFixed(1)} lbf·in) at 90° wind`:'none',m.type==='cf'?`pulls crank pin toward center, travel ≥ ${(m.c+10).toFixed(0)} mm; cancels ${(m.k*100).toFixed(0)}% exactly`:m.type==='tor'?`free at ${m.ar}:1, wound 90° at 16:9; cancels ${(m.k*100).toFixed(0)}% at 16:9`:''],
+    ['Push rods',`2 × 6 mm steel, ≈ ${(m.rodLen/1000).toFixed(2)} m c-c`,`M5 rod-end bearings, threaded ends to trim; peak ${m.rodF.toFixed(0)} N in tension`],
+    ['Disc',`pins 180° apart at r = ${m.r.toFixed(1)} mm, OD ${m.discOD.toFixed(0)} mm`,`turns 0 to 180°; drop y = L·sin²(φ/2)`],
+    ['Drive',`${$('motor').selectedOptions[0].text} + ${m.G}:1 worm`,`peak motor ${m.tMotor.toFixed(3)} N·m, margin ${m.margin.toFixed(2)}×; disc peak ${m.tDisc.toFixed(2)} N·m`],
+    ['Move time',`${m.time.toFixed(1)} s full stroke at ${num('rpm')} rpm`,m.ratT.map(x=>`${x.x.toFixed(2)} in ${x.t.toFixed(1)} s`).join(', ')],
+    ['Header height',`${m.hdr.toFixed(0)} mm inside`,m.hLever>=m.hDrive?'set by lever crank swing':'set by drive: enter real gearbox height'],
+    ['One-way bias',`${m.bias.toFixed(0)}% at low load`,`target ≥ ${num('bias')}%`],
+    ['Precision',`${m.microMask.toFixed(3)} mm per microstep`,`pin play ${m.slop.toFixed(2)} mm at mask if load reversed; add flat rocker only if testing shows play matters`]
+  ];
+  $('sum').querySelector('tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  window.__sumText=rows.map(r=>`${r[0]}: ${r[1]}${r[2]?' ('+r[2]+')':''}`).join('\n');
+  drawSheet(m);drawH(m);drawT(m);
+  try{const o={};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('discSizer2',JSON.stringify(o))}catch(e){}
+}
+ids.forEach(i=>$(i).addEventListener('input',render));
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(window.__sumText||'');b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy as text',1500)});
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defaults[i]);render()});
+const obs=new ResizeObserver(()=>{const m=model();drawH(m);drawT(m)});obs.observe($('chartH'));obs.observe($('chartT'));
+render();
+}
+</script>
+</body>
+</html>

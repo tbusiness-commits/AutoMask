@@ -16,6 +16,7 @@ Parametric CadQuery model of the belt-lift masking design from the research doc 
 | `parts.py` | The printed parts and simple stand-ins for bought parts |
 | `build.py` | Writes all outputs and runs a clearance check (fails if parts collide) |
 | `render.py`, `tools/` | Preview scenes (GLB) and the PNGs above |
+| `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). `python render.py --viewer` writes its model files |
 | `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |
 | `out/step/` | Each printed part as STEP (opens in Fusion 360) |
 | `out/belt_lift_assembly.step` | Both units, all four corners, frame and screen for reference |
@@ -50,7 +51,9 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 - The carriage belt tunnel and its tooth comb print as short bridges; check the comb is clean before fitting the belt.
 - About 1 kg of PETG for a full set (solid volume about 1,000 cm3, less with infill).
 
-## Assembly, one corner (bottom-left; the others match)
+## Assembly, one corner (bottom-right as seen from the room; the others match)
+
+Left and right always mean as seen from the seats. `_L` parts go bottom-left and top-right, `_R` parts bottom-right and top-left.
 
 1. Press a 608 bearing into the cheek of the corner block. Press or glue an 8 x 30 dowel pin into each roller plug.
 2. Drive the four wall screws through the corner block **before** fitting the motor (two of them sit behind it). Use a level and the frame edge as the reference; the block's inboard rib clears the frame by 2 mm.

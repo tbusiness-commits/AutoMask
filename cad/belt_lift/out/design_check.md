@@ -19,4 +19,4 @@ Screen 135 in, 2989 x 1682 mm, masks to 2.39:1.
 | Unit height below the frame (mm) | 65 | yes | roller units about 62, corner pods 65 |
 | Corner pod width outside the frame (mm) | 54 | yes |  |
 
-Clearance check, bottom-left corner at park and at full travel (260 mm): no clashes.
+Clearance check, bottom-right corner at park and at full travel (260 mm): no clashes.

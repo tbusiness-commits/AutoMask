@@ -1,7 +1,8 @@
 """Belt-lift masking: every dimension in one place.
 
-Units: mm and N. Coordinates (bottom unit, left corner, as installed):
-  x = along the screen width, 0 at the left image edge, + toward the right
+Units: mm and N. The model is built at the bottom-RIGHT corner as seen from the
+room (left and right are always as seen from the seats). Coordinates:
+  x = along the screen width, 0 at that image edge, + toward the room's left
   y = depth, 0 at the screen face (front of the screen frame), + toward the audience
   z = height, 0 at the bottom image edge, + up
 The top unit is the bottom unit turned 180 deg about the y axis through the
@@ -135,7 +136,7 @@ class P:
     def pitch_d(self):
         return 2 * self.teeth / math.pi
 
-    # layout of the left corner of the bottom unit
+    # layout of the bottom-right corner (seen from the room)
     @property
     def x_t(self):
         """Track center x: motor clears the frame by >= 2 mm with a 4 mm rib between."""

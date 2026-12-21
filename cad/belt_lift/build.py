@@ -45,12 +45,13 @@ def printed_parts(p: P):
     plate_down = [("y", 90)]
     neg_x_down = [("y", -90)]
     return {
-        "corner_block_L": (flat(cb, wall_down), 2, "PETG", "bottom-left and top-right"),
-        "corner_block_R": (flat(mirror_x(cb), wall_down), 2, "PETG", "bottom-right and top-left"),
-        "idler_block_L": (flat(ib, top_down), 2, "PETG", "bottom-left and top-right"),
-        "idler_block_R": (flat(mirror_x(ib), top_down), 2, "PETG", "bottom-right and top-left"),
-        "carriage_L": (flat(ca, plate_down), 2, "PETG", "bottom-left and top-right"),
-        "carriage_R": (flat(mirror_x(ca), [("y", -90)]), 2, "PETG", "bottom-right and top-left"),
+        # left and right as seen from the room; the model is built at the bottom-right corner
+        "corner_block_L": (flat(mirror_x(cb), wall_down), 2, "PETG", "bottom-left and top-right"),
+        "corner_block_R": (flat(cb, wall_down), 2, "PETG", "bottom-right and top-left"),
+        "idler_block_L": (flat(mirror_x(ib), top_down), 2, "PETG", "bottom-left and top-right"),
+        "idler_block_R": (flat(ib, top_down), 2, "PETG", "bottom-right and top-left"),
+        "carriage_L": (flat(mirror_x(ca), [("y", -90)]), 2, "PETG", "bottom-left and top-right"),
+        "carriage_R": (flat(ca, plate_down), 2, "PETG", "bottom-right and top-left"),
         "bar_shoe": (flat(pt.bar_shoe(p), neg_x_down), 4, "PETG", "same part at all four bar ends"),
         "roller_plug_top": (flat(pt.roller_plug(p, p.drum_d_top), neg_x_down), 2, "PETG",
                             f"{p.drum_d_top:.0f} mm drum, top roller, both ends"),
@@ -92,7 +93,7 @@ COL = {
 
 
 def corner_set(p: P):
-    """Everything at the left corner of the bottom unit: (name, workplane, color)."""
+    """Everything at the bottom-right corner (seen from the room): (name, workplane, color)."""
     return [
         ("corner_block", pt.corner_block(p), "printed"), ("idler_block", pt.idler_block(p), "printed"),
         ("carriage", pt.carriage(p), "printed"), ("bar_shoe", pt.bar_shoe(p), "printed"),
@@ -107,9 +108,9 @@ def unit(p: P, top: bool):
     items = []
     plug = pt.roller_plug(p, p.drum_d_top if top else p.drum_d_bot)
     spool = pt.spool(p, p.coil_id_top if top else p.coil_id_bot)
-    for side in ("L", "R"):
+    for side in ("R", "L"):
         for n, wp, c in corner_set(p) + [("roller_plug", plug, "printed"), ("spool", spool, "printed")]:
-            s = wp.val() if side == "L" else wp.mirror("YZ", (p.W / 2, 0, 0)).val()
+            s = wp.val() if side == "R" else wp.mirror("YZ", (p.W / 2, 0, 0)).val()
             items.append((f"{n}_{side}", s, c))
     items += [("hem_bar", pt.hem_bar(p).val(), "alu"), ("roller_tube", pt.roller_tube(p).val(), "alu"),
               ("fabric", pt.fabric_roll(p).val(), "fabric")]
@@ -138,7 +139,7 @@ def build_assembly(p: P):
 
 
 def clearance_check(p: P):
-    """Pairwise solid overlaps at the bottom-left corner, at park and at full travel."""
+    """Pairwise solid overlaps at the bottom-right corner, at park and at full travel."""
     fr, wall = pt.frame_and_wall(p)
     clip = pt.box(-300, 250, -200, 200, -300, 500)
     base = {n: wp for n, wp, _ in corner_set(p)}
@@ -176,7 +177,7 @@ def main():
     for n, v, good, note in checks(p):
         lines.append(f"| {n} | {v} | {'yes' if good else 'NO'} | {note} |")
     clashes = clearance_check(p)
-    lines += ["", "Clearance check, bottom-left corner at park and at full travel "
+    lines += ["", "Clearance check, bottom-right corner at park and at full travel "
               f"({p.travel_max:.0f} mm): " + ("no clashes." if not clashes else "")]
     for t, a, b, v in clashes:
         lines.append(f"- CLASH at travel {t:.0f}: {a} / {b}, {v:.1f} mm3")

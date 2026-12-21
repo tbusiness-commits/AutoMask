@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belt-lift masking 3D model</title>
+<meta name="claude:search" content="Interactive 3D viewer of a motorized screen masking system for a 16:9 projection screen. Orbit and zoom the full assembly or a corner close-up, drag a slider or tap aspect ratio presets to move the top and bottom masks, and inspect each 3D printed part. Dark theater-style page with a large 3D canvas and a control panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1014;--panel:#161a21;--ink:#eceae6;--dim:#9aa0aa;--line:#2a303a;--acc:#e8543a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px 20px 10px;max-width:1400px;margin:auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:700}
+header p{margin:0;color:var(--dim);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;max-width:1400px;margin:auto;padding:10px 20px 24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(72vh,760px);min-height:380px;border-radius:10px;overflow:hidden;background:#07080a}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dim);pointer-events:none}
+aside{background:var(--panel);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:18px}
+h2{font-size:15px;margin:0 0 8px;font-weight:600;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;color:var(--ink);background:#20262f;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.big{font-size:30px;font-weight:700;line-height:1}
+.big small{font-size:15px;color:var(--dim);font-weight:400}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#plist{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
+#plist button{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px}
+#plist span{color:var(--dim);font-size:13px}
+#pinfo{font-size:14px;color:var(--dim)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+.ok{color:#7fd18b}.bad{color:var(--acc)}
+.note{font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+<h1>Belt-lift screen masking</h1>
+<p>Parametric model for the 135 in 16:9 screen. Drag to orbit, scroll or pinch to zoom, right-drag to pan. Move the masks with the slider or a preset.</p>
+</header>
+<main>
+<div id="stage"><div id="load">Loading model, 0 KB</div><div id="hint">Drag to orbit · scroll to zoom · right-drag to pan</div></div>
+<aside>
+<section>
+<h2>View</h2>
+<div class="row" id="views">
+<button id="v-full" aria-pressed="true">Whole screen</button>
+<button id="v-corner" aria-pressed="false">Corner</button>
+<button id="v-parts" aria-pressed="false">Printed parts</button>
+</div>
+</section>
+<section id="maskbox">
+<h2>Mask position</h2>
+<div class="big" id="ar">1.78<small> : 1</small></div>
+<input type="range" id="slider" min="1.778" max="2.39" step="0.001" value="1.778" aria-label="Aspect ratio">
+<div class="row" id="presets"></div>
+<p class="note" id="travel"></p>
+<label class="chk"><input type="checkbox" id="showframe" checked> Show screen and frame</label>
+</section>
+<section id="partbox" hidden>
+<h2>Printed parts, in print orientation</h2>
+<div id="plist"></div>
+<p id="pinfo"></p>
+</section>
+<section>
+<h2>Design check at 135 in</h2>
+<table id="checks"></table>
+</section>
+</aside>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stage = $('stage');
+let loaded = 0;
+const progress = n => { loaded += n; $('load').textContent = `Loading model, ${Math.round(loaded / 1024)} KB`; };
+
+async function getBuf(url) {
+  const r = await fetch(url);
+  const rd = r.body.getReader(); const chunks = []; let len = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); len += value.length; progress(value.length); }
+  const out = new Uint8Array(len); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+  const b64 = JSON.parse(new TextDecoder().decode(out)).glb_base64;
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u.buffer;
+}
+const loader = new GLTFLoader();
+const glb = async url => (await loader.parseAsync(await getBuf(url), '')).scene;
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07080a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-2000, 3000, -4000); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(3000, 1000, 3000); scene.add(fill);
+const camera = new THREE.PerspectiveCamera(35, 1, 5, 40000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage);
+
+const matte = root => root.traverse(o => {
+  if (o.isMesh) { const m = o.material; if ('metalness' in m) { m.metalness = 0.05; m.roughness = 0.7; } m.side = THREE.DoubleSide; }
+});
+
+// model coords (x along width, y toward audience, z up) -> glTF (x, z, -y)
+const g = (x, y, z) => new THREE.Vector3(x, z, -y);
+
+const [meta, stat, mb, mt, parts] = await Promise.all([
+  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json')]);
+$('load').remove();
+[stat, mb, mt, parts].forEach(matte);
+const W = meta.W, H = meta.H;
+const assy = new THREE.Group(); assy.add(stat, mb, mt); scene.add(assy);
+const frameNodes = []; stat.traverse(o => { if (o.name === 'frame' || o.name === 'screen') frameNodes.push(o); });
+
+// fabric: roll plus the drop up to the bar, drawn here so it can follow the bar
+const fabMat = new THREE.MeshStandardMaterial({color: 0x111114, roughness: 1, side: THREE.DoubleSide});
+const fabW = W - 2 * meta.x_tube0 - 2;
+function fabricSet(top) {
+  const grp = new THREE.Group();
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(meta.roll_r, meta.roll_r, fabW, 48, 1, true), fabMat);
+  roll.rotation.z = Math.PI / 2;
+  roll.position.copy(g(W / 2, meta.y_roller, top ? H - meta.z_roller : meta.z_roller));
+  const drop = new THREE.Mesh(new THREE.PlaneGeometry(fabW, 1), fabMat);
+  grp.add(roll, drop); assy.add(grp);
+  return d => {
+    const z0 = meta.z_roller, z1 = meta.bar_bottom_park + d;
+    const h = Math.max(z1 - z0, 1), zc = (z0 + z1) / 2;
+    drop.scale.y = h;
+    drop.position.copy(g(W / 2, meta.y_fab, top ? H - zc : zc));
+  };
+}
+const fabBottom = fabricSet(false), fabTop = fabricSet(true);
+
+// masks
+const ratio = ar => ar <= 1.7781 ? 0 : (H - W / ar) / 2 + meta.park_gap + meta.overlap;
+let cur = 0, target = 0, anim = null;
+function place(d) {
+  cur = d;
+  mb.position.y = d; mt.position.y = -d;
+  fabBottom(d); fabTop(d);
+}
+function setAr(ar, smooth) {
+  $('ar').innerHTML = `${ar.toFixed(2)}<small> : 1</small>`;
+  $('slider').value = ar;
+  target = ratio(ar);
+  $('travel').textContent = `Each mask ${target.toFixed(1)} mm in from park (max ${meta.travel_max.toFixed(0)} mm on the 400 mm track).`;
+  if (!smooth || matchMedia('(prefers-reduced-motion: reduce)').matches) { place(target); anim = null; return; }
+  anim = {from: cur, to: target, t0: performance.now(), dur: 2440 * Math.abs(target - cur) / 220.5 + 200};
+}
+const presets = [1.78, 1.85, 2.0, 2.2, 2.35, 2.39];
+$('presets').innerHTML = presets.map(a => `<button data-ar="${a}">${a.toFixed(2)}</button>`).join('');
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAr(+b.dataset.ar, true); });
+$('slider').addEventListener('input', e => setAr(+e.target.value, false));
+$('showframe').addEventListener('change', e => frameNodes.forEach(n => n.visible = e.target.checked));
+
+// printed parts
+const pbox = new THREE.Group(); scene.add(pbox); pbox.visible = false;
+const pmap = {}; const pnames = new Set(meta.parts.map(p => p.name));
+parts.traverse(o => { if (pnames.has(o.name) && !pmap[o.name]) pmap[o.name] = o; });
+pbox.add(parts);
+let selPart = meta.parts[0].name;
+$('plist').innerHTML = meta.parts.map(p => `<button data-p="${esc(p.name)}" aria-pressed="false">${esc(p.name.replace(/_/g, ' '))}<span>x${p.qty} ${esc(p.mat)}</span></button>`).join('');
+$('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showPart(b.dataset.p); });
+function showPart(name) {
+  selPart = name;
+  for (const [k, n] of Object.entries(pmap)) n.visible = k === name;
+  document.querySelectorAll('#plist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === name));
+  const p = meta.parts.find(q => q.name === name);
+  $('pinfo').textContent = `${p.qty} needed, ${p.mat}, ${p.size} mm as printed. ${p.note}.`;
+  const box = new THREE.Box3().setFromObject(pmap[name]);
+  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
+  frame(c, new THREE.Vector3(1, 0.8, 1.2), r * 1.4);
+}
+
+function frame(c, dir, dist) {
+  controls.target.copy(c);
+  camera.position.copy(c).add(dir.clone().normalize().multiplyScalar(dist));
+  camera.near = dist / 100; camera.far = dist * 50; camera.updateProjectionMatrix();
+  controls.update();
+}
+const views = {
+  full: () => frame(g(W / 2, 0, H / 2), g(0.25, 1, 0.2), 5200),
+  corner: () => frame(g(-90, 10, 60), g(-0.8, 1.2, 0.45), 900),
+  parts: () => showPart(selPart),
+};
+function setView(v) {
+  for (const k of Object.keys(views)) $('v-' + k).setAttribute('aria-pressed', k === v);
+  const isParts = v === 'parts';
+  assy.visible = !isParts; pbox.visible = isParts;
+  $('maskbox').hidden = isParts; $('partbox').hidden = !isParts;
+  views[v]();
+}
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.id.slice(2)); });
+
+$('checks').innerHTML = meta.checks.map(c => `<tr><td>${esc(c.n)}</td><td class="${c.ok ? 'ok' : 'bad'}">${esc(c.v)}</td></tr>`).join('');
+
+resize(); setAr(1.778, false); setView('full');
+renderer.setAnimationLoop(now => {
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.dur), s = k * k * (3 - 2 * k);
+    place(anim.from + (anim.to - anim.from) * s);
+    if (k >= 1) anim = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>

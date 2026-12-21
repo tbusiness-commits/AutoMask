@@ -52,5 +52,72 @@ def main():
     scene_full(p).export(os.path.join(d, "full.glb"), tolerance=0.5, angularTolerance=0.3)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--viewer" not in sys.argv:
     main()
+
+
+# ---------------------------------------------------------------- web viewer models
+def viewer_models(p: P, d):
+    """GLBs for viewer/index.html: static assembly, the two moving groups, and the printed parts."""
+    from build import printed_parts
+    moving = {"carriage", "bar_shoe", "v_wheels", "hem_bar"}
+    groups = {"static": cq.Assembly(name="static"), "move_bottom": cq.Assembly(name="move_bottom"),
+              "move_top": cq.Assembly(name="move_top")}
+    for top in (False, True):
+        for n, s, c in unit(p, top):
+            base = n.rsplit("_", 1)[0] if n.endswith(("_L", "_R")) else n
+            if base == "fabric":
+                continue  # the viewer draws the fabric roll and drop itself
+            g = ("move_top" if top else "move_bottom") if base in moving else "static"
+            groups[g].add(s, name=("t_" if top else "b_") + n, color=COL[c])
+    fb = p.frame_border
+    groups["static"].add(pt.box(-fb, p.W + fb, p.y_wall, 0, -fb, p.H + fb)
+                         .cut(pt.box(0, p.W, -100, 10, 0, p.H)).val(), name="frame", color=COL["frame"])
+    groups["static"].add(pt.box(0, p.W, -12, -10, 0, p.H).val(), name="screen", color=COL["screen"])
+    for k, a in groups.items():
+        a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=0.2)
+        glb_to_json(os.path.join(d, f"{k}.glb"))
+    pa = cq.Assembly(name="parts")
+    for name, (shape, qty, mat, note) in printed_parts(p).items():
+        pa.add(shape, name=name, color=cq.Color(0.85, 0.45, 0.2) if "TPU" in mat else cq.Color(0.3, 0.42, 0.6))
+    pa.export(os.path.join(d, "parts.glb"), tolerance=0.05, angularTolerance=0.15)
+    glb_to_json(os.path.join(d, "parts.glb"))
+
+
+def glb_to_json(path):
+    """The artifact host serves .json but not .glb, so wrap the GLB bytes as base64 in JSON."""
+    import base64
+    import json
+    with open(path, "rb") as f:
+        data = base64.b64encode(f.read()).decode()
+    with open(path[:-4] + ".json", "w") as f:
+        json.dump({"glb_base64": data}, f)
+    os.remove(path)
+
+
+if __name__ == "__main__" and "--viewer" in sys.argv:
+    vd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer")
+    os.makedirs(vd, exist_ok=True)
+    viewer_models(P(), vd)
+
+
+def viewer_meta(p: P, d):
+    import json
+    from build import printed_parts
+    from params import checks
+    parts = []
+    for name, (shape, qty, mat, note) in printed_parts(p).items():
+        bb = shape.BoundingBox()
+        parts.append({"name": name, "qty": qty, "mat": mat, "note": note,
+                      "size": f"{bb.xlen:.0f} x {bb.ylen:.0f} x {bb.zlen:.0f}"})
+    meta = {"W": p.W, "H": p.H, "park_gap": p.park_gap, "overlap": p.image_overlap, "travel_max": p.travel_max,
+            "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
+            "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
+            "bar_bottom_park": p.z_c0 - p.bar_h / 2, "parts": parts,
+            "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
+    with open(os.path.join(d, "model.json"), "w") as f:
+        json.dump(meta, f)
+
+
+if __name__ == "__main__" and "--viewer" in sys.argv:
+    viewer_meta(P(), os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer"))

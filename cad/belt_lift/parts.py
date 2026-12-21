@@ -1,7 +1,7 @@
 """Belt-lift masking: printed parts and stand-in models of bought parts.
 
-Every part is built in installed position for the LEFT corner of the BOTTOM
-unit (see params.py for the axes). build.py mirrors and turns them into the
+Every part is built in installed position for the bottom-RIGHT corner, as
+seen from the room, (see params.py for the axes). build.py mirrors and turns them into the
 other three corners and lays each printed part flat for printing.
 """
 import math
@@ -53,7 +53,7 @@ M3_NUT, M5_NUT = 5.7, 8.2            # across flats, with clearance
 # ---------------------------------------------------------------- corner block
 def corner_block(p: P):
     """Wall bracket: holds the motor, the bottom 30 mm of the track, the roller
-    end bearing and the spring spool. Left hand, bottom unit."""
+    end bearing and the spring spool. Right hand (seen from the room), bottom unit."""
     xt, yt = p.x_t, p.y_t
     zb = p.z_unit_bottom
     m = p.motor_w / 2
@@ -245,7 +245,7 @@ def bar_shoe(p: P):
 
 # ---------------------------------------------------------------- roller plug
 def roller_plug(p: P, drum_d):
-    """Tube end plug + spring drum + stub axle socket. Left end, axis along x."""
+    """Tube end plug + spring drum + stub axle socket. Right end, axis along x."""
     yc, zc = p.y_roller, p.z_roller
     xe = p.x_tube_end
     tid = p.tube_od - 2 * p.tube_wall

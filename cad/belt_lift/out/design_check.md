@@ -6,15 +6,17 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 |---|---|---|---|
 | Pulley pitch dia vs slot spacing (mm) | 12.73 vs 12.80 | yes | handoff rule: within 1.5 mm |
 | Mask travel needed (mm) | 191.7 | yes | 16:9 to 2.39:1 plus 3.0 overlap and 7.0 park gap |
-| Carriage travel available (mm) | 292.4 | yes | 400 mm track covers screens to about 174 in |
+| Carriage travel available (mm) | 293.0 | yes | 400 mm track covers screens to about 174 in |
 | Fabric tension top / bottom (N) | 27.9 / 3.8 | yes | handoff: top 27.4, bottom 3.7, min 3 |
-| Bottom corner, no spring, 60% current: torque margin | 2.07x | yes | load 10.3 N + 2.0 N friction on 20T |
-| Bottom corner, no spring, 70% current: torque margin | 2.42x | yes | load 10.3 N + 2.0 N friction on 20T |
-| Top corner, 40% current: torque margin | 4.51x | yes | load 1.8 N + 2.0 N friction on 20T |
-| Roller spring extension at max travel, top (in) | 16.3 | yes | 1845N3 / 1845N8 extend 24 in |
+| Bottom corner, no spring, 60% current: torque margin | 1.85x | yes | load 10.3 N + 3.5 N friction on 20T |
+| Bottom corner, no spring, 70% current: torque margin | 2.15x | yes | load 10.3 N + 3.5 N friction on 20T |
+| Top corner, 40% current: torque margin | 3.22x | yes | load 1.8 N + 3.5 N friction on 20T |
+| Roller spring extension at max travel, top (in) | 16.4 | yes | 1845N3 / 1845N8 extend 24 in |
 | Roller spring extension at max travel, bottom (in) | 12.9 | yes | 1845N3 / 1845N8 extend 24 in |
 | Bottom bar sag at mid span, 113.8 in (mm) | 1.6 | yes | mask overlaps the image by 3.0 mm |
 | Bottom bar sag at mid span, 135 in (mm) | 2.9 | yes | mask overlaps the image by 3.0 mm |
+| Slide shoe wear life, PETG (moves before a re-preload) | 115,385 | yes | EST: 0.3 mm at 13.0 um/km, 0.2 m per move |
+| Surround depth in front of the screen (mm) | 53.5 | yes | slides: carriage front 32.2 mm |
 | Hem bar length (mm) | 2639 | yes | cut 1 to 2 mm short; shoes capture it |
 | Roller tube length (mm) | 2559 | yes | W + 40, same as handoff |
 | Belt cut length per corner (mm) | 876 | yes | loop 880, 4 corners = 3.50 m |
@@ -23,4 +25,4 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Roller back to wall (mm) | 6.2 | yes | roller sits behind the parked bar, partly behind the screen face |
 | Motor back to wall (mm) | 18.4 | yes | wall 57.2 mm behind the screen face: 1x3 frame + standoff |
 
-Clearance check, bottom-right corner at park and at full travel (292 mm): no clashes.
+Clearance check, bottom-right corner at park and at full travel (293 mm): no clashes.

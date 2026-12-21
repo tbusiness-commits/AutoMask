@@ -63,6 +63,8 @@ def printed_parts(p: P):
                         "holds the velvet box fronts, top and bottom"),
         "trim_standoff": (flat(pt.trim_standoff(p), [("x", 90)]), 4, "PETG", "holds the side trims, 2 per side"),
         "slot_fit_test": (flat(fit, plate_down), 1, "PETG", "print first, test in your V-slot"),
+        **({"slide_shoe": (flat(pt.slide_shoe(p), [("x", -90)]), 18, "iglidur i180 or PETG",
+                           "4 per carriage + 2 spare; test one in the front slot first")} if p.guide == "slides" else {}),
     }
 
 
@@ -102,7 +104,8 @@ def corner_set(p: P):
         ("carriage", pt.carriage(p), "printed"), ("bar_shoe", pt.bar_shoe(p), "printed"),
         ("extrusion_2020x400", pt.extrusion(p), "anod"), ("motor_17HS16", pt.motor(p), "motor"),
         ("pulley_20T", pt.pulley(p), "alu"), ("idler_20T", pt.idler(p), "alu"),
-        ("v_wheels", pt.wheels(p), "wheel"), ("belt", pt.belt(p), "belt"),
+        ("v_wheels", pt.wheels(p), "wheel") if p.guide == "wheels" else ("slide_shoes", pt.slide_shoes(p), "wheel"),
+        ("belt", pt.belt(p), "belt"),
     ]
 
 
@@ -172,15 +175,16 @@ def clearance_check(p: P):
                  "side_return": pt.side_return(p).intersect(clip), "box_bracket": pt.box_bracket(p, pt.box_bracket_xs(p)[0])})
     # contacts that are meant to be there (stand-ins are simplified: plain slots, belt strips)
     ok = {frozenset(x) for x in [
-        ("carriage", "extrusion_2020x400"), ("carriage", "belt"), ("v_wheels", "extrusion_2020x400"),
+        ("carriage", "extrusion_2020x400"), ("carriage", "belt"), ("v_wheels", "extrusion_2020x400"), ("slide_shoes", "extrusion_2020x400"), ("slide_shoes", "carriage"),
         ("motor_17HS16", "pulley_20T"), ("pulley_20T", "belt"), ("idler_20T", "belt"),
         ("hem_bar", "bar_shoe"), ("box_front", "box_bracket"), ("box_front", "side_trim"),
         ("side_trim", "side_return"), ("box_bracket", "wall"), ("side_return", "wall"), ("roller_plug", "roller_tube"), ("fabric", "roller_tube")]}
     clashes = []
     for travel in (0.0, p.travel_max):
         parts = dict(base)
-        for n in ("carriage", "bar_shoe", "v_wheels", "hem_bar"):
-            parts[n] = base[n].translate((0, 0, travel))
+        for n in ("carriage", "bar_shoe", "v_wheels", "slide_shoes", "hem_bar"):
+            if n in base:
+                parts[n] = base[n].translate((0, 0, travel))
         for a, b in itertools.combinations(parts, 2):
             if frozenset((a, b)) in ok:
                 continue

@@ -31,7 +31,6 @@ class P:
 
     # ---------------- velvet covers (stealth) ----------------
     # 1x6 primed MDF (actual 0.75 x 5.5 in) ripped to width, wrapped in black velvet
-    cover_back_y: float = 44.5      # back face of the covers: clears the front carriage wheels (42.3)
     cover_t: float = 19.05
     box_h: float = 82.0             # top/bottom boards: 1x6 ripped to 82 mm
     trim_w: float = 110.0           # side boards: 1x6 ripped to 110 mm
@@ -83,7 +82,17 @@ class P:
     carriage_raise: float = 6.5     # carriage center above the bar center (lowest wheel ~2 mm below the bar)
     plate_t: float = 8.0
     plate_gap: float = 2.0          # carriage plate to track face
-    plate_half_y: float = 22.5
+    plate_half_y: float = 22.5      # wheel carriage
+    # ---------------- carriage guide ----------------
+    guide: str = "slides"           # "slides": printed shoes in the front/back slots (shallow), "wheels": Mini V wheels
+    shoe_len: float = 14.0          # each slide shoe along the track; 2 per arm, 4 per carriage
+    shoe_pitch: float = 32.0        # shoe centers along the track
+    arm_t: float = 3.0              # slide carriage arm over the front/back track face
+    arm_gap: float = 0.5            # arm to track face (the shoe screw pulls the shoe out against the slot lips)
+    # slide shoe wear (EST from igus linear tests on anodized aluminum, 0.11 MPa, 0.34 m/s)
+    wear_um_km: float = 13.0        # PETG/ABS class; iglidur i180 filament tested at ~0.8
+    wear_allow: float = 0.3         # mm of wear before the shoe screws need a quarter turn
+    move_len: float = 0.20          # m per move (16:9 to scope at 135 in is 0.225)
     plate_half_z: float = 27.0
     head_len: float = 40.0
     belt_insert: float = 18.0       # each belt end goes this far into the head
@@ -127,7 +136,8 @@ class P:
     bar_weight: float = 16.8        # N, bar + fittings, EST at 135 in (1 x 1.5 x 0.062 tube, 0.51 kg/m)
     ballast_top: float = 7.6        # N, 1/4 in steel rod in the top bar (keeps the top load as before)
     motor_hold_nm: float = 0.45
-    friction_per_corner: float = 2.0  # EST
+    friction_wheels: float = 2.0    # EST, N per corner on Mini V wheels
+    friction_slides: float = 3.5    # EST, N per corner on preloaded slide shoes
 
     # ---------------- general ----------------
     clr: float = 0.2                # printed fit clearance per side
@@ -174,7 +184,9 @@ class P:
     @property
     def z_tb(self):
         """Track bottom end: a 12 mm socket just below the parked carriage."""
-        low = min(self.z_c0 - self.plate_half_z, self.z_c0 - self.wheel_pitch_z / 2 - self.wheel_od / 2)
+        low = self.z_c0 - self.plate_half_z
+        if self.guide == "wheels":
+            low = min(low, self.z_c0 - self.wheel_pitch_z / 2 - self.wheel_od / 2)
         return low - 2.0 - self.sock_bot
 
     @property
@@ -258,6 +270,29 @@ class P:
         return self.x_t - (self.ext / 2 + self.clr + 4.0) - 12.0
 
     @property
+    def friction_per_corner(self):
+        return self.friction_slides if self.guide == "slides" else self.friction_wheels
+
+    @property
+    def carriage_front(self):
+        """Frontmost y of the carriage."""
+        if self.guide == "slides":
+            return self.y_t + self.ext / 2 + self.arm_gap + self.arm_t
+        return self.y_t + self.wheel_cc_across / 2 + self.wheel_od / 2
+
+    @property
+    def cover_back_y(self):
+        """Back face of the covers: 2 mm clear of the carriage, the bar and the block sockets."""
+        block_front = self.y_t + self.ext / 2 + self.clr + 4.0
+        bar_front = self.bar_back_gap + self.bar_d
+        return round(max(self.carriage_front, block_front, bar_front) + 1.6, 1)
+
+    @property
+    def shoe_screw_dy(self):
+        """Bar shoe screws, either side of the track center."""
+        return 8.0 if self.guide == "slides" else 17.0
+
+    @property
     def frame_face_to_wall(self):
         return self.frame_depth + self.screen_standoff
 
@@ -337,6 +372,12 @@ def checks(p: P):
         sag = 5 * w * L ** 3 / (384 * 69000 * I)
         out.append((f"Bottom bar sag at mid span, {lab} (mm)", f"{sag:.1f}", sag <= p.image_overlap,
                     f"mask overlaps the image by {p.image_overlap} mm"))
+    if p.guide == "slides":
+        km = p.wear_allow * 1000 / p.wear_um_km
+        out.append(("Slide shoe wear life, PETG (moves before a re-preload)", f"{km * 1000 / p.move_len:,.0f}", True,
+                    f"EST: {p.wear_allow} mm at {p.wear_um_km} um/km, {p.move_len} m per move"))
+    out.append(("Surround depth in front of the screen (mm)", f"{p.cover_back_y + p.cover_t:.1f}", True,
+                f"{p.guide}: carriage front {p.carriage_front:.1f} mm"))
     out.append(("Hem bar length (mm)", f"{p.bar_len:.0f}", True, "cut 1 to 2 mm short; shoes capture it"))
     out.append(("Roller tube length (mm)", f"{p.tube_len:.0f}", True, "W + 40, same as handoff"))
     out.append(("Belt cut length per corner (mm)", f"{p.belt_cut:.0f}", True,

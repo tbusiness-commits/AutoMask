@@ -10,8 +10,10 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | 4 | GT2 20T pulley, 5 mm bore, 6 mm belt | ServoCity [GT2 pinion 20T 5 mm](https://www.servocity.com/2mm-pitch-gt2-pinion-timing-pulley-5mm-bore-20-tooth) or OpenBuilds [GT2 20 tooth](https://openbuildspartstore.com/gt2-2m-timing-pulley-20-tooth/) | ~$5 to $8 | Model is 16 OD x 16 long (Adafruit 1251 size). Slide it on the shaft until the belt lines up with the slot |
 | 4 | GT2 20T toothed idler, 5 mm bore, 6 mm belt | Rat Rig [toothed idler 2GT 20T 5 mm](https://us.ratrig.com/3d-printers/v-minion-category/v-minion-parts-accessories/idler-pulley-toothed-for-2gt-20t-5mm-bore-multiple-sizes-and-types.html) | ~$3 to $5 | EST 18 OD x 9 wide; the block slot takes up to 10.2 wide |
 | 1 | GT2 6 mm open belt, 5 m (rubber with fiberglass cords, not steel core) | ServoCity [GT2 6 mm, 5 m](https://www.servocity.com/2mm-pitch-gt2-timing-belt-6mm-width-5-meter-cut-length/) | ~$15 | 4 pieces cut to 876 mm (3.50 m total) |
-| 4 | 2020 V-slot, **black anodized**, 400 mm precut (no cutting) | eBay [2020 V-slot 400 mm, 10 pack](https://www.ebay.com/itm/226473552904), or OpenBuilds [V-slot 20x20](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) cut to 400 | ~$4 to $8 each | Black, for the same reason as the wheels |
-| 16 | Mini V wheel kit, **black** Delrin (wheel + bearings) | OpenBuilds [Delrin Mini V wheel kit](https://openbuildspartstore.com/delrin-mini-v-wheel-kit/) (black) or Rat Rig [Mini V wheel kit](https://ratrig.com/products/mini-v-wheel-kit) | ~$2 each | 15.23 OD x 8.8 wide (Rat Rig listing). No eccentric spacers needed: the back wheels sit in 2 mm slots. Black, so nothing shows past the trim edge |
+| 4 | 2020 V-slot, **black anodized**, 400 mm precut (no cutting) | eBay [2020 V-slot 400 mm, 10 pack](https://www.ebay.com/itm/226473552904), or OpenBuilds [V-slot 20x20](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) cut to 400 | ~$4 to $8 each | Black, so nothing shows past the trim edge |
+| 1 spool (optional) | Slide shoe filament: igus [iglide I180-PF](https://igus.com/product/700), 1.75 mm, 700 g, black (part I180-BL-PF-0175-0700) | igus | check listing | Best wear life; needs an enclosed printer (P2S / H2S are). Black PETG works too, see the README wear table |
+| 1 | Dry PTFE spray lubricant for the slot lips | any hardware store | ~$8 | Light coat, wipe off excess |
+| (wheel option only) 16 | Mini V wheel kit, **black** Delrin (wheel + bearings) | OpenBuilds [Delrin Mini V wheel kit](https://openbuildspartstore.com/delrin-mini-v-wheel-kit/) (black) or Rat Rig [Mini V wheel kit](https://ratrig.com/products/mini-v-wheel-kit) | ~$2 each | Only with `guide = "wheels"` |
 
 ## Mask (unchanged from the handoff tape-lift spec)
 
@@ -29,7 +31,7 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 
 ## Velvet surround (hides the whole mechanism)
 
-The surround reads as one black frame 87 mm wide top and bottom and 115 mm at the sides (the 1x3 wrapped screen has no border of its own). Its back face sits 44.5 mm in front of the screen face, just clear of the carriage wheels, and its front face 64 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
+The surround reads as one black frame 87 mm wide top and bottom and 115 mm at the sides (the 1x3 wrapped screen has no border of its own). Its back face sits 34.5 mm in front of the screen face, just clear of the carriage arms and the block sockets, and its front face 53.5 mm in front (64 mm with the wheel carriage). Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
 
 | Qty | Part | Seller and listing | Approx. price | Notes |
 |---|---|---|---|---|
@@ -45,9 +47,9 @@ The surround reads as one black frame 87 mm wide top and bottom and 115 mm at th
 
 | Qty | Part | Where |
 |---|---|---|
-| 12 | M5 drop-in T-nut for 2020 V-slot | Amazon or OpenBuilds (4 in the corner blocks, 8 in the motor blocks) |
-| 12 | M5 x 10 socket head (T-nut screws, corner and motor blocks, front) | any |
-| 16 | M5 x 30 low-profile or button head + 16 M5 nylock (wheels) | any (Rat Rig lists 25 or 30 mm) |
+| 8 | M5 drop-in T-nut for 2020 V-slot | Amazon or OpenBuilds (2 per motor block, in the back slot) |
+| 8 | M5 x 10 socket head (T-nut screws, from behind through the motor wall) | any |
+| 16 | M3 x 10 flat (countersunk) head, black oxide (slide shoe preload screws) | any |
 | 4 | M5 x 35 + nylock (idler axle) | any |
 | 4 | M5 x 50 + 2 nuts + 2 washers each (spring spool post) | any |
 | 16 | M3 x 8 (motor) | any |

@@ -18,7 +18,7 @@ from params import P  # noqa: E402
 def scene_corner(p: P, travel=0.0):
     a = cq.Assembly(name="corner")
     clip = pt.box(-140, 80, -70, 60, -150, 340)
-    moving = {"carriage", "bar_shoe", "v_wheels"}
+    moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes"}
     for n, wp, c in corner_set(p):
         s = wp.translate((0, 0, travel)) if n in moving else wp
         a.add(s.val(), name=n, color=COL[c])
@@ -62,7 +62,7 @@ if __name__ == "__main__" and "--viewer" not in sys.argv:
 def viewer_models(p: P, d):
     """GLBs for viewer/index.html: static assembly, the two moving groups, and the printed parts."""
     from build import printed_parts
-    moving = {"carriage", "bar_shoe", "v_wheels", "hem_bar"}
+    moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes", "hem_bar"}
     groups = {"static": cq.Assembly(name="static"), "move_bottom": cq.Assembly(name="move_bottom"),
               "move_top": cq.Assembly(name="move_top")}
     for top in (False, True):

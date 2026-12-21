@@ -61,7 +61,7 @@ def corner_block(p: P):
     x_rib_i = (xt + m + 0.6, xt + m + 0.6 + 4.0)          # inner rib (between motor and frame)
     y_mw = (p.y_motor_face, p.y_motor_face + p.motor_wall_t)
     yw0 = p.y_wall
-    z_top_frame_zone = -p.frame_border - 2.0              # stay under the frame where y < 0
+    z_top_frame_zone = -p.mech_keepout - 2.0              # stay below the parked bar zone
 
     # wall plate
     wp = box(x_rib_o[0], p.x_cheek_in, yw0, yw0 + 5, zb, z_top_frame_zone)
@@ -123,8 +123,8 @@ def corner_block(p: P):
 
 
 def wall_screws(p: P):
-    return [(p.x_t - 14, p.z_unit_bottom + 8), (p.x_t + 14, -p.frame_border - 10),
-            (p.x_cheek_in - 14, p.z_unit_bottom + 8), (p.x_cheek_in - 14, -p.frame_border - 10)]
+    return [(p.x_t - 14, p.z_unit_bottom + 8), (p.x_t + 14, -p.mech_keepout - 10),
+            (p.x_cheek_in - 14, p.z_unit_bottom + 8), (p.x_cheek_in - 14, -p.mech_keepout - 10)]
 
 
 def spool_y(p: P):
@@ -372,7 +372,7 @@ def box_front(p: P):
 
 
 def side_trim(p: P):
-    """Side trim (right side as seen from the room): 1x3 MDF, full height of the surround."""
+    """Side trim (right side as seen from the room): 1x6 MDF, full height of the surround."""
     y0 = p.cover_back_y
     z0 = -p.cover_edge_gap - p.box_h
     return box(cover_x_out(p), -p.trim_inner, y0, y0 + p.cover_t, z0, p.H - z0)
@@ -408,7 +408,7 @@ def box_bracket(p: P, x=0.0):
 
 def box_bracket_xs(p: P):
     """Bracket positions along the bottom box: near each end, then at most 550 mm apart."""
-    x0, x1 = -25.0, p.W + 25.0
+    x0, x1 = 15.0, p.W - 15.0
     n = int((x1 - x0) // 550) + 1
     return [x0 + i * (x1 - x0) / n for i in range(n + 1)]
 
@@ -427,8 +427,20 @@ def trim_standoff(p: P, z=600.0):
     return b
 
 
+def screen_frame(p: P):
+    """Screen frame, full size: 1x3 boards laid flat behind the fabric (plus any border).
+    The standoff cleats behind it are not drawn."""
+    fb, bw = p.frame_border, p.frame_board_w
+    return (box(-fb, p.W + fb, -p.frame_depth, -0.6, -fb, p.H + fb)
+            .cut(box(bw, p.W - bw, -p.frame_depth - 1, 1, bw, p.H - bw)))
+
+
+def screen_surface(p: P):
+    return box(0, p.W, -0.6, 0, 0, p.H)
+
+
 def frame_and_wall(p: P):
-    """Screen frame (border) and wall, left-bottom corner region only."""
-    fr = box(-p.frame_border, 200, p.y_wall, 0, -p.frame_border, 450)
+    """Screen frame and wall, bottom-right corner region only."""
+    fr = screen_frame(p).intersect(box(-300, 250, -200, 200, -300, 500))
     wall = box(-250, 200, p.y_wall - 20, p.y_wall, -250, 450)
     return fr, wall

@@ -32,28 +32,29 @@ Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`.
 
 ## Layout in one paragraph
 
-Each corner has one printed **corner block** screwed to the wall just outside the screen frame. It holds the motor (shaft pointing at the audience), the bottom 30 mm of a 400 mm 2020 V-slot track, the 608 bearing for the roller end and the spring spool. The **carriage** rides the track on four Mini V wheels (front and back faces) and grips both belt ends inside the inboard slot. The **bar shoe** plugs into the hem bar end and bolts to the carriage. The belt runs inside the two side slots (3.6 mm in, matching the 20T pitch diameter) up to a toothed idler in the **idler block** at the top of the track. The top unit is the bottom unit turned 180 deg, so the same parts serve all four corners (left and right hand versions).
+Each corner has one printed **corner block** screwed to the wall just outside the screen frame (the mechanism zone is 70 mm outside the image edge, `mech_keepout`). It holds the motor (shaft pointing at the audience), the bottom 30 mm of a 400 mm 2020 V-slot track, the 608 bearing for the roller end and the spring spool. The **carriage** rides the track on four Mini V wheels (front and back faces) and grips both belt ends inside the inboard slot. The **bar shoe** plugs into the hem bar end and bolts to the carriage. The belt runs inside the two side slots (3.6 mm in, matching the 20T pitch diameter) up to a toothed idler in the **idler block** at the top of the track. The top unit is the bottom unit turned 180 deg, so the same parts serve all four corners (left and right hand versions).
 
 ## Stealth
 
 - A black velvet surround (MDF boards and printed brackets, see `BOM.md`) covers the roller, motors, corner tracks and the parked bar. At 16:9 the bar sits 2 mm below the box edge, so nothing of the mechanism shows. When masking, only the mask fabric and its velvet-covered bar come out.
 - The surround's inner edges stay 5 mm outside the image so the projector can't shadow the image (that holds while the lens sits no more than about 4.5 deg above the top image edge, for example 35 cm above it at a 4.5 m throw; raise `cover_edge_gap` if yours is steeper).
 - Everything that can be seen past the trim edges at an angle is black: black anodized V-slot, black Delrin wheels, black PETG parts, GT2 belt hidden inside the slots, and the bar ends flocked.
-- The screen frame border is shown black velvet. The surround already sits in front of most of it, but any strip of border that can still be seen must be black velvet too (most theater screen frames come velvet-wrapped; if yours doesn't, wrap it with the same velvet).
+- The model is set up for Tyler's current screen: 113.8 in, fabric wrapped around a 1x3 frame laid flat, so there is no border and the image runs to the frame edge. The velvet 1x6 boards on all four sides start 5 mm outside the image and form the whole visible border, 140 mm wide all round. If you add a velvet border to the screen later, set `frame_border`.
 - Side view: fit the optional hardboard returns if any seat looks at the screen from far off to the side.
 
-## Key numbers (135 in, from `out/design_check.md`)
+## Key numbers (113.8 in, from `out/design_check.md`)
 
-- Travel needed 224.5 mm (215.5 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 266 mm on a 400 mm track, so this track covers screens to about 160 in. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
+- Travel needed 190.7 mm (181.7 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 266 mm on a 400 mm track, so this track covers screens to about 160 in. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
 - Torque margin per bottom corner with no spring: 1.79x at 60% current, 2.09x at 70%. Top corner 4.8x at 40%.
 - Fabric tension top 27.9 N, bottom 3.8 N (handoff: 27.4 and 3.7).
-- Mechanism: 65 mm below the frame at the corners, 54 mm outside the frame edge, about 40 mm in front of the screen face (front wheels). The surround around it: 145 mm above and below the image, 136 mm at the sides, 61 mm deep from the screen face.
-- Hem bar 3137 mm, roller tube 3029 mm, belt 876 mm per corner.
+- Mechanism: 135 mm below the image edge at the corners, 124 mm outside it at the sides, about 40 mm in front of the screen face (front wheels). The surround around it: 145 mm out from the image on all four sides, 61 mm deep from the screen face.
+- Wall depth: the motors need the wall at least 46 mm behind the screen face. A 1x3 laid flat gives only 19 mm, so the model spaces the frame 38 mm off the wall on 1x2 cleats on edge (57 mm total; `screen_standoff`). If your hangers already hold the frame 27 mm or more off the wall, set `screen_standoff` to that and skip the cleats.
+- Hem bar 2668 mm, roller tube 2559 mm, belt 876 mm per corner.
 
 ## Read before printing
 
 1. **Print `slot_fit_test` first.** The head that grips the belt sits inside the V-slot cavity, and the cavity shape in the model is an estimate from public drawings. Slide the test piece into the end of your extrusion with a belt end in its tunnel (teeth toward the core). It should slide with light drag and the belt should not pull out. If it binds, lower `slot_cavity_w` or `slot_neck_w` in `params.py` and rebuild. This is the main unproven detail of the design (the handoff also flagged it).
-2. **Measure and check** before printing the rest: the roller tube inside diameter (`tube_wall`), the screen frame border width (`frame_border`, assumed 70 mm) and the wall to frame face depth (`frame_face_to_wall`, assumed 60 mm). The corner block size follows from these.
+2. **Measure and check** before printing the rest: the roller tube inside diameter (`tube_wall`), the screen diagonal (`diag_in`, 113.8), the frame board thickness (`frame_depth`, 19 mm for a 1x3 laid flat) and how far your hangers or cleats hold the frame off the wall (`screen_standoff`, assumed 38 mm).
 3. **Springs:** the drums are sized for McMaster 1845N8 (top, 2 per end) and 1845N3 (bottom, 1 per end). If you buy others, set `drum_d_*`, `spring_*` and `coil_id_*` so the design check still shows about 27 N top and 3.7 N bottom.
 
 ## Print settings (Bambu P2S / H2S)
@@ -68,7 +69,7 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 Left and right always mean as seen from the seats. `_L` parts go bottom-left and top-right, `_R` parts bottom-right and top-left.
 
 1. Press a 608 bearing into the cheek of the corner block. Press or glue an 8 x 30 dowel pin into each roller plug.
-2. Drive the four wall screws through the corner block **before** fitting the motor (two of them sit behind it). Use a level and the frame edge as the reference; the block's inboard rib clears the frame by 2 mm.
+2. Drive the four wall screws through the corner block **before** fitting the motor (two of them sit behind it). Use a level and the image edge as the reference; the block's inboard rib sits 72 mm outside the image edge.
 3. Bolt the motor to the motor wall (M3 x 8), shaft toward the room. Fit the 20T pulley, hub toward the motor, and do not tighten yet.
 4. Drop three M5 T-nuts into the track's front and back slots at the bottom end and slide the track into the socket until it sits on the front lip. Fasten (2 x M5 x 12 from behind, 1 x M5 x 10 from the front).
 5. Build the carriage: four Mini V wheels on M5 x 30 (fixed holes at the front, slotted holes at the back). Glue the 5 x 2 mm magnet in the bottom face pocket. Feed one belt end into each end of the head tunnel, teeth toward the core, about 18 mm each. Slide the carriage onto the track from the top with the head in the inboard slot, then set the back wheels snug (no wobble, wheel still turns by finger) and tighten.
@@ -87,6 +88,6 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 ## Known gaps and estimates
 
-- Slot cavity shape (see fit test), idler size, pulley belt offset, frame border and depth, tube inside diameter: all marked EST in `params.py`.
+- Slot cavity shape (see fit test), idler size, pulley belt offset, screen standoff from the wall, tube inside diameter: all marked EST in `params.py`.
 - Spring attachment to the drum assumes a screw through the spring end. Adjust once the springs are in hand.
 - The stand-ins for the extrusion, belt and wheels are simplified, so the clearance check skips those contacts on purpose (listed in `build.py`).

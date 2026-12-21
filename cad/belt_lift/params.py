@@ -18,22 +18,26 @@ import math
 @dataclass
 class P:
     # ---------------- screen and room ----------------
-    diag_in: float = 135.0          # screen diagonal, inches
+    diag_in: float = 113.8          # screen diagonal, inches (Tyler's current screen)
     aspect_screen: float = 16 / 9
     aspect_scope: float = 2.39
-    frame_border: float = 70.0      # EST: screen frame border width (velvet border), each side
-    frame_face_to_wall: float = 60.0  # EST: wall to front face of the screen frame
+    # Screen fabric wrapped around a 1x3 frame laid flat: the image runs to the frame edge.
+    frame_border: float = 0.0       # visible border outside the image, each side (0 = wrapped frame)
+    frame_board_w: float = 63.5     # 1x3 actual width (behind the fabric)
+    frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
+    screen_standoff: float = 38.1   # EST: 1x2 cleats on edge behind the frame (the motors need ~46 mm)
+    mech_keepout: float = 70.0      # mechanism zone outside the image edge (roller, motor, parked bar)
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
     image_overlap: float = 2.0      # bar overlaps the image edge by this at a preset
 
     # ---------------- velvet covers (stealth) ----------------
-    # 1x6 and 1x3 primed MDF (actual 0.75 x 5.5 in and 0.75 x 2.5 in), wrapped in black velvet
+    # 1x6 primed MDF (actual 0.75 x 5.5 in) all round, wrapped in black velvet
     cover_back_y: float = 42.0      # back face of the covers: clears the carriage wheels (40.3)
     cover_t: float = 19.05
     box_h: float = 139.7            # 1x6 actual width
-    trim_w: float = 63.5            # 1x3 actual width
+    trim_w: float = 139.7           # 1x6 actual width (same board as the boxes)
     cover_edge_gap: float = 5.0     # cover edge stays this far outside the image (projector shadow)
-    trim_inner: float = 72.0        # side trim inner edge, from the image edge (hides the carriage)
+    trim_inner: float = 5.0         # side trim inner edge, from the image edge (no screen border to hide behind)
 
     # ---------------- 2020 V-slot track ----------------
     track_len: float = 400.0        # buy 400 mm precut: no cutting
@@ -149,7 +153,7 @@ class P:
     @property
     def x_t(self):
         """Track center x: motor clears the frame by >= 2 mm with a 4 mm rib between."""
-        return -(self.frame_border + 2.2 + 4.0 + 0.8 + self.motor_w / 2)
+        return -(self.mech_keepout + 2.2 + 4.0 + 0.8 + self.motor_w / 2)
 
     @property
     def y_bar0(self):
@@ -217,7 +221,7 @@ class P:
 
     @property
     def z_roller(self):
-        return -self.frame_border - 3.0 - self.roll_max_d / 2
+        return -self.mech_keepout - 3.0 - self.roll_max_d / 2
 
     @property
     def tube_len(self):
@@ -230,6 +234,10 @@ class P:
     @property
     def x_cheek_in(self):
         return self.x_tube_end - 3.0 - self.drum_len - 3.0
+
+    @property
+    def frame_face_to_wall(self):
+        return self.frame_depth + self.screen_standoff
 
     @property
     def y_wall(self):
@@ -302,11 +310,14 @@ def checks(p: P):
     out.append(("Roller tube length (mm)", f"{p.tube_len:.0f}", True, "W + 40, same as handoff"))
     out.append(("Belt cut length per corner (mm)", f"{p.belt_cut:.0f}", True,
                 f"loop {p.belt_loop:.0f}, 4 corners = {4 * p.belt_cut / 1000:.2f} m"))
-    unit_h = -p.frame_border - p.z_unit_bottom
-    out.append(("Unit height below the frame (mm)", f"{unit_h:.0f}", unit_h <= 70,
-                "roller units about 62, corner pods 65"))
-    corner_w = -p.frame_border - (p.x_t - 4.3 - p.motor_w / 2)
-    out.append(("Corner pod width outside the frame (mm)", f"{corner_w:.0f}", True, ""))
+    unit_h = -p.z_unit_bottom
+    out.append(("Mechanism below the image edge (mm)", f"{unit_h:.0f}", unit_h <= p.box_h - p.cover_edge_gap + 1,
+                f"hidden by the {p.box_h:.0f} mm velvet box"))
+    corner_w = -(p.x_t - 4.3 - p.motor_w / 2)
+    out.append(("Corner pod outside the image edge (mm)", f"{corner_w:.0f}", True, ""))
+    motor_back = p.y_motor_face - p.motor_len
+    out.append(("Motor back to wall (mm)", f"{motor_back - p.y_wall:.1f}", motor_back - p.y_wall >= 5,
+                f"wall {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + standoff"))
     return out
 
 

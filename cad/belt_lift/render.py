@@ -36,10 +36,8 @@ def scene_full(p: P, with_covers=False):
     for top in (False, True):
         for n, s, c in unit(p, top):
             a.add(s, name=("t_" if top else "b_") + n, color=COL[c])
-    fb = p.frame_border
-    a.add(pt.box(-fb, p.W + fb, p.y_wall, 0, -fb, p.H + fb).cut(pt.box(0, p.W, -100, 10, 0, p.H)).val(),
-          name="frame", color=COL["frame"])
-    a.add(pt.box(0, p.W, -12, -10, 0, p.H).val(), name="screen", color=COL["screen"])
+    a.add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
+    a.add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
     if with_covers:
         for n, s, c in covers(p):
             a.add(s, name=n, color=COL[c])
@@ -74,10 +72,8 @@ def viewer_models(p: P, d):
                 continue  # the viewer draws the fabric roll and drop itself
             g = ("move_top" if top else "move_bottom") if base in moving else "static"
             groups[g].add(s, name=("t_" if top else "b_") + n, color=COL[c])
-    fb = p.frame_border
-    groups["static"].add(pt.box(-fb, p.W + fb, p.y_wall, 0, -fb, p.H + fb)
-                         .cut(pt.box(0, p.W, -100, 10, 0, p.H)).val(), name="frame", color=COL["frame"])
-    groups["static"].add(pt.box(0, p.W, -12, -10, 0, p.H).val(), name="screen", color=COL["screen"])
+    groups["static"].add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
+    groups["static"].add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
     groups["covers"] = cq.Assembly(name="covers")
     for n, s, c in covers(p):
         groups["covers"].add(s, name=n, color=COL[c])

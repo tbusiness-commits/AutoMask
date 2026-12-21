@@ -142,7 +142,7 @@ def covers(p: P):
 
 
 def build_assembly(p: P):
-    a = cq.Assembly(name="belt_lift_135in")
+    a = cq.Assembly(name="belt_lift")
     for top in (False, True):
         sub = cq.Assembly(name="top_unit" if top else "bottom_unit")
         for n, s, c in unit(p, top):
@@ -152,10 +152,8 @@ def build_assembly(p: P):
     for n, s, c in covers(p):
         cv.add(s, name=n, color=COL[c])
     a.add(cv)
-    fb = p.frame_border
-    frame = (pt.box(-fb, p.W + fb, p.y_wall, 0, -fb, p.H + fb)
-             .cut(pt.box(0, p.W, p.y_wall - 1, 1, 0, p.H)))
-    screen = pt.box(0, p.W, -12, -10, 0, p.H)
+    frame = pt.screen_frame(p)
+    screen = pt.screen_surface(p)
     a.add(frame.val(), name="screen_frame_ref", color=COL["frame"])
     a.add(screen.val(), name="screen_ref", color=COL["screen"])
     os.makedirs(OUT, exist_ok=True)
@@ -172,7 +170,7 @@ def clearance_check(p: P):
                  "frame": fr, "wall": wall, "hem_bar": pt.hem_bar(p).intersect(clip),
                  "roller_tube": pt.roller_tube(p).intersect(clip), "fabric": pt.fabric_roll(p).intersect(clip),
                  "box_front": pt.box_front(p).intersect(clip), "side_trim": pt.side_trim(p).intersect(clip),
-                 "side_return": pt.side_return(p).intersect(clip), "box_bracket": pt.box_bracket(p, -25.0)})
+                 "side_return": pt.side_return(p).intersect(clip), "box_bracket": pt.box_bracket(p, pt.box_bracket_xs(p)[0])})
     # contacts that are meant to be there (stand-ins are simplified: plain slots, belt strips)
     ok = {frozenset(x) for x in [
         ("carriage", "extrusion_2020x400"), ("carriage", "belt"), ("v_wheels", "extrusion_2020x400"),

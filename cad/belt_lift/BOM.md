@@ -1,4 +1,4 @@
-# Belt-lift BOM (both units, 4 corners, 135 in screen)
+# Belt-lift BOM (both units, 4 corners, 113.8 in screen on a 1x3 wrapped frame)
 
 Prices are what the listings showed in Dec 2026 and change often. Check each listing before ordering. "EST" marks a dimension the CAD assumes but the listing does not state: measure the part and change `params.py`.
 
@@ -17,10 +17,10 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 
 | Qty | Part | Seller and listing | Approx. price | CAD notes |
 |---|---|---|---|---|
-| 2 | Roller tube, Rollease 2 in, cut to 3029 mm | AV Outlet [Rollease RTEA5T14](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-2) | ~$5.40/ft | EST inside dia 47.6 (0.0625 in wall). Print one plug first and check the fit; it has an internal spline that may need a notch |
-| 2 | Hem bar, 1 x 2 x 0.065 in 6063 rectangle tube, cut to 3135 mm (CAD 3137, cut 1 to 2 mm short) | OnlineMetals [part 1203](https://www.onlinemetals.com/en/buy/aluminum/1-x-2-x-0-065-aluminum-rectangle-tube-6063-t52-extruded/pid/1203) | by the foot | Longer than the handoff (W + 148 vs W + 90) because the tracks now sit just outside the frame. Over 8 ft may ship oversize |
+| 2 | Roller tube, Rollease 2 in, cut to 2559 mm | AV Outlet [Rollease RTEA5T14](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-2) | ~$5.40/ft | EST inside dia 47.6 (0.0625 in wall). Print one plug first and check the fit; it has an internal spline that may need a notch |
+| 2 | Hem bar, 1 x 2 x 0.065 in 6063 rectangle tube, cut to 2666 mm (CAD 2668, cut 1 to 2 mm short) | OnlineMetals [part 1203](https://www.onlinemetals.com/en/buy/aluminum/1-x-2-x-0-065-aluminum-rectangle-tube-6063-t52-extruded/pid/1203) | by the foot | Longer than the handoff (W + 148 vs W + 90) because the tracks sit outside the image. Over 8 ft may ship oversize |
 | 1 | 3/16 in steel rod, full length, top bar ballast (4.2 N) | hardware store or McMaster | ~$10 | Top bar only |
-| 3.5 yd | 54 in black duvetyne 12 oz FR, railroaded | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Sewn pocket for the bar, as in the handoff |
+| 3 yd | 54 in black duvetyne 12 oz FR, railroaded | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Sewn pocket for the bar, as in the handoff |
 | 4 | Constant-force spring, 1.75 lb, 0.5 in wide, 5,000 cycles (top roller, 2 per end) | McMaster [1845N8](https://www.mcmaster.com/constant-force-springs) | ~$8 to $20 | Verify load, ID (0.63 in) and life on the listing; the scraped table was misaligned |
 | 2 | Constant-force spring, 0.6 lb, 0.25 in wide, 13,000 cycles (bottom roller, 1 per end) | McMaster [1845N3](https://www.mcmaster.com/constant-force-springs) | ~$8 to $20 | Verify as above |
 | 4 | 608 bearing, 8 x 22 x 7 | any (Amazon, VXB) | ~$1 each | In the corner block cheek |
@@ -29,17 +29,17 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 
 ## Velvet surround (hides the whole mechanism)
 
-The surround reads as one black frame about 145 mm deep above and below the image and 136 mm at the sides (70 mm screen border plus 66 mm trim). Its back face sits 42 mm in front of the screen face, just clear of the carriage wheels, and its front face 61 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
+The surround reads as one black frame 140 mm wide on all four sides (the 1x3 wrapped screen has no border of its own). Its back face sits 42 mm in front of the screen face, just clear of the carriage wheels, and its front face 61 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
 
 | Qty | Part | Seller and listing | Approx. price | Notes |
 |---|---|---|---|---|
-| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): top and bottom box fronts, cut to 3133 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | The only long cuts in the build: a square saw cut |
-| 2 | 1 x 3 primed MDF, 10 ft (actual 19 x 64 mm): side trims, cut to 1971 mm | Home Depot [1 in. x 3 in. x 10 ft. Primed MDF](https://www.homedepot.com/p/1-in-x-3-in-x-10-ft-Primed-MDF-Boards-83380/302602704) | ~$12 each | |
-| 2 yd | Black velvet or the same 12 oz duvetyne, to wrap the boards | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Staple on the back face. Velvet looks deepest beside the image |
-| 2 (optional) | 1/8 in hardboard returns, 102 x 1971 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
-| 14 + 4 | Printed `box_bracket` (7 per box) and `trim_standoff` (2 per trim) | print | | |
-| 56 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
-| 28 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |
+| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): top and bottom box fronts cut to 2529 mm, and from each offcut one side trim cut to 1707 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | Square saw cuts only. 4877 mm board = 2529 + 1707 + saw kerf |
+| 3 yd | Black velvet or the same 12 oz duvetyne, to wrap the boards (six 220 mm strips across the 54 in width, each long enough for a box front with no seam) | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Staple on the back face. Velvet looks deepest beside the image |
+| 2 (optional) | 1/8 in hardboard returns, 99 x 1707 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
+| 12 + 4 | Printed `box_bracket` (6 per box) and `trim_standoff` (2 per trim) | print | | |
+| 48 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
+| 24 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |
+| 2 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), on edge: cleats that hold the screen frame 38 mm off the wall so the motors fit behind the corner blocks | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 each | EST: skip if your hangers already hold the frame 27 mm or more off the wall, and set `screen_standoff` |
 
 ## Hardware (all four corners)
 

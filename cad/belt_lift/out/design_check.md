@@ -6,18 +6,19 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 |---|---|---|---|
 | Pulley pitch dia vs slot spacing (mm) | 12.73 vs 12.80 | yes | handoff rule: within 1.5 mm |
 | Mask travel needed (mm) | 190.7 | yes | 16:9 to 2.39:1 plus 2.0 overlap and 7.0 park gap |
-| Carriage travel available (mm) | 266.4 | yes | 400 mm track covers screens to about 159 in |
+| Carriage travel available (mm) | 292.4 | yes | 400 mm track covers screens to about 174 in |
 | Fabric tension top / bottom (N) | 27.9 / 3.8 | yes | handoff: top 27.4, bottom 3.7, min 3 |
 | Bottom corner, no spring, 60% current: torque margin | 1.79x | yes | load 12.2 N + 2.0 N friction on 20T |
 | Bottom corner, no spring, 70% current: torque margin | 2.09x | yes | load 12.2 N + 2.0 N friction on 20T |
 | Top corner, 40% current: torque margin | 4.76x | yes | load 1.6 N + 2.0 N friction on 20T |
-| Roller spring extension at max travel, top (in) | 15.4 | yes | 1845N3 / 1845N8 extend 24 in |
-| Roller spring extension at max travel, bottom (in) | 12.1 | yes | 1845N3 / 1845N8 extend 24 in |
-| Hem bar length (mm) | 2668 | yes | cut 1 to 2 mm short; shoes capture it |
+| Roller spring extension at max travel, top (in) | 16.3 | yes | 1845N3 / 1845N8 extend 24 in |
+| Roller spring extension at max travel, bottom (in) | 12.9 | yes | 1845N3 / 1845N8 extend 24 in |
+| Hem bar length (mm) | 2639 | yes | cut 1 to 2 mm short; shoes capture it |
 | Roller tube length (mm) | 2559 | yes | W + 40, same as handoff |
 | Belt cut length per corner (mm) | 876 | yes | loop 880, 4 corners = 3.50 m |
-| Mechanism below the image edge (mm) | 135 | yes | hidden by the 140 mm velvet box |
-| Corner pod outside the image edge (mm) | 124 | yes |  |
-| Motor back to wall (mm) | 16.4 | yes | wall 57.2 mm behind the screen face: 1x3 frame + standoff |
+| Mechanism below the image edge (mm) | 97 | yes | velvet border 100 mm top and bottom |
+| Mechanism outside the side image edge (mm) | 110 | yes | velvet border 115 mm at the sides |
+| Roller back to wall (mm) | 6.2 | yes | roller sits behind the parked bar, partly behind the screen face |
+| Motor back to wall (mm) | 18.4 | yes | wall 57.2 mm behind the screen face: 1x3 frame + standoff |
 
-Clearance check, bottom-right corner at park and at full travel (266 mm): no clashes.
+Clearance check, bottom-right corner at park and at full travel (292 mm): no clashes.

@@ -149,6 +149,7 @@ function fabricSet(top) {
   return d => {
     const z0 = meta.z_roller, z1 = meta.bar_bottom_park + d;
     const h = Math.max(z1 - z0, 1), zc = (z0 + z1) / 2;
+    drop.visible = z1 > z0 + 1;   // at park the bar sits in front of the roll
     drop.scale.y = h;
     drop.position.copy(g(W / 2, meta.y_fab, top ? H - zc : zc));
   };

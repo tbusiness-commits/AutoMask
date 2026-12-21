@@ -37,19 +37,18 @@ def mirror_x(wp):
 def printed_parts(p: P):
     """name -> (shape in print orientation, quantity, material, note)."""
     cb = pt.corner_block(p)
-    ib = pt.idler_block(p)
+    mb = pt.motor_block(p)
     ca = pt.carriage(p)
     fit = pt.slot_fit_test(p)
     wall_down = [("x", 90)]
-    top_down = [("x", 180)]
     plate_down = [("y", 90)]
     neg_x_down = [("y", -90)]
     return {
         # left and right as seen from the room; the model is built at the bottom-right corner
         "corner_block_L": (flat(mirror_x(cb), wall_down), 2, "PETG", "bottom-left and top-right"),
         "corner_block_R": (flat(cb, wall_down), 2, "PETG", "bottom-right and top-left"),
-        "idler_block_L": (flat(mirror_x(ib), top_down), 2, "PETG", "bottom-left and top-right"),
-        "idler_block_R": (flat(ib, top_down), 2, "PETG", "bottom-right and top-left"),
+        "motor_block_L": (flat(mirror_x(mb), wall_down), 2, "PETG", "bottom-left and top-right"),
+        "motor_block_R": (flat(mb, wall_down), 2, "PETG", "bottom-right and top-left"),
         "carriage_L": (flat(mirror_x(ca), [("y", -90)]), 2, "PETG", "bottom-left and top-right"),
         "carriage_R": (flat(ca, plate_down), 2, "PETG", "bottom-right and top-left"),
         "bar_shoe": (flat(pt.bar_shoe(p), neg_x_down), 4, "PETG", "same part at all four bar ends"),
@@ -99,7 +98,7 @@ COL = {
 def corner_set(p: P):
     """Everything at the bottom-right corner (seen from the room): (name, workplane, color)."""
     return [
-        ("corner_block", pt.corner_block(p), "printed"), ("idler_block", pt.idler_block(p), "printed"),
+        ("corner_block", pt.corner_block(p), "printed"), ("motor_block", pt.motor_block(p), "printed"),
         ("carriage", pt.carriage(p), "printed"), ("bar_shoe", pt.bar_shoe(p), "printed"),
         ("extrusion_2020x400", pt.extrusion(p), "anod"), ("motor_17HS16", pt.motor(p), "motor"),
         ("pulley_20T", pt.pulley(p), "alu"), ("idler_20T", pt.idler(p), "alu"),

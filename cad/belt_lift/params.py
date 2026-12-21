@@ -26,16 +26,15 @@ class P:
     frame_board_w: float = 63.5     # 1x3 actual width (behind the fabric)
     frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
     screen_standoff: float = 38.1   # EST: 1x2 cleats on edge behind the frame (the motors need ~46 mm)
-    mech_keepout: float = 70.0      # mechanism zone outside the image edge (roller, motor, parked bar)
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
     image_overlap: float = 2.0      # bar overlaps the image edge by this at a preset
 
     # ---------------- velvet covers (stealth) ----------------
-    # 1x6 primed MDF (actual 0.75 x 5.5 in) all round, wrapped in black velvet
-    cover_back_y: float = 42.0      # back face of the covers: clears the carriage wheels (40.3)
+    # 1x6 primed MDF (actual 0.75 x 5.5 in) ripped to width, wrapped in black velvet
+    cover_back_y: float = 44.5      # back face of the covers: clears the front carriage wheels (42.3)
     cover_t: float = 19.05
-    box_h: float = 139.7            # 1x6 actual width
-    trim_w: float = 139.7           # 1x6 actual width (same board as the boxes)
+    box_h: float = 95.0             # top/bottom boards: 1x6 ripped to 95 mm
+    trim_w: float = 110.0           # side boards: 1x6 ripped to 110 mm
     cover_edge_gap: float = 5.0     # cover edge stays this far outside the image (projector shadow)
     trim_inner: float = 5.0         # side trim inner edge, from the image edge (no screen border to hide behind)
 
@@ -79,6 +78,8 @@ class P:
     wheel_slot: float = 1.0         # +/- adjustment slot on the back wheels (no eccentric needed)
 
     # ---------------- carriage, bar shoe ----------------
+    sock_bot: float = 12.0          # bottom socket length on the track
+    cheek_t: float = 8.0            # roller cheek thickness
     plate_t: float = 8.0
     plate_gap: float = 2.0          # carriage plate to track face
     plate_half_y: float = 22.5
@@ -94,7 +95,7 @@ class P:
     bar_h: float = 50.8
     bar_d: float = 25.4
     bar_wall: float = 1.65
-    bar_back_gap: float = 4.0       # bar back face in front of the screen face
+    bar_back_gap: float = 6.0       # bar back face in front of the screen face (fabric runs behind the bar)
 
     # ---------------- roller (Rollease RTEA5T14, 2 in) ----------------
     tube_od: float = 50.8
@@ -152,8 +153,8 @@ class P:
     # layout of the bottom-right corner (seen from the room)
     @property
     def x_t(self):
-        """Track center x: motor clears the frame by >= 2 mm with a 4 mm rib between."""
-        return -(self.mech_keepout + 2.2 + 4.0 + 0.8 + self.motor_w / 2)
+        """Track center x: the carriage plate clears the roller cheek by 3 mm."""
+        return self.x_cheek_in - self.cheek_t - 3.0 - self.plate_t - self.plate_gap - self.ext / 2
 
     @property
     def y_bar0(self):
@@ -166,12 +167,14 @@ class P:
 
     @property
     def y_fabric(self):
-        return self.bar_back_gap + self.bar_d + self.fabric_t
+        """Mask fabric plane: just behind the bar (the bar pocket wraps it); 4 mm off the screen face."""
+        return self.bar_back_gap - 2.0
 
     @property
     def z_tb(self):
-        """Track bottom end."""
-        return -100.0
+        """Track bottom end: a 12 mm socket just below the parked carriage."""
+        low = min(self.z_c0 - self.plate_half_z, self.z_c0 - self.wheel_pitch_z / 2 - self.wheel_od / 2)
+        return low - 2.0 - self.sock_bot
 
     @property
     def z_te(self):
@@ -179,11 +182,13 @@ class P:
 
     @property
     def z_p(self):
-        return self.z_tb - self.pulley_od / 2 - 2.0
+        """Motor and pulley at the inner (top) end of the bottom track, beside the image."""
+        return self.z_te + 2.0 + self.pulley_od / 2
 
     @property
     def z_i(self):
-        return self.z_te + 1.0 + self.idler_od / 2
+        """Idler at the outer (bottom) end of the track."""
+        return self.z_tb - 1.0 - self.idler_od / 2
 
     @property
     def y_motor_face(self):
@@ -217,11 +222,17 @@ class P:
 
     @property
     def y_roller(self):
-        return self.y_fabric - (self.tube_od / 2 + 1.5)
+        """Roller behind the parked bar: full roll front on the fabric plane."""
+        return self.y_fabric - self.roll_max_d / 2
 
     @property
     def z_roller(self):
-        return -self.mech_keepout - 3.0 - self.roll_max_d / 2
+        """Full roll top 3 mm below the image edge."""
+        return -3.0 - self.roll_max_d / 2
+
+    @property
+    def z_spool(self):
+        return self.z_roller - 40.0
 
     @property
     def tube_len(self):
@@ -236,6 +247,11 @@ class P:
         return self.x_tube_end - 3.0 - self.drum_len - 3.0
 
     @property
+    def x_corner_out(self):
+        """Outermost x of the corner blocks (wall screw ear)."""
+        return self.x_t - (self.ext / 2 + self.clr + 4.0) - 12.0
+
+    @property
     def frame_face_to_wall(self):
         return self.frame_depth + self.screen_standoff
 
@@ -245,11 +261,11 @@ class P:
 
     @property
     def z_unit_bottom(self):
-        return -135.0
+        return self.z_i - self.idler_od / 2 - 4.0
 
     @property
     def belt_loop(self):
-        return 2 * (self.z_i - self.z_p) + self.teeth * 2.0
+        return 2 * abs(self.z_p - self.z_i) + self.teeth * 2.0
 
     @property
     def belt_cut(self):
@@ -258,7 +274,7 @@ class P:
     # carriage limits
     @property
     def z_bumper_bot_top(self):
-        return self.z_tb + 30.0 + 7.0
+        return self.z_c0 - self.plate_half_z - 2.0
 
     @property
     def z_bumper_top_bot(self):
@@ -311,10 +327,16 @@ def checks(p: P):
     out.append(("Belt cut length per corner (mm)", f"{p.belt_cut:.0f}", True,
                 f"loop {p.belt_loop:.0f}, 4 corners = {4 * p.belt_cut / 1000:.2f} m"))
     unit_h = -p.z_unit_bottom
-    out.append(("Mechanism below the image edge (mm)", f"{unit_h:.0f}", unit_h <= p.box_h - p.cover_edge_gap + 1,
-                f"hidden by the {p.box_h:.0f} mm velvet box"))
-    corner_w = -(p.x_t - 4.3 - p.motor_w / 2)
-    out.append(("Corner pod outside the image edge (mm)", f"{corner_w:.0f}", True, ""))
+    cov_tb = p.cover_edge_gap + p.box_h
+    out.append(("Mechanism below the image edge (mm)", f"{unit_h:.0f}", unit_h <= cov_tb - 2,
+                f"velvet border {cov_tb:.0f} mm top and bottom"))
+    side_w = -p.x_corner_out
+    cov_s = p.trim_inner + p.trim_w
+    out.append(("Mechanism outside the side image edge (mm)", f"{side_w:.0f}", side_w <= cov_s - 2,
+                f"velvet border {cov_s:.0f} mm at the sides"))
+    roll_back = p.y_roller - p.roll_max_d / 2 - 1.0
+    out.append(("Roller back to wall (mm)", f"{roll_back - p.y_wall:.1f}", roll_back - p.y_wall >= 3,
+                "roller sits behind the parked bar, partly behind the screen face"))
     motor_back = p.y_motor_face - p.motor_len
     out.append(("Motor back to wall (mm)", f"{motor_back - p.y_wall:.1f}", motor_back - p.y_wall >= 5,
                 f"wall {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + standoff"))

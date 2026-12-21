@@ -32,24 +32,25 @@ Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`.
 
 ## Layout in one paragraph
 
-Each corner has one printed **corner block** screwed to the wall just outside the screen frame (the mechanism zone is 70 mm outside the image edge, `mech_keepout`). It holds the motor (shaft pointing at the audience), the bottom 30 mm of a 400 mm 2020 V-slot track, the 608 bearing for the roller end and the spring spool. The **carriage** rides the track on four Mini V wheels (front and back faces) and grips both belt ends inside the inboard slot. The **bar shoe** plugs into the hem bar end and bolts to the carriage. The belt runs inside the two side slots (3.6 mm in, matching the 20T pitch diameter) up to a toothed idler in the **idler block** at the top of the track. The top unit is the bottom unit turned 180 deg, so the same parts serve all four corners (left and right hand versions).
+Each track has two printed wall brackets. The **corner block** at the outer end (below the image for the bottom unit) holds the toothed idler, the bottom 12 mm of a 400 mm 2020 V-slot track, the 608 bearing for the roller end, the spring spool, the park soft stop and the hall home sensor. The **motor block** at the inner end, beside the image and hidden by the side boards, holds the motor (shaft pointing at the audience), the top 30 mm of the track and the far soft stop. The **roller sits behind the parked hem bar**, partly behind the screen face, and the mask fabric runs up behind the bar (4 mm off the screen face) into the bar pocket. That stacking is what keeps the mechanism within 97 mm of the image edge. The **carriage** rides the track on four Mini V wheels (front and back faces) and grips both belt ends inside the inboard slot. The **bar shoe** plugs into the hem bar end and bolts to the carriage. The belt runs inside the two side slots (3.6 mm in, matching the 20T pitch diameter). The top unit is the bottom unit turned 180 deg, so the same parts serve all four corners (left and right hand versions).
 
 ## Stealth
 
 - A black velvet surround (MDF boards and printed brackets, see `BOM.md`) covers the roller, motors, corner tracks and the parked bar. At 16:9 the bar sits 2 mm below the box edge, so nothing of the mechanism shows. When masking, only the mask fabric and its velvet-covered bar come out.
 - The surround's inner edges stay 5 mm outside the image so the projector can't shadow the image (that holds while the lens sits no more than about 4.5 deg above the top image edge, for example 35 cm above it at a 4.5 m throw; raise `cover_edge_gap` if yours is steeper).
 - Everything that can be seen past the trim edges at an angle is black: black anodized V-slot, black Delrin wheels, black PETG parts, GT2 belt hidden inside the slots, and the bar ends flocked.
-- The model is set up for Tyler's current screen: 113.8 in, fabric wrapped around a 1x3 frame laid flat, so there is no border and the image runs to the frame edge. The velvet 1x6 boards on all four sides start 5 mm outside the image and form the whole visible border, 140 mm wide all round. If you add a velvet border to the screen later, set `frame_border`.
+- The model is set up for Tyler's current screen: 113.8 in, fabric wrapped around a 1x3 frame laid flat, so there is no border and the image runs to the frame edge. The velvet boards start 5 mm outside the image and form the whole visible border: 100 mm top and bottom (1x6 ripped to 95 mm) and 115 mm at the sides (1x6 ripped to 110 mm). If you add a velvet border to the screen later, set `frame_border`.
+- The mask fabric runs 4 mm in front of the screen face where it leaves the roller, so keep the bottom roller springs at their design tension (3.8 N) or above to stop it brushing the screen.
 - Side view: fit the optional hardboard returns if any seat looks at the screen from far off to the side.
 
 ## Key numbers (113.8 in, from `out/design_check.md`)
 
-- Travel needed 190.7 mm (181.7 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 266 mm on a 400 mm track, so this track covers screens to about 159 in. Tyler's planned 135 in screen needs 224.5 mm, so the same tracks, motors, belts, printed parts and springs carry over; only the width parts (hem bar, roller tube, mask fabric, velvet boards) get recut, and you set `diag_in = 135` and rebuild. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
+- Travel needed 190.7 mm (181.7 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 292 mm on a 400 mm track, so this track covers screens to about 174 in. Tyler's planned 135 in screen needs 224.5 mm, so the same tracks, motors, belts, printed parts and springs carry over; only the width parts (hem bar, roller tube, mask fabric, velvet boards) get recut, and you set `diag_in = 135` and rebuild. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
 - Torque margin per bottom corner with no spring: 1.79x at 60% current, 2.09x at 70%. Top corner 4.8x at 40%.
 - Fabric tension top 27.9 N, bottom 3.8 N (handoff: 27.4 and 3.7).
-- Mechanism: 135 mm below the image edge at the corners, 124 mm outside it at the sides, about 40 mm in front of the screen face (front wheels). The surround around it: 145 mm out from the image on all four sides, 61 mm deep from the screen face.
-- Wall depth: the motors need the wall at least 46 mm behind the screen face. A 1x3 laid flat gives only 19 mm, so the model spaces the frame 38 mm off the wall on 1x2 cleats on edge (57 mm total; `screen_standoff`). If your hangers already hold the frame 27 mm or more off the wall, set `screen_standoff` to that and skip the cleats.
-- Hem bar 2668 mm, roller tube 2559 mm, belt 876 mm per corner.
+- Mechanism: 97 mm below the image edge at the corners, 110 mm outside it at the sides, about 42 mm in front of the screen face (front wheels). The surround around it: 100 mm top and bottom, 115 mm at the sides, 64 mm deep from the screen face.
+- Wall depth: the roller needs the wall at least 54 mm behind the screen face (the motors need 44). A 1x3 laid flat gives only 19 mm, so the model spaces the frame 38 mm off the wall on 1x2 cleats on edge (57 mm total; `screen_standoff`). If your hangers already hold the frame 35 mm or more off the wall, set `screen_standoff` to that and skip the cleats.
+- Hem bar 2639 mm, roller tube 2559 mm, belt 876 mm per corner.
 
 ## Read before printing
 
@@ -60,7 +61,7 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 ## Print settings (Bambu P2S / H2S)
 
 - Black PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 40% gyroid. Bumpers in TPU 95A, 100% infill.
-- Parts are exported in print orientation. Only the corner block needs supports (tree, build plate only): the motor wall bridges about 44 mm between the two ribs. Everything else prints without supports.
+- Parts are exported in print orientation. The corner and motor blocks print wall side down; give the motor block tree supports (build plate only) under the bumper tab. Everything else prints without supports. 
 - The carriage belt tunnel and its tooth comb print as short bridges; check the comb is clean before fitting the belt.
 - About 2 kg of PETG for a full set including the surround brackets (solid volume about 1,900 cm3, less with infill).
 
@@ -69,15 +70,15 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 Left and right always mean as seen from the seats. `_L` parts go bottom-left and top-right, `_R` parts bottom-right and top-left.
 
 1. Press a 608 bearing into the cheek of the corner block. Press or glue an 8 x 30 dowel pin into each roller plug.
-2. Drive the four wall screws through the corner block **before** fitting the motor (two of them sit behind it). Use a level and the image edge as the reference; the block's inboard rib sits 72 mm outside the image edge.
-3. Bolt the motor to the motor wall (M3 x 8), shaft toward the room. Fit the 20T pulley, hub toward the motor, and do not tighten yet.
-4. Drop three M5 T-nuts into the track's front and back slots at the bottom end and slide the track into the socket until it sits on the front lip. Fasten (2 x M5 x 12 from behind, 1 x M5 x 10 from the front).
-5. Build the carriage: four Mini V wheels on M5 x 30 (fixed holes at the front, slotted holes at the back). Glue the 5 x 2 mm magnet in the bottom face pocket. Feed one belt end into each end of the head tunnel, teeth toward the core, about 18 mm each. Slide the carriage onto the track from the top with the head in the inboard slot, then set the back wheels snug (no wobble, wheel still turns by finger) and tighten.
-6. Run the belt down the inboard slot, round the pulley, and up the outboard slot. Fit the idler on its M5 x 35 axle in the idler block, wrap the belt over it, and slide the block onto the top of the track with four T-nuts. Pull the block up firmly (about 15 to 20 N, a luggage scale works) and tighten the four M5 x 8 screws. Now line the pulley up with the belt and tighten its set screws on the D flat.
-7. Press TPU bumpers into the shelf pocket (park end) and the idler block tab (far end). Press the hall sensor into its pocket with the leads in the channel.
-8. Roller: plug both ends of the tube, screw the spring ends to the drums, slip the coils on the spools, and mount each spool on its M5 x 50 post. Wind the springs about one turn of preload with the fabric fully rolled. Lift the roller in so both dowels enter the bearings.
-9. Hem bar: slide a bar shoe into each end, slide the bar into the fabric pocket, and bolt each shoe to its carriage (2 x M3 x 12, nuts in the carriage pockets). The bar is captured end to end, so cut it 1 to 2 mm short.
-10. Cover the bare 54 mm at each bar end (flock sheet or flat black paint).
+2. Screw the corner block to the wall (4 screws) with a level and the image edge as the reference: the cheek's inner face sits 53 mm outside the image edge and the block top 16 mm below it.
+3. Bolt the motor to the motor block (M3 x 8), shaft toward the room. Fit the 20T pulley, hub toward the motor, and do not tighten yet.
+4. Drop three M5 T-nuts into the track's front slot: one at the bottom end, two at the top. Slide the top end into the motor block socket and fasten (2 x M5 x 10). Set the bottom end in the corner block socket (1 x M5 x 10, left loose) and screw the motor block to the wall through its slotted holes, finger tight.
+5. Build the carriage: four Mini V wheels on M5 x 30 (fixed holes at the front, slotted holes at the back). Glue the 5 x 2 mm magnet in the bottom face pocket. Feed one belt end into each end of the head tunnel, teeth toward the core, about 18 mm each. Slide the carriage onto the track from the bottom with the head in the inboard slot, then set the back wheels snug (no wobble, wheel still turns by finger) and tighten.
+6. Run the belt up the inboard slot, over the pulley, down the outboard slot and round the idler, then fit the idler on its M5 x 35 axle through the corner block. Pull the motor block up in its slots to tension the belt (about 15 to 20 N, a luggage scale works) and tighten its three wall screws and the bottom T-nut. Line the pulley up with the belt and tighten its set screws on the D flat.
+7. Press TPU bumpers into the corner block shelf (park end) and the motor block tab (far end). Press the hall sensor into its pocket with the leads in the channel.
+8. Roller: plug both ends of the tube, screw the spring ends to the drums, slip the coils on the spools, and mount each spool on its M5 x 50 post below the bearing. Wind the springs about one turn of preload with the fabric fully rolled. Lift the roller in so both dowels enter the bearings. The fabric leaves the front of the roll.
+9. Hem bar: slide a bar shoe into each end, slide the bar into the fabric pocket (fabric coming up behind the bar), and bolt each shoe to its carriage (2 x M3 x 12, nuts in the carriage pockets). The bar is captured end to end, so cut it 1 to 2 mm short.
+10. Cover the bare bar ends (flock sheet or flat black paint).
 
 ## Electrical and firmware notes (from the doc, not new decisions)
 

@@ -52,70 +52,48 @@ M3_NUT, M5_NUT = 5.7, 8.2            # across flats, with clearance
 
 # ---------------------------------------------------------------- corner block
 def corner_block(p: P):
-    """Wall bracket: holds the motor, the bottom 30 mm of the track, the roller
-    end bearing and the spring spool. Right hand (seen from the room), bottom unit."""
+    """Wall bracket at the outer (bottom) end of the track: holds the toothed idler,
+    the bottom 12 mm of the track, the roller end bearing, the spring spool, the
+    soft stop and the hall home sensor. Right hand (seen from the room), bottom unit.
+    The roller sits behind the parked bar, so the block stays within 97 mm of the image edge."""
     xt, yt = p.x_t, p.y_t
     zb = p.z_unit_bottom
-    m = p.motor_w / 2
-    x_rib_o = (xt - m - 0.5 - 4.0, xt - m - 0.5)          # outer rib
-    x_rib_i = (xt + m + 0.6, xt + m + 0.6 + 4.0)          # inner rib (between motor and frame)
-    y_mw = (p.y_motor_face, p.y_motor_face + p.motor_wall_t)
-    yw0 = p.y_wall
-    z_top_frame_zone = -p.mech_keepout - 2.0              # stay below the parked bar zone
-
-    # wall plate
-    wp = box(x_rib_o[0], p.x_cheek_in, yw0, yw0 + 5, zb, z_top_frame_zone)
-    # ribs from wall plate to motor wall
-    r_o = box(*x_rib_o, yw0, y_mw[1], zb, z_top_frame_zone)
-    r_i = box(*x_rib_i, yw0, y_mw[1], zb, z_top_frame_zone)
-    # motor wall
-    mw = box(x_rib_o[0], x_rib_i[1], *y_mw, zb, p.z_tb + 30)
-    body = wp.union(r_o).union(r_i).union(mw)
-
-    # track socket (bottom 30 mm of the 2020)
     s = p.ext / 2 + p.clr
-    so = s + 3.8
-    zs = (p.z_tb, p.z_tb + 30)
-    sock = box(xt - so, xt + so, y_mw[1], yt + so + 1.2, *zs)
-    sock = sock.cut(box(xt - s, xt + s, yt - s, yt + s, zs[0] - 1, zs[1] + 1))
-    body = body.union(sock)
-    # front lip: the track end sits on it (kept in front of the pulley)
-    body = body.union(box(xt - s, xt + s, yt + 7.2, yt + s + 0.01, zs[0] - 3, zs[0]))
-    # shelf under the carriage: bumper pocket and hall sensor pocket
+    so = s + 4.0
+    yw0 = p.y_wall
+    xc0, xc1 = p.x_cheek_in - p.cheek_t, p.x_cheek_in
+    x_ear = p.x_corner_out
+    z_ch = p.z_roller + 14.0                     # cheek top
+    ztop_col = p.z_tb + p.sock_bot               # column and socket top (below the parked wheels)
+
+    wp = box(x_ear, xc1, yw0, yw0 + 5, zb, z_ch)                          # wall plate
+    fl = box(x_ear, xc1, yw0, p.y_roller, zb, zb + 5)                     # floor
+    col = box(xt - so, xt + so, yw0, yt + so, zb, ztop_col)               # column under and behind the track
+    body = wp.union(fl).union(col)
+    body = body.cut(box(xt - s, xt + s, yt - s, yt + s, p.z_tb, ztop_col + 1))       # track socket
+    # idler slot through the block (belt band), idler axle M5 x 35 + nylock
+    iw = p.idler_w / 2 + 0.6
+    body = body.cut(box(xt - so - 1, xt + so + 1, yt - iw, yt + iw, p.z_i - p.idler_od / 2 - 1.0, p.z_tb + 0.01))
+    body = body.cut(cyl("y", (xt, p.z_i), M5 / 2, yw0 - 1, yt + so + 1))
+    body = body.cut(cyl("y", (xt, p.z_tb + p.sock_bot / 2), M5 / 2, yt, yt + so + 1))  # front T-nut screw
+
+    # shelf under the carriage plate: TPU bumper and hall sensor
     x_pl = (p.x_plate_in, p.x_plate_out)
-    shelf = box(xt + s, x_pl[1] + 2, y_mw[1], yt + so + 1.2, zs[1] - 6, zs[1])
+    zs = p.z_bumper_bot_top - 7.0
+    shelf = box(xt + s, x_pl[1] + 2, yt - so, yt + so + 1.2, zs - 6, zs)
     body = body.union(shelf)
     xb = (x_pl[0] + x_pl[1]) / 2
-    body = body.cut(cyl("z", (xb, yt + 12), 4.1, zs[1] - 3, zs[1] + 1))        # TPU bumper
-    body = body.cut(box(xb - 2.4, xb + 2.4, yt - 12 - 2.0, yt - 12 + 2.0,
-                        zs[1] - 4, zs[1] + 1))                                 # TO-92 hall sensor
-    body = body.cut(box(xb - 1.0, xb + 1.0, yt - 12 - 2.0, y_mw[1] - 1,
-                        zs[1] - 4, zs[1] - 2))                                 # its wire channel
-    # T-nut screws: 2 at the back (through motor wall), 1 at the front
-    for z in (p.z_tb + 16, p.z_tb + 26):
-        body = body.cut(cyl("y", (xt, z), M5 / 2, y_mw[0] - 1, yt))
-    body = body.cut(cyl("y", (xt, p.z_tb + 15), M5 / 2, yt, yt + so + 3))
+    body = body.cut(cyl("z", (xb, yt + 12), 4.1, zs - 3, zs + 1))                     # TPU bumper
+    body = body.cut(box(xb - 2.4, xb + 2.4, yt - 12 - 2.0, yt - 12 + 2.0, zs - 4, zs + 1))   # TO-92 hall sensor
+    body = body.cut(box(xb - 1.0, xb + 1.0, yt - so - 1, yt - 12, zs - 4, zs - 2))     # its wire channel
 
-    # motor mount holes
-    body = body.cut(cyl("y", (xt, p.z_p), p.motor_boss_d / 2 + 0.5, y_mw[0] - 1, y_mw[1] + 1))
-    h = p.motor_hole_pitch / 2
-    for dx in (-h, h):
-        for dz in (-h, h):
-            body = body.cut(cyl("y", (xt + dx, p.z_p + dz), M3 / 2, y_mw[0] - 1, y_mw[1] + 1))
-
-    # roller cheek: 608 bearing + spring spool post
-    xc0, xc1 = p.x_cheek_in - 8, p.x_cheek_in
-    cz0, cz1 = p.z_roller - p.roll_max_d / 2, z_top_frame_zone - 1
-    cheek = box(xc0, xc1, yw0 + 5, p.y_roller + 13, cz0, cz1)
-    # gusset to the inner rib
-    gus = box(x_rib_i[1], xc0 + 1, yw0, yw0 + 18, zb, z_top_frame_zone)
-    body = body.union(cheek).union(gus)
-    body = body.cut(cyl("x", (p.y_roller, p.z_roller), p.bearing_od / 2 + 0.05,
-                        xc1 - p.bearing_w, xc1 + 1))
+    # roller cheek: 608 bearing, dowel stub axle, spring spool post below it
+    cheek = box(xc0, xc1, yw0 + 5, p.y_roller + 13, zb, z_ch)
+    body = body.union(cheek)
+    body = body.cut(cyl("x", (p.y_roller, p.z_roller), p.bearing_od / 2 + 0.05, xc1 - p.bearing_w, xc1 + 1))
     body = body.cut(cyl("x", (p.y_roller, p.z_roller), 5.5, xc0 - 1, xc1))
-    ys = spool_y(p)
-    body = body.cut(cyl("x", (ys, p.z_roller), 5.3 / 2, xc0 - 1, xc1 + 1))
-    # wall screws (#8 or M4), counterbored from the front; drive them before fitting the motor
+    body = body.cut(cyl("x", (p.y_roller, p.z_spool), 5.3 / 2, xc0 - 1, xc1 + 1))
+    # wall screws (#8 or M4), counterbored from the front; drive them before fitting the carriage
     for (x, z) in wall_screws(p):
         body = body.cut(cyl("y", (x, z), 4.6 / 2, yw0 - 1, yw0 + 6))
         body = body.cut(cyl("y", (x, z), 4.8, yw0 + 3, yw0 + 30))
@@ -123,34 +101,56 @@ def corner_block(p: P):
 
 
 def wall_screws(p: P):
-    return [(p.x_t - 14, p.z_unit_bottom + 8), (p.x_t + 14, -p.mech_keepout - 10),
-            (p.x_cheek_in - 14, p.z_unit_bottom + 8), (p.x_cheek_in - 14, -p.mech_keepout - 10)]
+    zb = p.z_unit_bottom
+    xe = p.x_corner_out + 6.0
+    xm = p.x_cheek_in - p.cheek_t - 5.2
+    return [(xe, zb + 10), (xe, p.z_roller - 10), (xm, zb + 10), (xm, p.z_roller + 6)]
 
 
 def spool_y(p: P):
-    return p.y_roller - 40.0
+    return p.y_roller
 
 
-# ---------------------------------------------------------------- idler block
-def idler_block(p: P):
+# ---------------------------------------------------------------- motor block
+def motor_block(p: P):
+    """Wall bracket at the inner (top) end of the bottom track, beside the image: holds
+    the motor (shaft toward the audience), the top 30 mm of the track and the top soft stop."""
     xt, yt, zt = p.x_t, p.y_t, p.z_te
+    m = p.motor_w / 2
     s = p.ext / 2 + p.clr
     so = s + 4.0
-    z0 = zt - 30
-    ztop = p.z_i + p.idler_od / 2 + 4
-    b = box(xt - so, xt + so, yt - so, yt + so, z0, ztop)
-    b = b.cut(box(xt - s, xt + s, yt - s, yt + s, z0 - 1, zt))                 # track socket
-    b = b.cut(box(xt - so - 1, xt + so + 1, yt - p.idler_w / 2 - 0.6, yt + p.idler_w / 2 + 0.6,
-                  zt - 0.01, ztop - 3.0))                                      # idler + belt slot
-    b = b.cut(cyl("y", (xt, p.z_i), M5 / 2, yt - so - 1, yt + so + 1))         # idler axle M5 x 35 + nylock
-    for z in (z0 + 8, z0 + 22):                                                # T-nut screws front/back
-        b = b.cut(cyl("y", (xt, z), M5 / 2, yt - so - 1, yt + so + 1))
+    yw0 = p.y_wall
+    x_rib_o = (xt - m - 0.5 - 4.0, xt - m - 0.5)
+    x_rib_i = (xt + m + 0.6, xt + m + 0.6 + 4.0)
+    y_mw = (p.y_motor_face, p.y_motor_face + p.motor_wall_t)
+    z0 = zt - 30.0
+    ztop = p.z_p + m + 3.0
+    zw0 = z0 - 14.0                                                      # wall plate reaches below for screws
+    wp = box(x_rib_o[0], x_rib_i[1] + 12.0, yw0, yw0 + 5, zw0, ztop)
+    r_o = box(*x_rib_o, yw0, y_mw[1], z0, ztop)
+    r_i = box(*x_rib_i, yw0, y_mw[1], z0, ztop)
+    mw = box(x_rib_o[0], x_rib_i[1], *y_mw, z0, ztop)
+    sock = box(xt - so, xt + so, y_mw[1] - 0.01, yt + so, z0, zt)
+    body = wp.union(r_o).union(r_i).union(mw).union(sock)
+    body = body.cut(box(xt - s, xt + s, yt - s, yt + s, z0 - 1, zt + 0.01))           # track socket
+    for z in (z0 + 8, z0 + 22):                                                       # front T-nut screws
+        body = body.cut(cyl("y", (xt, z), M5 / 2, yt, yt + so + 1))
     # top bumper tab over the carriage plate
     xb = (p.x_plate_in + p.x_plate_out) / 2
-    tab = box(xt + s, p.x_plate_out + 2, yt + 6, yt + 18, z0, z0 + 8)
-    b = b.union(tab)
-    b = b.cut(cyl("z", (xb, yt + 12), 4.1, z0 - 1, z0 + 3))
-    return b
+    body = body.union(box(xt + s, p.x_plate_out + 2, yt + 6, yt + 18, z0, z0 + 8))
+    body = body.cut(cyl("z", (xb, yt + 12), 4.1, z0 - 1, z0 + 3))
+    # motor mount
+    body = body.cut(cyl("y", (xt, p.z_p), p.motor_boss_d / 2 + 0.5, y_mw[0] - 1, y_mw[1] + 1))
+    h = p.motor_hole_pitch / 2
+    for dx in (-h, h):
+        for dz in (-h, h):
+            body = body.cut(cyl("y", (xt + dx, p.z_p + dz), M3 / 2, y_mw[0] - 1, y_mw[1] + 1))
+    # wall screws in vertical slots (+/- 4 mm): pull the block up to tension the belt, then tighten
+    for (x, z) in ((xt - 18, zw0 + 9), (xt + 18, zw0 + 9), (x_rib_i[1] + 6, p.z_p)):
+        for r, y0, y1 in ((4.6 / 2, yw0 - 1, yw0 + 6), (4.8, yw0 + 3, yw0 + 30)):
+            body = body.cut(cyl("y", (x, z - 4), r, y0, y1)).cut(cyl("y", (x, z + 4), r, y0, y1))
+            body = body.cut(box(x - r, x + r, y0, y1, z - 4, z + 4))
+    return body
 
 
 # ---------------------------------------------------------------- carriage
@@ -265,7 +265,7 @@ def roller_plug(p: P, drum_d):
 
 def spool(p: P, coil_id):
     """Free-turning spool for the constant-force spring coil(s), on an M5 post."""
-    yc, zc = spool_y(p), p.z_roller
+    yc, zc = spool_y(p), p.z_spool
     x0 = p.x_cheek_in + 1.0
     L = p.drum_len + 2.0
     s = cyl("x", (yc, zc), coil_id / 2 - 0.3, x0, x0 + L)
@@ -341,10 +341,8 @@ def fabric_roll(p: P):
             p.W + p.tube_past_image - 1)
     r = r.cut(cyl("x", (p.y_roller, p.z_roller), p.tube_od / 2 + 0.05, -p.tube_past_image,
                   p.W + p.tube_past_image))
-    y = p.y_roller + p.roll_max_d / 2
-    sheet = box(-p.tube_past_image + 1, p.W + p.tube_past_image - 1, y - p.fabric_t, y,
-                p.z_roller, p.z_c0 - p.bar_h / 2)
-    return r.union(sheet)
+    # at park the bar sits in front of the roll, so the drop is only a short tail under the bar
+    return r
 
 
 def belt(p: P):
@@ -354,7 +352,7 @@ def belt(p: P):
     out = None
     for sx in (1, -1):
         x = xt + sx * r
-        s = box(x - 0.6, x + 0.6, yt - p.belt_w / 2, yt + p.belt_w / 2, p.z_p, p.z_i)
+        s = box(x - 0.6, x + 0.6, yt - p.belt_w / 2, yt + p.belt_w / 2, min(p.z_i, p.z_p), max(p.z_i, p.z_p))
         out = s if out is None else out.union(s)
     return out
 
@@ -391,7 +389,7 @@ def box_bracket(p: P, x=0.0):
     z0 = -p.cover_edge_gap - p.box_h
     w = 36.0
     arm = box(x - w / 2, x + w / 2, yw, yb, z0, z0 + 8)
-    wall = box(x - w / 2, x + w / 2, yw, yw + 6, z0, z0 + 50)
+    wall = box(x - w / 2, x + w / 2, yw, yw + 6, z0, z0 + 40)          # stays under the roller
     front = box(x - w / 2, x + w / 2, yb - 6, yb, z0, z0 + 80)
     gus = (cq.Workplane("YZ").polyline([(yw + 6, z0 + 8), (yw + 30, z0 + 8), (yw + 6, z0 + 40)]).close()
            .extrude(6).translate((x - 3, 0, 0)))
@@ -399,7 +397,7 @@ def box_bracket(p: P, x=0.0):
           .extrude(6).translate((x - 3, 0, 0)))
     b = arm.union(wall).union(front).union(gus).union(fg)
     for dx in (-12, 12):
-        for dz in (z0 + 22, z0 + 42):
+        for dz in (z0 + 18, z0 + 32):
             b = b.cut(cyl("y", (x + dx, dz), 2.3, yw - 1, yw + 7))           # #8 / M4 into the wall
         for dz in (z0 + 50, z0 + 70):
             b = b.cut(cyl("y", (x + dx, dz), 1.9, yb - 7, yb + 1))           # #6 wood screw into the MDF

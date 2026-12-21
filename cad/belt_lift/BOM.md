@@ -18,44 +18,42 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | Qty | Part | Seller and listing | Approx. price | CAD notes |
 |---|---|---|---|---|
 | 2 | Roller tube, Rollease 2 in, cut to 2559 mm | AV Outlet [Rollease RTEA5T14](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-2) | ~$5.40/ft | EST inside dia 47.6 (0.0625 in wall). Print one plug first and check the fit; it has an internal spline that may need a notch |
-| 2 | Hem bar, 1 x 2 x 0.065 in 6063 rectangle tube, cut to 2666 mm (CAD 2668, cut 1 to 2 mm short) | OnlineMetals [part 1203](https://www.onlinemetals.com/en/buy/aluminum/1-x-2-x-0-065-aluminum-rectangle-tube-6063-t52-extruded/pid/1203) | by the foot | Longer than the handoff (W + 148 vs W + 90) because the tracks sit outside the image. Over 8 ft may ship oversize |
+| 2 | Hem bar, 1 x 2 x 0.065 in 6063 rectangle tube, cut to 2637 mm (CAD 2639, cut 1 to 2 mm short) | OnlineMetals [part 1203](https://www.onlinemetals.com/en/buy/aluminum/1-x-2-x-0-065-aluminum-rectangle-tube-6063-t52-extruded/pid/1203) | by the foot | W + 120: the tracks sit 84 mm outside the image. Over 8 ft may ship oversize |
 | 1 | 3/16 in steel rod, full length, top bar ballast (4.2 N) | hardware store or McMaster | ~$10 | Top bar only |
 | 3 yd | 54 in black duvetyne 12 oz FR, railroaded | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Sewn pocket for the bar, as in the handoff |
 | 4 | Constant-force spring, 1.75 lb, 0.5 in wide, 5,000 cycles (top roller, 2 per end) | McMaster [1845N8](https://www.mcmaster.com/constant-force-springs) | ~$8 to $20 | Verify load, ID (0.63 in) and life on the listing; the scraped table was misaligned |
 | 2 | Constant-force spring, 0.6 lb, 0.25 in wide, 13,000 cycles (bottom roller, 1 per end) | McMaster [1845N3](https://www.mcmaster.com/constant-force-springs) | ~$8 to $20 | Verify as above |
 | 4 | 608 bearing, 8 x 22 x 7 | any (Amazon, VXB) | ~$1 each | In the corner block cheek |
 | 4 | Dowel pin, 8 mm x 30 mm, steel | Zoro [8 x 30 mm dowel pin, 10 pack](https://www.zoro.com/zoro-select-standard-dowel-pin-8-mm-nominal-dia-30-mm-l-steel-10-pk-m390700800030/i/G3424009/) | ~$10 pack | Roller stub axle, press or glue into the plug |
-| 1 | Matte black flocking sheet or paint for the bar ends | Protostar flock sheet or flat black paint | ~$15 | The fabric is W + 40; the last 54 mm of each bar end is bare |
+| 1 | Matte black flocking sheet or paint for the bar ends | Protostar flock sheet or flat black paint | ~$15 | The fabric is W + 40; the last 40 mm of each bar end is bare |
 
 ## Velvet surround (hides the whole mechanism)
 
-The surround reads as one black frame 140 mm wide on all four sides (the 1x3 wrapped screen has no border of its own). Its back face sits 42 mm in front of the screen face, just clear of the carriage wheels, and its front face 61 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
+The surround reads as one black frame 100 mm wide top and bottom and 115 mm at the sides (the 1x3 wrapped screen has no border of its own). Its back face sits 44.5 mm in front of the screen face, just clear of the carriage wheels, and its front face 64 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
 
 | Qty | Part | Seller and listing | Approx. price | Notes |
 |---|---|---|---|---|
-| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): top and bottom box fronts cut to 2529 mm, and from each offcut one side trim cut to 1707 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | Square saw cuts only. 4877 mm board = 2529 + 1707 + saw kerf |
+| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): from each board one box front, ripped to 95 mm and cut to 2529 mm, and one side trim, ripped to 110 mm and cut to 1617 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | One table saw rip per piece. 4877 mm board = 2529 + 1617 + kerf. At 135 in the box fronts grow to 3147 mm and need their own boards |
 | 3 yd | Black velvet or the same 12 oz duvetyne, to wrap the boards (six 220 mm strips across the 54 in width, each long enough for a box front with no seam) | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Staple on the back face. Velvet looks deepest beside the image |
-| 2 (optional) | 1/8 in hardboard returns, 99 x 1707 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
+| 2 (optional) | 1/8 in hardboard returns, 102 x 1617 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
 | 12 + 4 | Printed `box_bracket` (6 per box) and `trim_standoff` (2 per trim) | print | | |
 | 48 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
 | 24 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |
-| 2 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), on edge: cleats that hold the screen frame 38 mm off the wall so the motors fit behind the corner blocks | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 each | EST: skip if your hangers already hold the frame 27 mm or more off the wall, and set `screen_standoff` |
+| 2 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), on edge: cleats that hold the screen frame 38 mm off the wall so the roller fits behind the parked bar | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 each | EST: skip if your hangers already hold the frame 35 mm or more off the wall, and set `screen_standoff` |
 
 ## Hardware (all four corners)
 
 | Qty | Part | Where |
 |---|---|---|
-| 28 | M5 drop-in T-nut for 2020 V-slot | Amazon or OpenBuilds (12 in the corner blocks, 16 in the idler blocks) |
-| 8 | M5 x 12 socket head (corner block, back) | any |
-| 4 | M5 x 10 socket head (corner block, front) | any |
-| 16 | M5 x 8 socket head (idler blocks) | any |
+| 12 | M5 drop-in T-nut for 2020 V-slot | Amazon or OpenBuilds (4 in the corner blocks, 8 in the motor blocks) |
+| 12 | M5 x 10 socket head (T-nut screws, corner and motor blocks, front) | any |
 | 16 | M5 x 30 low-profile or button head + 16 M5 nylock (wheels) | any (Rat Rig lists 25 or 30 mm) |
 | 4 | M5 x 35 + nylock (idler axle) | any |
 | 4 | M5 x 50 + 2 nuts + 2 washers each (spring spool post) | any |
 | 16 | M3 x 8 (motor) | any |
 | 8 | M3 x 12 + 8 M3 nuts (bar shoe to carriage) | any |
 | 6 to 8 | M3 x 6 or #4 self-tapping (spring ends to drums) | any |
-| 16 | #8 x 1.25 in pan or M4 screws + wall anchors (corner blocks to wall) | any; 4 per block |
+| 28 | #8 x 1.25 in pan or M4 screws + wall anchors (corner and motor blocks to wall) | any; 4 per corner block, 3 per motor block |
 
 ## Homing, soft stops and electronics
 

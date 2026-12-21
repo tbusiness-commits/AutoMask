@@ -1,0 +1,78 @@
+# Belt-lift CAD model
+
+Parametric CadQuery model of the belt-lift masking design from the research doc (rev 27, corrected Dec 21, 2026): fabric roller mask, hem bar in a sewn pocket, and at each corner a GT2 belt running inside a 2020 V-slot track, driven by a NEMA 17 on a 20T pulley with no gearbox. No balance spring on the belt side; soft stops at both ends of every track.
+
+![corner at park](out/corner_park.png)
+
+| | |
+|---|---|
+| ![corner masked to 2.39](out/corner_scope.png) | ![whole screen](out/full_system.png) |
+
+## What is in here
+
+| Path | What |
+|---|---|
+| `params.py` | Every dimension and the engineering checks. Change things here |
+| `parts.py` | The printed parts and simple stand-ins for bought parts |
+| `build.py` | Writes all outputs and runs a clearance check (fails if parts collide) |
+| `render.py`, `tools/` | Preview scenes (GLB) and the PNGs above |
+| `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |
+| `out/step/` | Each printed part as STEP (opens in Fusion 360) |
+| `out/belt_lift_assembly.step` | Both units, all four corners, frame and screen for reference |
+| `out/design_check.md` | Generated check sheet |
+| `out/parts_list.md` | Generated printed parts list with sizes |
+| `BOM.md` | Bought parts with sellers |
+
+Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`.
+
+## Layout in one paragraph
+
+Each corner has one printed **corner block** screwed to the wall just outside the screen frame. It holds the motor (shaft pointing at the audience), the bottom 30 mm of a 400 mm 2020 V-slot track, the 608 bearing for the roller end and the spring spool. The **carriage** rides the track on four Mini V wheels (front and back faces) and grips both belt ends inside the inboard slot. The **bar shoe** plugs into the hem bar end and bolts to the carriage. The belt runs inside the two side slots (3.6 mm in, matching the 20T pitch diameter) up to a toothed idler in the **idler block** at the top of the track. The top unit is the bottom unit turned 180 deg, so the same parts serve all four corners (left and right hand versions).
+
+## Key numbers (135 in, from `out/design_check.md`)
+
+- Travel needed 220.5 mm (215.5 plus 2 mm overlap and 3 mm park gap); available 260 mm on a 400 mm track, so this track covers screens to about 159 in. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
+- Torque margin per bottom corner with no spring: 1.79x at 60% current, 2.09x at 70%. Top corner 4.8x at 40%.
+- Fabric tension top 27.9 N, bottom 3.8 N (handoff: 27.4 and 3.7).
+- Units 65 mm tall below the frame at the corners (roller 54 mm roll plus clearance). Corner pods sit 54 mm outside the frame edge and stand about 40 mm proud of the screen face (front wheels).
+- Hem bar 3137 mm, roller tube 3029 mm, belt 876 mm per corner.
+
+## Read before printing
+
+1. **Print `slot_fit_test` first.** The head that grips the belt sits inside the V-slot cavity, and the cavity shape in the model is an estimate from public drawings. Slide the test piece into the end of your extrusion with a belt end in its tunnel (teeth toward the core). It should slide with light drag and the belt should not pull out. If it binds, lower `slot_cavity_w` or `slot_neck_w` in `params.py` and rebuild. This is the main unproven detail of the design (the handoff also flagged it).
+2. **Measure and check** before printing the rest: the roller tube inside diameter (`tube_wall`), the screen frame border width (`frame_border`, assumed 70 mm) and the wall to frame face depth (`frame_face_to_wall`, assumed 60 mm). The corner block size follows from these.
+3. **Springs:** the drums are sized for McMaster 1845N8 (top, 2 per end) and 1845N3 (bottom, 1 per end). If you buy others, set `drum_d_*`, `spring_*` and `coil_id_*` so the design check still shows about 27 N top and 3.7 N bottom.
+
+## Print settings (Bambu P2S / H2S)
+
+- PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 40% gyroid. Bumpers in TPU 95A, 100% infill.
+- Parts are exported in print orientation. Only the corner block needs supports (tree, build plate only): the motor wall bridges about 44 mm between the two ribs. Everything else prints without supports.
+- The carriage belt tunnel and its tooth comb print as short bridges; check the comb is clean before fitting the belt.
+- About 1 kg of PETG for a full set (solid volume about 1,000 cm3, less with infill).
+
+## Assembly, one corner (bottom-left; the others match)
+
+1. Press a 608 bearing into the cheek of the corner block. Press or glue an 8 x 30 dowel pin into each roller plug.
+2. Drive the four wall screws through the corner block **before** fitting the motor (two of them sit behind it). Use a level and the frame edge as the reference; the block's inboard rib clears the frame by 2 mm.
+3. Bolt the motor to the motor wall (M3 x 8), shaft toward the room. Fit the 20T pulley, hub toward the motor, and do not tighten yet.
+4. Drop three M5 T-nuts into the track's front and back slots at the bottom end and slide the track into the socket until it sits on the front lip. Fasten (2 x M5 x 12 from behind, 1 x M5 x 10 from the front).
+5. Build the carriage: four Mini V wheels on M5 x 30 (fixed holes at the front, slotted holes at the back). Glue the 5 x 2 mm magnet in the bottom face pocket. Feed one belt end into each end of the head tunnel, teeth toward the core, about 18 mm each. Slide the carriage onto the track from the top with the head in the inboard slot, then set the back wheels snug (no wobble, wheel still turns by finger) and tighten.
+6. Run the belt down the inboard slot, round the pulley, and up the outboard slot. Fit the idler on its M5 x 35 axle in the idler block, wrap the belt over it, and slide the block onto the top of the track with four T-nuts. Pull the block up firmly (about 15 to 20 N, a luggage scale works) and tighten the four M5 x 8 screws. Now line the pulley up with the belt and tighten its set screws on the D flat.
+7. Press TPU bumpers into the shelf pocket (park end) and the idler block tab (far end). Press the hall sensor into its pocket with the leads in the channel.
+8. Roller: plug both ends of the tube, screw the spring ends to the drums, slip the coils on the spools, and mount each spool on its M5 x 50 post. Wind the springs about one turn of preload with the fabric fully rolled. Lift the roller in so both dowels enter the bearings.
+9. Hem bar: slide a bar shoe into each end, slide the bar into the fabric pocket, and bolt each shoe to its carriage (2 x M3 x 12, nuts in the carriage pockets). The bar is captured end to end, so cut it 1 to 2 mm short.
+10. Cover the bare 54 mm at each bar end (flock sheet or flat black paint).
+
+## Electrical and firmware notes (from the doc, not new decisions)
+
+- One TMC2209 per motor in StealthChop, 24 V, S-curve moves. Bottom motors at 60 to 70% current; they hold current through the film unless the optional 5 to 8 N spring is added later.
+- Home each corner on its hall sensor at the 16:9 end, then square the bar by moving each side to its own offset. StallGuard as backup and pinch stop.
+- Power cut: the bottom bar drops onto its TPU bumpers (safe direction). Fit the P6KE27A TVS and bulk capacitor on the 24 V rail and scope the rail on the bench during a drop.
+- Bench test one corner first, per the doc: 13 N on the end shoe, 60% current, A-weighted level at 1 m and 3 m, add 6 dB for four motors.
+
+## Known gaps and estimates
+
+- Slot cavity shape (see fit test), idler size, pulley belt offset, frame border and depth, tube inside diameter: all marked EST in `params.py`.
+- Spring attachment to the drum assumes a screw through the spring end. Adjust once the springs are in hand.
+- No fascia or valance yet: the corner blocks and roller are bare. A velvet-wrapped board across the front would hide them; say if you want one modeled.
+- The stand-ins for the extrusion, belt and wheels are simplified, so the clearance check skips those contacts on purpose (listed in `build.py`).

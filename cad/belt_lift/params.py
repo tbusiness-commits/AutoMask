@@ -1,0 +1,306 @@
+"""Belt-lift masking: every dimension in one place.
+
+Units: mm and N. Coordinates (bottom unit, left corner, as installed):
+  x = along the screen width, 0 at the left image edge, + toward the right
+  y = depth, 0 at the screen face (front of the screen frame), + toward the audience
+  z = height, 0 at the bottom image edge, + up
+The top unit is the bottom unit turned 180 deg about the y axis through the
+screen center, so the same printed parts serve all four corners (left and
+right hand versions of the corner parts).
+
+Values marked EST are estimates: measure your own part and change them here.
+"""
+from dataclasses import dataclass
+import math
+
+
+@dataclass
+class P:
+    # ---------------- screen and room ----------------
+    diag_in: float = 135.0          # screen diagonal, inches
+    aspect_screen: float = 16 / 9
+    aspect_scope: float = 2.39
+    frame_border: float = 70.0      # EST: screen frame border width (velvet border), each side
+    frame_face_to_wall: float = 60.0  # EST: wall to front face of the screen frame
+    park_gap: float = 3.0           # bar top sits this far outside the image at 16:9
+    image_overlap: float = 2.0      # bar overlaps the image edge by this at a preset
+
+    # ---------------- 2020 V-slot track ----------------
+    track_len: float = 400.0        # buy 400 mm precut: no cutting
+    ext: float = 20.0
+    # slot cavity (OpenBuilds V-slot 20x20), EST from public drawings: print the fit test first
+    slot_neck_w: float = 5.0        # neck through the slot opening (opening ~5.7 to 6.2)
+    slot_lip: float = 1.9           # face to underside of the slot lips
+    slot_cavity_w: float = 10.4     # cavity width under the lips (11.0 nominal minus clearance)
+    slot_straight: float = 3.3      # depth where the cavity walls start to taper (45 deg)
+    slot_core: float = 6.0          # face to the 8 mm core
+
+    # ---------------- GT2 belt and pulleys ----------------
+    teeth: int = 20                 # GT2 20T, pitch dia 12.73 vs 12.8 slot spacing
+    belt_w: float = 6.0
+    belt_t: float = 1.38
+    belt_tooth_h: float = 0.75
+    belt_pld: float = 0.254         # pitch line to tooth land
+    belt_inset: float = 3.6         # belt pitch line inside the slot face
+    pulley_od: float = 16.0         # Adafruit 1251 / generic 20T 5 mm bore: 16 OD x 16 long
+    pulley_len: float = 16.0
+    pulley_belt_from_outer: float = 4.5  # EST: belt center from the pulley's outer (flange) end
+    idler_od: float = 18.0          # generic 20T toothed idler, 5 mm bore, 6 mm belt (EST 18 x 9)
+    idler_w: float = 9.0
+
+    # ---------------- motor (StepperOnline 17HS16-2004S1) ----------------
+    motor_w: float = 42.3
+    motor_len: float = 40.0
+    motor_boss_d: float = 22.0
+    motor_boss_h: float = 2.0
+    motor_shaft_len: float = 23.0   # listing: 23 mm shaft, 21 mm D-cut
+    motor_hole_pitch: float = 31.0
+    motor_wall_t: float = 5.0
+
+    # ---------------- V wheels (Mini V, POM) ----------------
+    wheel_od: float = 15.23
+    wheel_w: float = 8.8
+    wheel_cc_across: float = 31.9   # center to center across 20 mm V-slot (51.9 on 2040, OpenBuilds)
+    wheel_pitch_z: float = 40.0     # wheel spacing along the track
+    wheel_slot: float = 1.0         # +/- adjustment slot on the back wheels (no eccentric needed)
+
+    # ---------------- carriage, bar shoe ----------------
+    plate_t: float = 8.0
+    plate_gap: float = 2.0          # carriage plate to track face
+    plate_half_y: float = 22.5
+    plate_half_z: float = 27.0
+    head_len: float = 40.0
+    belt_insert: float = 18.0       # each belt end goes this far into the head
+    shoe_flange_t: float = 4.0
+    shoe_plug_len: float = 30.0
+    magnet_d: float = 5.0           # 5 x 2 mm N52 disc magnet for the hall home sensor
+    magnet_h: float = 2.0
+
+    # ---------------- hem bar (OnlineMetals 1203: 1 x 2 x 0.065 6063) ----------------
+    bar_h: float = 50.8
+    bar_d: float = 25.4
+    bar_wall: float = 1.65
+    bar_back_gap: float = 4.0       # bar back face in front of the screen face
+
+    # ---------------- roller (Rollease RTEA5T14, 2 in) ----------------
+    tube_od: float = 50.8
+    tube_wall: float = 1.5875
+    fabric_t: float = 0.6           # EST: 12 oz duvetyne
+    roll_max_d: float = 54.0        # fabric roll at full stroke (handoff sizer)
+    tube_past_image: float = 20.0   # tube and fabric run 20 mm past each image edge (W + 40)
+
+    # ---------------- roller springs (McMaster clip-on constant-force) ----------------
+    # top: 2 x 1845N8 (1.75 lb, 0.5 in wide, ID 0.63 in) per end on a 47 mm drum
+    # bottom: 1 x 1845N3 (0.6 lb, 0.25 in wide, ID 0.45 in) per end on a 37 mm drum
+    drum_d_top: float = 47.0
+    drum_d_bot: float = 37.0
+    spring_lb_top: float = 1.75
+    spring_n_top: int = 2           # springs per roller end
+    spring_lb_bot: float = 0.6
+    spring_n_bot: int = 1
+    coil_id_top: float = 0.63 * 25.4
+    coil_id_bot: float = 0.45 * 25.4
+    coil_od_max: float = 0.80 * 25.4
+    drum_len: float = 27.0
+    dowel_d: float = 8.0            # 8 x 30 mm steel dowel pin = roller stub axle
+    dowel_len: float = 30.0
+    bearing_od: float = 22.0        # 608
+    bearing_w: float = 7.0
+
+    # ---------------- loads (from the corrected research doc, rev 27) ----------------
+    bar_weight: float = 20.6        # N, bar + fittings
+    ballast_top: float = 4.2        # N, 3/16 in steel rod in the top bar
+    motor_hold_nm: float = 0.45
+    friction_per_corner: float = 2.0  # EST
+
+    # ---------------- general ----------------
+    clr: float = 0.2                # printed fit clearance per side
+
+    # ================= derived =================
+    @property
+    def W(self):
+        return self.diag_in * 25.4 * 0.8716
+
+    @property
+    def H(self):
+        return self.diag_in * 25.4 * 0.4904
+
+    @property
+    def travel(self):
+        """Mask travel 16:9 to scope, plus the overlap and the park gap."""
+        t = (self.H - self.W / self.aspect_scope) / 2
+        return t + self.image_overlap + self.park_gap
+
+    @property
+    def pitch_d(self):
+        return 2 * self.teeth / math.pi
+
+    # layout of the left corner of the bottom unit
+    @property
+    def x_t(self):
+        """Track center x: motor clears the frame by >= 2 mm with a 4 mm rib between."""
+        return -(self.frame_border + 2.2 + 4.0 + 0.8 + self.motor_w / 2)
+
+    @property
+    def y_bar0(self):
+        return self.bar_back_gap
+
+    @property
+    def y_t(self):
+        """Track center depth = hem bar center depth."""
+        return self.bar_back_gap + self.bar_d / 2
+
+    @property
+    def y_fabric(self):
+        return self.bar_back_gap + self.bar_d + self.fabric_t
+
+    @property
+    def z_tb(self):
+        """Track bottom end."""
+        return -100.0
+
+    @property
+    def z_te(self):
+        return self.z_tb + self.track_len
+
+    @property
+    def z_p(self):
+        return self.z_tb - self.pulley_od / 2 - 2.0
+
+    @property
+    def z_i(self):
+        return self.z_te + 1.0 + self.idler_od / 2
+
+    @property
+    def y_motor_face(self):
+        # pulley hub toward the motor, 1 mm clear of the motor wall
+        return self.y_t - (self.pulley_len - self.pulley_belt_from_outer) - 1.0 - self.motor_wall_t
+
+    @property
+    def z_bar_top_park(self):
+        return -self.park_gap
+
+    @property
+    def z_c0(self):
+        """Carriage (and bar) center at park."""
+        return self.z_bar_top_park - self.bar_h / 2
+
+    @property
+    def x_plate_in(self):
+        return self.x_t + self.ext / 2 + self.plate_gap
+
+    @property
+    def x_plate_out(self):
+        return self.x_plate_in + self.plate_t
+
+    @property
+    def x_bar_end(self):
+        return self.x_plate_out + self.shoe_flange_t
+
+    @property
+    def bar_len(self):
+        return self.W - 2 * self.x_bar_end
+
+    @property
+    def y_roller(self):
+        return self.y_fabric - (self.tube_od / 2 + 1.5)
+
+    @property
+    def z_roller(self):
+        return -self.frame_border - 3.0 - self.roll_max_d / 2
+
+    @property
+    def tube_len(self):
+        return self.W + 2 * self.tube_past_image
+
+    @property
+    def x_tube_end(self):
+        return -self.tube_past_image
+
+    @property
+    def x_cheek_in(self):
+        return self.x_tube_end - 3.0 - self.drum_len - 3.0
+
+    @property
+    def y_wall(self):
+        return -self.frame_face_to_wall
+
+    @property
+    def z_unit_bottom(self):
+        return -135.0
+
+    @property
+    def belt_loop(self):
+        return 2 * (self.z_i - self.z_p) + self.teeth * 2.0
+
+    @property
+    def belt_cut(self):
+        return self.belt_loop - self.head_len + 2 * self.belt_insert
+
+    # carriage limits
+    @property
+    def z_bumper_bot_top(self):
+        return self.z_c0 - self.plate_half_z - 5.5
+
+    @property
+    def z_bumper_top_bot(self):
+        return self.z_te - 30.0 - 9.0
+
+    @property
+    def travel_max(self):
+        """Usable carriage travel between the two soft bumpers, minus 2 mm each end."""
+        plate_top_park = self.z_c0 + self.plate_half_z
+        return self.z_bumper_top_bot - plate_top_park - 2.0
+
+
+def checks(p: P):
+    """Engineering checks, returned as (name, value, ok, note)."""
+    out = []
+    r = p.pitch_d / 2 / 1000
+    hold = p.motor_hold_nm
+    slot_sp = p.ext - 2 * p.belt_inset
+    out.append(("Pulley pitch dia vs slot spacing (mm)", f"{p.pitch_d:.2f} vs {slot_sp:.2f}",
+                abs(p.pitch_d - slot_sp) < 1.5, "handoff rule: within 1.5 mm"))
+    out.append(("Mask travel needed (mm)", f"{p.travel:.1f}", True,
+                f"16:9 to {p.aspect_scope}:1 plus {p.image_overlap} overlap and {p.park_gap} park gap"))
+    out.append(("Carriage travel available (mm)", f"{p.travel_max:.1f}", p.travel_max >= p.travel,
+                f"400 mm track covers screens to about {p.travel_max / (p.travel / p.diag_in):.0f} in"))
+    # roller spring tension on the fabric (handoff formula)
+    roll = (p.tube_od + p.roll_max_d) / 2
+    t_top = p.spring_n_top * 2 * p.spring_lb_top * 4.448 * p.drum_d_top / roll
+    t_bot = p.spring_n_bot * 2 * p.spring_lb_bot * 4.448 * p.drum_d_bot / roll
+    out.append(("Fabric tension top / bottom (N)", f"{t_top:.1f} / {t_bot:.1f}", t_bot >= 3.0,
+                "handoff: top 27.4, bottom 3.7, min 3"))
+    # belt loads per corner
+    top_load = (p.bar_weight + p.ballast_top - t_top) / 2   # + = belt pushes down
+    bot_load = (p.bar_weight + t_bot) / 2
+    for name, load, cur in (("Bottom corner, no spring", bot_load, 0.6),
+                            ("Bottom corner, no spring", bot_load, 0.7),
+                            ("Top corner", abs(top_load), 0.4)):
+        avail = hold * 0.6 * cur
+        need = (load + p.friction_per_corner) * r
+        m = avail / need
+        out.append((f"{name}, {int(cur * 100)}% current: torque margin", f"{m:.2f}x", m >= 1.5,
+                    f"load {load:.1f} N + {p.friction_per_corner} N friction on {p.teeth}T"))
+    # spring extension
+    for lab, d in (("top", p.drum_d_top), ("bottom", p.drum_d_bot)):
+        turns = p.travel_max / (math.pi * (p.tube_od + p.fabric_t)) + 1.0
+        ext_in = turns * math.pi * d / 25.4
+        out.append((f"Roller spring extension at max travel, {lab} (in)", f"{ext_in:.1f}", ext_in <= 24,
+                    "1845N3 / 1845N8 extend 24 in"))
+    out.append(("Hem bar length (mm)", f"{p.bar_len:.0f}", True, "cut 1 to 2 mm short; shoes capture it"))
+    out.append(("Roller tube length (mm)", f"{p.tube_len:.0f}", True, "W + 40, same as handoff"))
+    out.append(("Belt cut length per corner (mm)", f"{p.belt_cut:.0f}", True,
+                f"loop {p.belt_loop:.0f}, 4 corners = {4 * p.belt_cut / 1000:.2f} m"))
+    unit_h = -p.frame_border - p.z_unit_bottom
+    out.append(("Unit height below the frame (mm)", f"{unit_h:.0f}", unit_h <= 70,
+                "roller units about 62, corner pods 65"))
+    corner_w = -p.frame_border - (p.x_t - 4.3 - p.motor_w / 2)
+    out.append(("Corner pod width outside the frame (mm)", f"{corner_w:.0f}", True, ""))
+    return out
+
+
+if __name__ == "__main__":
+    p = P()
+    for n, v, ok, note in checks(p):
+        print(f"{'OK ' if ok else 'FAIL'} {n}: {v}  ({note})")

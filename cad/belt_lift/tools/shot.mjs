@@ -16,6 +16,7 @@ const shots = [
   ['corner_park.png', 'out/preview/corner_park.glb', '-0.9,0.5,-1.4', 'y', 1.15],
   ['corner_scope.png', 'out/preview/corner_scope.glb', '-0.9,0.5,-1.4', 'y', 1.15],
   ['corner_back.png', 'out/preview/corner_park.glb', '-1.0,0.4,0.9', 'y', 1.15],
+  ['full_covered.png', 'out/preview/full_covered.glb', '0.35,0.3,-1.0', 'y', 1.05],
   ['full_system.png', 'out/preview/full.glb', '0.35,0.3,-1.0', 'y', 1.05],
 ];
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });

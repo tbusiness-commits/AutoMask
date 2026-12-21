@@ -11,7 +11,7 @@ import cadquery as cq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts as pt  # noqa: E402
-from build import COL, OUT, corner_set, unit  # noqa: E402
+from build import COL, OUT, corner_set, covers, unit  # noqa: E402
 from params import P  # noqa: E402
 
 
@@ -24,14 +24,14 @@ def scene_corner(p: P, travel=0.0):
         a.add(s.val(), name=n, color=COL[c])
     a.add(pt.roller_plug(p, p.drum_d_bot).val(), name="roller_plug", color=COL["printed"])
     a.add(pt.spool(p, p.coil_id_bot).val(), name="spool", color=COL["printed"])
-    a.add(pt.hem_bar(p).translate((0, 0, travel)).intersect(clip).val(), name="hem_bar", color=COL["alu"])
+    a.add(pt.hem_bar(p).translate((0, 0, travel)).intersect(clip).val(), name="hem_bar", color=COL["anod"])
     a.add(pt.roller_tube(p).intersect(clip).val(), name="roller_tube", color=COL["alu"])
     fab = pt.fabric_roll(p).intersect(clip)
     a.add(fab.val(), name="fabric", color=COL["fabric"])
     return a
 
 
-def scene_full(p: P):
+def scene_full(p: P, with_covers=False):
     a = cq.Assembly(name="full")
     for top in (False, True):
         for n, s, c in unit(p, top):
@@ -40,6 +40,9 @@ def scene_full(p: P):
     a.add(pt.box(-fb, p.W + fb, p.y_wall, 0, -fb, p.H + fb).cut(pt.box(0, p.W, -100, 10, 0, p.H)).val(),
           name="frame", color=COL["frame"])
     a.add(pt.box(0, p.W, -12, -10, 0, p.H).val(), name="screen", color=COL["screen"])
+    if with_covers:
+        for n, s, c in covers(p):
+            a.add(s, name=n, color=COL[c])
     return a
 
 
@@ -50,6 +53,7 @@ def main():
     scene_corner(p).export(os.path.join(d, "corner_park.glb"), tolerance=0.1, angularTolerance=0.2)
     scene_corner(p, p.travel).export(os.path.join(d, "corner_scope.glb"), tolerance=0.1, angularTolerance=0.2)
     scene_full(p).export(os.path.join(d, "full.glb"), tolerance=0.5, angularTolerance=0.3)
+    scene_full(p, True).export(os.path.join(d, "full_covered.glb"), tolerance=0.5, angularTolerance=0.3)
 
 
 if __name__ == "__main__" and "--viewer" not in sys.argv:
@@ -74,6 +78,9 @@ def viewer_models(p: P, d):
     groups["static"].add(pt.box(-fb, p.W + fb, p.y_wall, 0, -fb, p.H + fb)
                          .cut(pt.box(0, p.W, -100, 10, 0, p.H)).val(), name="frame", color=COL["frame"])
     groups["static"].add(pt.box(0, p.W, -12, -10, 0, p.H).val(), name="screen", color=COL["screen"])
+    groups["covers"] = cq.Assembly(name="covers")
+    for n, s, c in covers(p):
+        groups["covers"].add(s, name=n, color=COL[c])
     for k, a in groups.items():
         a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=0.2)
         glb_to_json(os.path.join(d, f"{k}.glb"))

@@ -11,5 +11,7 @@
 | roller_plug_bottom | 2 | PETG | 56 x 56 x 68 | 57.7 | 37 mm drum, bottom roller, both ends |
 | spool_top | 2 | PETG | 23 x 23 x 29 | 5.5 | for 1845N8 coils |
 | spool_bottom | 2 | PETG | 23 x 23 x 29 | 3.1 | for 1845N3 coils |
-| bumper | 8 | TPU 95A | 8 x 8 x 12 | 0.5 | soft end stops, 2 per track |
+| bumper | 8 | TPU 95A | 8 x 8 x 10 | 0.4 | soft end stops, 2 per track |
+| box_bracket | 14 | PETG | 36 x 80 x 102 | 56.2 | holds the velvet box fronts, top and bottom |
+| trim_standoff | 4 | PETG | 40 x 40 x 102 | 34.9 | holds the side trims, 2 per side |
 | slot_fit_test | 1 | PETG | 20 x 45 x 11 | 3.6 | print first, test in your V-slot |

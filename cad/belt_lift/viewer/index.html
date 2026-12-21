@@ -45,7 +45,7 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <body>
 <header>
 <h1>Belt-lift screen masking</h1>
-<p>Parametric model for the 135 in 16:9 screen. Drag to orbit, scroll or pinch to zoom, right-drag to pan. Move the masks with the slider or a preset.</p>
+<p>Parametric model for the 135 in 16:9 screen. Drag to orbit, scroll or pinch to zoom, right-drag to pan. Move the masks with the slider or a preset, and turn off the velvet surround to see the mechanism behind it.</p>
 </header>
 <main>
 <div id="stage"><div id="load">Loading model, 0 KB</div><div id="hint">Drag to orbit · scroll to zoom · right-drag to pan</div></div>
@@ -64,6 +64,7 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <input type="range" id="slider" min="1.778" max="2.39" step="0.001" value="1.778" aria-label="Aspect ratio">
 <div class="row" id="presets"></div>
 <p class="note" id="travel"></p>
+<label class="chk"><input type="checkbox" id="showcov" checked> Show velvet surround</label>
 <label class="chk"><input type="checkbox" id="showframe" checked> Show screen and frame</label>
 </section>
 <section id="partbox" hidden>
@@ -127,12 +128,12 @@ const matte = root => root.traverse(o => {
 // model coords (x along width, y toward audience, z up) -> glTF (x, z, -y)
 const g = (x, y, z) => new THREE.Vector3(x, z, -y);
 
-const [meta, stat, mb, mt, parts] = await Promise.all([
-  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json')]);
+const [meta, stat, mb, mt, parts, cov] = await Promise.all([
+  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json'), glb('covers.json')]);
 $('load').remove();
-[stat, mb, mt, parts].forEach(matte);
+[stat, mb, mt, parts, cov].forEach(matte);
 const W = meta.W, H = meta.H;
-const assy = new THREE.Group(); assy.add(stat, mb, mt); scene.add(assy);
+const assy = new THREE.Group(); assy.add(stat, mb, mt, cov); scene.add(assy);
 const frameNodes = []; stat.traverse(o => { if (o.name === 'frame' || o.name === 'screen') frameNodes.push(o); });
 
 // fabric: roll plus the drop up to the bar, drawn here so it can follow the bar
@@ -174,6 +175,7 @@ const presets = [1.78, 1.85, 2.0, 2.2, 2.35, 2.39];
 $('presets').innerHTML = presets.map(a => `<button data-ar="${a}">${a.toFixed(2)}</button>`).join('');
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAr(+b.dataset.ar, true); });
 $('slider').addEventListener('input', e => setAr(+e.target.value, false));
+$('showcov').addEventListener('change', e => { cov.visible = e.target.checked; });
 $('showframe').addEventListener('change', e => frameNodes.forEach(n => n.visible = e.target.checked));
 
 // printed parts
@@ -203,7 +205,7 @@ function frame(c, dir, dist) {
 }
 const views = {
   full: () => frame(g(W / 2, 0, H / 2), g(0.25, 1, 0.2), 5200),
-  corner: () => frame(g(-90, 10, 60), g(-0.8, 1.2, 0.45), 900),
+  corner: () => frame(g(-90, 10, 60), g(-0.8, 1.2, 0.45), 1000),
   parts: () => showPart(selPart),
 };
 function setView(v) {

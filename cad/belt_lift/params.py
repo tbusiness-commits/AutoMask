@@ -23,8 +23,17 @@ class P:
     aspect_scope: float = 2.39
     frame_border: float = 70.0      # EST: screen frame border width (velvet border), each side
     frame_face_to_wall: float = 60.0  # EST: wall to front face of the screen frame
-    park_gap: float = 3.0           # bar top sits this far outside the image at 16:9
+    park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
     image_overlap: float = 2.0      # bar overlaps the image edge by this at a preset
+
+    # ---------------- velvet covers (stealth) ----------------
+    # 1x6 and 1x3 primed MDF (actual 0.75 x 5.5 in and 0.75 x 2.5 in), wrapped in black velvet
+    cover_back_y: float = 42.0      # back face of the covers: clears the carriage wheels (40.3)
+    cover_t: float = 19.05
+    box_h: float = 139.7            # 1x6 actual width
+    trim_w: float = 63.5            # 1x3 actual width
+    cover_edge_gap: float = 5.0     # cover edge stays this far outside the image (projector shadow)
+    trim_inner: float = 72.0        # side trim inner edge, from the image edge (hides the carriage)
 
     # ---------------- 2020 V-slot track ----------------
     track_len: float = 400.0        # buy 400 mm precut: no cutting
@@ -241,11 +250,11 @@ class P:
     # carriage limits
     @property
     def z_bumper_bot_top(self):
-        return self.z_c0 - self.plate_half_z - 5.5
+        return self.z_tb + 30.0 + 7.0
 
     @property
     def z_bumper_top_bot(self):
-        return self.z_te - 30.0 - 9.0
+        return self.z_te - 30.0 - 7.0
 
     @property
     def travel_max(self):

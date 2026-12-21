@@ -277,7 +277,7 @@ def spool(p: P, coil_id):
 
 def bumper():
     """TPU 95A soft stop, press fit in an 8.2 mm pocket."""
-    return cyl("z", (0, 0), 4.0, 0, 12).cut(cyl("z", (0, 0), 1.8, 1.5, 13))
+    return cyl("z", (0, 0), 4.0, 0, 10).cut(cyl("z", (0, 0), 1.8, 1.5, 11))
 
 
 # ---------------------------------------------------------------- bought parts (stand-ins)
@@ -357,6 +357,74 @@ def belt(p: P):
         s = box(x - 0.6, x + 0.6, yt - p.belt_w / 2, yt + p.belt_w / 2, p.z_p, p.z_i)
         out = s if out is None else out.union(s)
     return out
+
+
+# ---------------------------------------------------------------- velvet covers
+def cover_x_out(p: P):
+    return -(p.trim_inner + p.trim_w)
+
+
+def box_front(p: P):
+    """Bottom box front: 1x6 MDF wrapped in velvet, full width between the side trims."""
+    y0 = p.cover_back_y
+    ztop = -p.cover_edge_gap
+    return box(-p.trim_inner, p.W + p.trim_inner, y0, y0 + p.cover_t, ztop - p.box_h, ztop)
+
+
+def side_trim(p: P):
+    """Side trim (right side as seen from the room): 1x3 MDF, full height of the surround."""
+    y0 = p.cover_back_y
+    z0 = -p.cover_edge_gap - p.box_h
+    return box(cover_x_out(p), -p.trim_inner, y0, y0 + p.cover_t, z0, p.H - z0)
+
+
+def side_return(p: P):
+    """Optional 1/8 in hardboard return on the outer edge of the side trim, back to the wall."""
+    z0 = -p.cover_edge_gap - p.box_h
+    xo = cover_x_out(p)
+    return box(xo, xo + 3.2, p.y_wall, p.cover_back_y, z0, p.H - z0)
+
+
+def box_bracket(p: P, x=0.0):
+    """Printed bracket that holds the box front: wall tab, arm under the roller, front tab."""
+    yw, yb = p.y_wall, p.cover_back_y
+    z0 = -p.cover_edge_gap - p.box_h
+    w = 36.0
+    arm = box(x - w / 2, x + w / 2, yw, yb, z0, z0 + 8)
+    wall = box(x - w / 2, x + w / 2, yw, yw + 6, z0, z0 + 50)
+    front = box(x - w / 2, x + w / 2, yb - 6, yb, z0, z0 + 80)
+    gus = (cq.Workplane("YZ").polyline([(yw + 6, z0 + 8), (yw + 30, z0 + 8), (yw + 6, z0 + 40)]).close()
+           .extrude(6).translate((x - 3, 0, 0)))
+    fg = (cq.Workplane("YZ").polyline([(yb - 20, z0 + 8), (yb - 6, z0 + 8), (yb - 6, z0 + 22)]).close()
+          .extrude(6).translate((x - 3, 0, 0)))
+    b = arm.union(wall).union(front).union(gus).union(fg)
+    for dx in (-12, 12):
+        for dz in (z0 + 22, z0 + 42):
+            b = b.cut(cyl("y", (x + dx, dz), 2.3, yw - 1, yw + 7))           # #8 / M4 into the wall
+        for dz in (z0 + 50, z0 + 70):
+            b = b.cut(cyl("y", (x + dx, dz), 1.9, yb - 7, yb + 1))           # #6 wood screw into the MDF
+    return b
+
+
+def box_bracket_xs(p: P):
+    """Bracket positions along the bottom box: near each end, then at most 550 mm apart."""
+    x0, x1 = -25.0, p.W + 25.0
+    n = int((x1 - x0) // 550) + 1
+    return [x0 + i * (x1 - x0) / n for i in range(n + 1)]
+
+
+def trim_standoff(p: P, z=600.0):
+    """Printed standoff from the wall to the side trim, between the corners."""
+    x = (cover_x_out(p) - p.trim_inner) / 2
+    yw, yb = p.y_wall, p.cover_back_y
+    col = box(x - 10, x + 10, yw, yb, z - 10, z + 10).cut(box(x - 7, x + 7, yw + 6, yb - 6, z - 7, z + 7))
+    fw = box(x - 20, x + 20, yw, yw + 5, z - 20, z + 20)
+    ff = box(x - 20, x + 20, yb - 5, yb, z - 20, z + 20)
+    b = col.union(fw).union(ff)
+    for d in (-14, 14):
+        b = b.cut(cyl("y", (x, z + d), 2.3, yw - 1, yw + 6))      # wall screws
+        b = b.cut(cyl("y", (x + d, z), 1.9, yb - 6, yb + 1))      # #6 wood screws into the trim
+    return b
 
 
 def frame_and_wall(p: P):

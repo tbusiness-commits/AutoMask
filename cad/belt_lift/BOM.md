@@ -10,8 +10,8 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | 4 | GT2 20T pulley, 5 mm bore, 6 mm belt | ServoCity [GT2 pinion 20T 5 mm](https://www.servocity.com/2mm-pitch-gt2-pinion-timing-pulley-5mm-bore-20-tooth) or OpenBuilds [GT2 20 tooth](https://openbuildspartstore.com/gt2-2m-timing-pulley-20-tooth/) | ~$5 to $8 | Model is 16 OD x 16 long (Adafruit 1251 size). Slide it on the shaft until the belt lines up with the slot |
 | 4 | GT2 20T toothed idler, 5 mm bore, 6 mm belt | Rat Rig [toothed idler 2GT 20T 5 mm](https://us.ratrig.com/3d-printers/v-minion-category/v-minion-parts-accessories/idler-pulley-toothed-for-2gt-20t-5mm-bore-multiple-sizes-and-types.html) | ~$3 to $5 | EST 18 OD x 9 wide; the block slot takes up to 10.2 wide |
 | 1 | GT2 6 mm open belt, 5 m (rubber with fiberglass cords, not steel core) | ServoCity [GT2 6 mm, 5 m](https://www.servocity.com/2mm-pitch-gt2-timing-belt-6mm-width-5-meter-cut-length/) | ~$15 | 4 pieces cut to 876 mm (3.50 m total) |
-| 4 | 2020 V-slot, 400 mm precut (no cutting) | eBay [2020 V-slot 400 mm, 10 pack](https://www.ebay.com/itm/226473552904), or OpenBuilds [V-slot 20x20](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) cut to 400 | ~$4 to $8 each | Black anodized looks best at the screen sides |
-| 16 | Mini V wheel kit (POM wheel + bearings) | Rat Rig [Mini V wheel kit](https://ratrig.com/products/mini-v-wheel-kit) or OpenBuilds [Xtreme Mini V wheel kit](https://openbuildspartstore.com/xtreme-mini-v-wheel-kit/) | ~$2 each | 15.23 OD x 8.8 wide (Rat Rig listing). No eccentric spacers needed: the back wheels sit in 2 mm slots |
+| 4 | 2020 V-slot, **black anodized**, 400 mm precut (no cutting) | eBay [2020 V-slot 400 mm, 10 pack](https://www.ebay.com/itm/226473552904), or OpenBuilds [V-slot 20x20](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) cut to 400 | ~$4 to $8 each | Black, for the same reason as the wheels |
+| 16 | Mini V wheel kit, **black** Delrin (wheel + bearings) | OpenBuilds [Delrin Mini V wheel kit](https://openbuildspartstore.com/delrin-mini-v-wheel-kit/) (black) or Rat Rig [Mini V wheel kit](https://ratrig.com/products/mini-v-wheel-kit) | ~$2 each | 15.23 OD x 8.8 wide (Rat Rig listing). No eccentric spacers needed: the back wheels sit in 2 mm slots. Black, so nothing shows past the trim edge |
 
 ## Mask (unchanged from the handoff tape-lift spec)
 
@@ -26,6 +26,20 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | 4 | 608 bearing, 8 x 22 x 7 | any (Amazon, VXB) | ~$1 each | In the corner block cheek |
 | 4 | Dowel pin, 8 mm x 30 mm, steel | Zoro [8 x 30 mm dowel pin, 10 pack](https://www.zoro.com/zoro-select-standard-dowel-pin-8-mm-nominal-dia-30-mm-l-steel-10-pk-m390700800030/i/G3424009/) | ~$10 pack | Roller stub axle, press or glue into the plug |
 | 1 | Matte black flocking sheet or paint for the bar ends | Protostar flock sheet or flat black paint | ~$15 | The fabric is W + 40; the last 54 mm of each bar end is bare |
+
+## Velvet surround (hides the whole mechanism)
+
+The surround reads as one black frame about 145 mm deep above and below the image and 136 mm at the sides (70 mm screen border plus 66 mm trim). Its back face sits 42 mm in front of the screen face, just clear of the carriage wheels, and its front face 61 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
+
+| Qty | Part | Seller and listing | Approx. price | Notes |
+|---|---|---|---|---|
+| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): top and bottom box fronts, cut to 3133 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | The only long cuts in the build: a square saw cut |
+| 2 | 1 x 3 primed MDF, 10 ft (actual 19 x 64 mm): side trims, cut to 1971 mm | Home Depot [1 in. x 3 in. x 10 ft. Primed MDF](https://www.homedepot.com/p/1-in-x-3-in-x-10-ft-Primed-MDF-Boards-83380/302602704) | ~$12 each | |
+| 2 yd | Black velvet or the same 12 oz duvetyne, to wrap the boards | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Staple on the back face. Velvet looks deepest beside the image |
+| 2 (optional) | 1/8 in hardboard returns, 102 x 1971 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
+| 14 + 4 | Printed `box_bracket` (7 per box) and `trim_standoff` (2 per trim) | print | | |
+| 56 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
+| 28 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |
 
 ## Hardware (all four corners)
 
@@ -58,4 +72,4 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 
 ## Printed parts
 
-See `out/parts_list.md` (generated). All PETG except the TPU bumpers. About 1.1 kg of PETG for a full set.
+See `out/parts_list.md` (generated). All black PETG except the TPU bumpers. About 2 kg of PETG for a full set including the surround brackets.

@@ -5,18 +5,18 @@ Screen 135 in, 2989 x 1682 mm, masks to 2.39:1.
 | Check | Value | Pass | Note |
 |---|---|---|---|
 | Pulley pitch dia vs slot spacing (mm) | 12.73 vs 12.80 | yes | handoff rule: within 1.5 mm |
-| Mask travel needed (mm) | 220.5 | yes | 16:9 to 2.39:1 plus 2.0 overlap and 3.0 park gap |
-| Carriage travel available (mm) | 260.4 | yes | 400 mm track covers screens to about 159 in |
+| Mask travel needed (mm) | 224.5 | yes | 16:9 to 2.39:1 plus 2.0 overlap and 7.0 park gap |
+| Carriage travel available (mm) | 266.4 | yes | 400 mm track covers screens to about 160 in |
 | Fabric tension top / bottom (N) | 27.9 / 3.8 | yes | handoff: top 27.4, bottom 3.7, min 3 |
 | Bottom corner, no spring, 60% current: torque margin | 1.79x | yes | load 12.2 N + 2.0 N friction on 20T |
 | Bottom corner, no spring, 70% current: torque margin | 2.09x | yes | load 12.2 N + 2.0 N friction on 20T |
 | Top corner, 40% current: torque margin | 4.76x | yes | load 1.6 N + 2.0 N friction on 20T |
-| Roller spring extension at max travel, top (in) | 15.2 | yes | 1845N3 / 1845N8 extend 24 in |
-| Roller spring extension at max travel, bottom (in) | 12.0 | yes | 1845N3 / 1845N8 extend 24 in |
+| Roller spring extension at max travel, top (in) | 15.4 | yes | 1845N3 / 1845N8 extend 24 in |
+| Roller spring extension at max travel, bottom (in) | 12.1 | yes | 1845N3 / 1845N8 extend 24 in |
 | Hem bar length (mm) | 3137 | yes | cut 1 to 2 mm short; shoes capture it |
 | Roller tube length (mm) | 3029 | yes | W + 40, same as handoff |
 | Belt cut length per corner (mm) | 876 | yes | loop 880, 4 corners = 3.50 m |
 | Unit height below the frame (mm) | 65 | yes | roller units about 62, corner pods 65 |
 | Corner pod width outside the frame (mm) | 54 | yes |  |
 
-Clearance check, bottom-right corner at park and at full travel (260 mm): no clashes.
+Clearance check, bottom-right corner at park and at full travel (266 mm): no clashes.

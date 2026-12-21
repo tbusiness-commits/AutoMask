@@ -1,6 +1,10 @@
 # Belt-lift CAD model
 
-Parametric CadQuery model of the belt-lift masking design from the research doc (rev 27, corrected Dec 21, 2026): fabric roller mask, hem bar in a sewn pocket, and at each corner a GT2 belt running inside a 2020 V-slot track, driven by a NEMA 17 on a 20T pulley with no gearbox. No balance spring on the belt side; soft stops at both ends of every track.
+Parametric CadQuery model of the belt-lift masking design, hidden behind a black velvet surround from the research doc (rev 27, corrected Dec 21, 2026): fabric roller mask, hem bar in a sewn pocket, and at each corner a GT2 belt running inside a 2020 V-slot track, driven by a NEMA 17 on a 20T pulley with no gearbox. No balance spring on the belt side; soft stops at both ends of every track.
+
+![with the velvet surround](out/full_covered.png)
+
+With the surround off:
 
 ![corner at park](out/corner_park.png)
 
@@ -30,12 +34,19 @@ Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`.
 
 Each corner has one printed **corner block** screwed to the wall just outside the screen frame. It holds the motor (shaft pointing at the audience), the bottom 30 mm of a 400 mm 2020 V-slot track, the 608 bearing for the roller end and the spring spool. The **carriage** rides the track on four Mini V wheels (front and back faces) and grips both belt ends inside the inboard slot. The **bar shoe** plugs into the hem bar end and bolts to the carriage. The belt runs inside the two side slots (3.6 mm in, matching the 20T pitch diameter) up to a toothed idler in the **idler block** at the top of the track. The top unit is the bottom unit turned 180 deg, so the same parts serve all four corners (left and right hand versions).
 
+## Stealth
+
+- A black velvet surround (MDF boards and printed brackets, see `BOM.md`) covers the roller, motors, corner tracks and the parked bar. At 16:9 the bar sits 2 mm below the box edge, so nothing of the mechanism shows. When masking, only the mask fabric and its velvet-covered bar come out.
+- The surround's inner edges stay 5 mm outside the image so the projector can't shadow the image (that holds while the lens sits no more than about 4.5 deg above the top image edge, for example 35 cm above it at a 4.5 m throw; raise `cover_edge_gap` if yours is steeper).
+- Everything that can be seen past the trim edges at an angle is black: black anodized V-slot, black Delrin wheels, black PETG parts, GT2 belt hidden inside the slots, and the bar ends flocked.
+- Side view: fit the optional hardboard returns if any seat looks at the screen from far off to the side.
+
 ## Key numbers (135 in, from `out/design_check.md`)
 
-- Travel needed 220.5 mm (215.5 plus 2 mm overlap and 3 mm park gap); available 260 mm on a 400 mm track, so this track covers screens to about 159 in. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
+- Travel needed 224.5 mm (215.5 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 266 mm on a 400 mm track, so this track covers screens to about 160 in. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
 - Torque margin per bottom corner with no spring: 1.79x at 60% current, 2.09x at 70%. Top corner 4.8x at 40%.
 - Fabric tension top 27.9 N, bottom 3.8 N (handoff: 27.4 and 3.7).
-- Units 65 mm tall below the frame at the corners (roller 54 mm roll plus clearance). Corner pods sit 54 mm outside the frame edge and stand about 40 mm proud of the screen face (front wheels).
+- Mechanism: 65 mm below the frame at the corners, 54 mm outside the frame edge, about 40 mm in front of the screen face (front wheels). The surround around it: 145 mm above and below the image, 136 mm at the sides, 61 mm deep from the screen face.
 - Hem bar 3137 mm, roller tube 3029 mm, belt 876 mm per corner.
 
 ## Read before printing
@@ -46,10 +57,10 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 
 ## Print settings (Bambu P2S / H2S)
 
-- PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 40% gyroid. Bumpers in TPU 95A, 100% infill.
+- Black PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 40% gyroid. Bumpers in TPU 95A, 100% infill.
 - Parts are exported in print orientation. Only the corner block needs supports (tree, build plate only): the motor wall bridges about 44 mm between the two ribs. Everything else prints without supports.
 - The carriage belt tunnel and its tooth comb print as short bridges; check the comb is clean before fitting the belt.
-- About 1 kg of PETG for a full set (solid volume about 1,000 cm3, less with infill).
+- About 2 kg of PETG for a full set including the surround brackets (solid volume about 1,900 cm3, less with infill).
 
 ## Assembly, one corner (bottom-right as seen from the room; the others match)
 
@@ -77,5 +88,4 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 - Slot cavity shape (see fit test), idler size, pulley belt offset, frame border and depth, tube inside diameter: all marked EST in `params.py`.
 - Spring attachment to the drum assumes a screw through the spring end. Adjust once the springs are in hand.
-- No fascia or valance yet: the corner blocks and roller are bare. A velvet-wrapped board across the front would hide them; say if you want one modeled.
 - The stand-ins for the extrusion, belt and wheels are simplified, so the clearance check skips those contacts on purpose (listed in `build.py`).

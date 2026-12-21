@@ -39,6 +39,7 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 - A black velvet surround (MDF boards and printed brackets, see `BOM.md`) covers the roller, motors, corner tracks and the parked bar. At 16:9 the bar sits 2 mm below the box edge, so nothing of the mechanism shows. When masking, only the mask fabric and its velvet-covered bar come out.
 - The surround's inner edges stay 5 mm outside the image so the projector can't shadow the image (that holds while the lens sits no more than about 4.5 deg above the top image edge, for example 35 cm above it at a 4.5 m throw; raise `cover_edge_gap` if yours is steeper).
 - Everything that can be seen past the trim edges at an angle is black: black anodized V-slot, black Delrin wheels, black PETG parts, GT2 belt hidden inside the slots, and the bar ends flocked.
+- The screen frame border is shown black velvet. The surround already sits in front of most of it, but any strip of border that can still be seen must be black velvet too (most theater screen frames come velvet-wrapped; if yours doesn't, wrap it with the same velvet).
 - Side view: fit the optional hardboard returns if any seat looks at the screen from far off to the side.
 
 ## Key numbers (135 in, from `out/design_check.md`)

@@ -44,7 +44,7 @@ Each corner has one printed **corner block** screwed to the wall just outside th
 
 ## Key numbers (113.8 in, from `out/design_check.md`)
 
-- Travel needed 190.7 mm (181.7 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 266 mm on a 400 mm track, so this track covers screens to about 160 in. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
+- Travel needed 190.7 mm (181.7 plus 2 mm overlap and a 7 mm park gap that tucks the bar under the box edge); available 266 mm on a 400 mm track, so this track covers screens to about 159 in. Tyler's planned 135 in screen needs 224.5 mm, so the same tracks, motors, belts, printed parts and springs carry over; only the width parts (hem bar, roller tube, mask fabric, velvet boards) get recut, and you set `diag_in = 135` and rebuild. For the 300 mm standard unit use 440 mm of extrusion and set `track_len`.
 - Torque margin per bottom corner with no spring: 1.79x at 60% current, 2.09x at 70%. Top corner 4.8x at 40%.
 - Fabric tension top 27.9 N, bottom 3.8 N (handoff: 27.4 and 3.7).
 - Mechanism: 135 mm below the image edge at the corners, 124 mm outside it at the sides, about 40 mm in front of the screen face (front wheels). The surround around it: 145 mm out from the image on all four sides, 61 mm deep from the screen face.

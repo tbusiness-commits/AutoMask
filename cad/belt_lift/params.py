@@ -27,13 +27,13 @@ class P:
     frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
     screen_standoff: float = 38.1   # EST: 1x2 cleats on edge behind the frame (the motors need ~46 mm)
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
-    image_overlap: float = 2.0      # bar overlaps the image edge by this at a preset
+    image_overlap: float = 3.0      # bar overlaps the image edge by this at a preset (covers ~3 mm bar sag at 135 in)
 
     # ---------------- velvet covers (stealth) ----------------
     # 1x6 primed MDF (actual 0.75 x 5.5 in) ripped to width, wrapped in black velvet
     cover_back_y: float = 44.5      # back face of the covers: clears the front carriage wheels (42.3)
     cover_t: float = 19.05
-    box_h: float = 95.0             # top/bottom boards: 1x6 ripped to 95 mm
+    box_h: float = 82.0             # top/bottom boards: 1x6 ripped to 82 mm
     trim_w: float = 110.0           # side boards: 1x6 ripped to 110 mm
     cover_edge_gap: float = 5.0     # cover edge stays this far outside the image (projector shadow)
     trim_inner: float = 5.0         # side trim inner edge, from the image edge (no screen border to hide behind)
@@ -80,6 +80,7 @@ class P:
     # ---------------- carriage, bar shoe ----------------
     sock_bot: float = 12.0          # bottom socket length on the track
     cheek_t: float = 8.0            # roller cheek thickness
+    carriage_raise: float = 6.5     # carriage center above the bar center (lowest wheel ~2 mm below the bar)
     plate_t: float = 8.0
     plate_gap: float = 2.0          # carriage plate to track face
     plate_half_y: float = 22.5
@@ -92,9 +93,9 @@ class P:
     magnet_h: float = 2.0
 
     # ---------------- hem bar (OnlineMetals 1203: 1 x 2 x 0.065 6063) ----------------
-    bar_h: float = 50.8
+    bar_h: float = 38.1
     bar_d: float = 25.4
-    bar_wall: float = 1.65
+    bar_wall: float = 1.575
     bar_back_gap: float = 6.0       # bar back face in front of the screen face (fabric runs behind the bar)
 
     # ---------------- roller (Rollease RTEA5T14, 2 in) ----------------
@@ -123,8 +124,8 @@ class P:
     bearing_w: float = 7.0
 
     # ---------------- loads (from the corrected research doc, rev 27) ----------------
-    bar_weight: float = 20.6        # N, bar + fittings
-    ballast_top: float = 4.2        # N, 3/16 in steel rod in the top bar
+    bar_weight: float = 16.8        # N, bar + fittings, EST at 135 in (1 x 1.5 x 0.062 tube, 0.51 kg/m)
+    ballast_top: float = 7.6        # N, 1/4 in steel rod in the top bar (keeps the top load as before)
     motor_hold_nm: float = 0.45
     friction_per_corner: float = 2.0  # EST
 
@@ -200,9 +201,14 @@ class P:
         return -self.park_gap
 
     @property
-    def z_c0(self):
-        """Carriage (and bar) center at park."""
+    def z_bar_c(self):
+        """Hem bar center at park."""
         return self.z_bar_top_park - self.bar_h / 2
+
+    @property
+    def z_c0(self):
+        """Carriage center at park: raised on the bar so the track can end higher."""
+        return self.z_bar_c + self.carriage_raise
 
     @property
     def x_plate_in(self):
@@ -232,7 +238,7 @@ class P:
 
     @property
     def z_spool(self):
-        return self.z_roller - 40.0
+        return self.z_roller - 37.0
 
     @property
     def tube_len(self):
@@ -322,6 +328,15 @@ def checks(p: P):
         ext_in = turns * math.pi * d / 25.4
         out.append((f"Roller spring extension at max travel, {lab} (in)", f"{ext_in:.1f}", ext_in <= 24,
                     "1845N3 / 1845N8 extend 24 in"))
+    # hem bar sag, bottom bar, ends free to pivot (worst case); this screen and 135 in
+    h, d, t = p.bar_h, p.bar_d, p.bar_wall
+    A = h * d - (h - 2 * t) * (d - 2 * t)
+    I = (d * h ** 3 - (d - 2 * t) * (h - 2 * t) ** 3) / 12
+    for lab, L in ((f"{p.diag_in:.1f} in", p.bar_len), ("135 in", p.bar_len + (135 - p.diag_in) * 25.4 * 0.8716)):
+        w = A * L * 2.7e-6 * 9.81 + t_bot
+        sag = 5 * w * L ** 3 / (384 * 69000 * I)
+        out.append((f"Bottom bar sag at mid span, {lab} (mm)", f"{sag:.1f}", sag <= p.image_overlap,
+                    f"mask overlaps the image by {p.image_overlap} mm"))
     out.append(("Hem bar length (mm)", f"{p.bar_len:.0f}", True, "cut 1 to 2 mm short; shoes capture it"))
     out.append(("Roller tube length (mm)", f"{p.tube_len:.0f}", True, "W + 40, same as handoff"))
     out.append(("Belt cut length per corner (mm)", f"{p.belt_cut:.0f}", True,

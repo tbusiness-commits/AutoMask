@@ -227,7 +227,7 @@ def slot_fit_test(p: P):
 
 # ---------------------------------------------------------------- bar shoe
 def bar_shoe(p: P):
-    yt, zc = p.y_t, p.z_c0
+    yt, zc, zs = p.y_t, p.z_bar_c, p.z_c0       # bar center, carriage screws
     x0 = p.x_plate_out
     x1 = x0 + p.shoe_flange_t
     f = box(x0, x1, yt - 20.5, yt + 20.5, zc - p.bar_h / 2, zc + p.bar_h / 2)
@@ -239,7 +239,7 @@ def bar_shoe(p: P):
     f = f.cut(box(x1 + 2, x1 + p.shoe_plug_len + 1, yt - iy + 2.4, yt + iy - 2.4,
                   zc - iz + 2.4, zc + iz - 2.4))               # hollow plug
     for sy in (1, -1):
-        f = f.cut(cyl("x", (yt + sy * 17.0, zc), M3 / 2, x0 - 1, x1 + 1))
+        f = f.cut(cyl("x", (yt + sy * 17.0, zs), M3 / 2, x0 - 1, x1 + 1))
     return f
 
 
@@ -267,7 +267,7 @@ def spool(p: P, coil_id):
     """Free-turning spool for the constant-force spring coil(s), on an M5 post."""
     yc, zc = spool_y(p), p.z_spool
     x0 = p.x_cheek_in + 1.0
-    L = p.drum_len + 2.0
+    L = p.drum_len + 1.0               # 1 mm clear of the roller plug flange
     s = cyl("x", (yc, zc), coil_id / 2 - 0.3, x0, x0 + L)
     s = s.union(cyl("x", (yc, zc), p.coil_od_max / 2 + 1.5, x0, x0 + 1.6))
     s = s.union(cyl("x", (yc, zc), p.coil_od_max / 2 + 1.5, x0 + L - 1.6, x0 + L))
@@ -322,7 +322,7 @@ def wheels(p: P):
 
 
 def hem_bar(p: P):
-    yt, zc = p.y_t, p.z_c0
+    yt, zc = p.y_t, p.z_bar_c
     b = box(p.x_bar_end, p.W - p.x_bar_end, yt - p.bar_d / 2, yt + p.bar_d / 2, zc - p.bar_h / 2, zc + p.bar_h / 2)
     w = p.bar_wall
     return b.cut(box(p.x_bar_end - 1, p.W - p.x_bar_end + 1, yt - p.bar_d / 2 + w, yt + p.bar_d / 2 - w,

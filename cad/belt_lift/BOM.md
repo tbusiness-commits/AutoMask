@@ -18,8 +18,8 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | Qty | Part | Seller and listing | Approx. price | CAD notes |
 |---|---|---|---|---|
 | 2 | Roller tube, Rollease 2 in, cut to 2559 mm | AV Outlet [Rollease RTEA5T14](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-2) | ~$5.40/ft | EST inside dia 47.6 (0.0625 in wall). Print one plug first and check the fit; it has an internal spline that may need a notch |
-| 2 | Hem bar, 1 x 2 x 0.065 in 6063 rectangle tube, cut to 2637 mm (CAD 2639, cut 1 to 2 mm short) | OnlineMetals [part 1203](https://www.onlinemetals.com/en/buy/aluminum/1-x-2-x-0-065-aluminum-rectangle-tube-6063-t52-extruded/pid/1203) | by the foot | W + 120: the tracks sit 84 mm outside the image. Over 8 ft may ship oversize |
-| 1 | 3/16 in steel rod, full length, top bar ballast (4.2 N) | hardware store or McMaster | ~$10 | Top bar only |
+| 2 | Hem bar, 1 x 1.5 x 0.062 in 6063-T52 rectangle tube, 1.5 in tall, cut to 2637 mm (CAD 2639, cut 1 to 2 mm short) | OnlineMetals [aluminum rectangle tube](https://www.onlinemetals.com/en/buy/aluminum-rectangle-tube), part 23220, 144 in | $75.88 each (Dec 2026) | W + 120: the tracks sit 84 mm outside the image. Over 8 ft may ship oversize |
+| 1 | 1/4 in steel rod, full length, top bar ballast (7.6 N at 135 in) | hardware store or McMaster | ~$12 | Top bar only. Slides inside the 1 x 1.5 tube |
 | 3 yd | 54 in black duvetyne 12 oz FR, railroaded | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Sewn pocket for the bar, as in the handoff |
 | 4 | Constant-force spring, 1.75 lb, 0.5 in wide, 5,000 cycles (top roller, 2 per end) | McMaster [1845N8](https://www.mcmaster.com/constant-force-springs) | ~$8 to $20 | Verify load, ID (0.63 in) and life on the listing; the scraped table was misaligned |
 | 2 | Constant-force spring, 0.6 lb, 0.25 in wide, 13,000 cycles (bottom roller, 1 per end) | McMaster [1845N3](https://www.mcmaster.com/constant-force-springs) | ~$8 to $20 | Verify as above |
@@ -29,13 +29,13 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 
 ## Velvet surround (hides the whole mechanism)
 
-The surround reads as one black frame 100 mm wide top and bottom and 115 mm at the sides (the 1x3 wrapped screen has no border of its own). Its back face sits 44.5 mm in front of the screen face, just clear of the carriage wheels, and its front face 64 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
+The surround reads as one black frame 87 mm wide top and bottom and 115 mm at the sides (the 1x3 wrapped screen has no border of its own). Its back face sits 44.5 mm in front of the screen face, just clear of the carriage wheels, and its front face 64 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
 
 | Qty | Part | Seller and listing | Approx. price | Notes |
 |---|---|---|---|---|
-| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): from each board one box front, ripped to 95 mm and cut to 2529 mm, and one side trim, ripped to 110 mm and cut to 1617 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | One table saw rip per piece. 4877 mm board = 2529 + 1617 + kerf. At 135 in the box fronts grow to 3147 mm and need their own boards |
+| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): from each board one box front, ripped to 82 mm and cut to 2529 mm, and one side trim, ripped to 110 mm and cut to 1592 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | One table saw rip per piece. 4877 mm board = 2529 + 1592 + kerf. At 135 in the box fronts grow to 3147 mm and need their own boards |
 | 3 yd | Black velvet or the same 12 oz duvetyne, to wrap the boards (six 220 mm strips across the 54 in width, each long enough for a box front with no seam) | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Staple on the back face. Velvet looks deepest beside the image |
-| 2 (optional) | 1/8 in hardboard returns, 102 x 1617 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
+| 2 (optional) | 1/8 in hardboard returns, 102 x 1592 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
 | 12 + 4 | Printed `box_bracket` (6 per box) and `trim_standoff` (2 per trim) | print | | |
 | 48 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
 | 24 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |

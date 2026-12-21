@@ -116,7 +116,7 @@ def viewer_meta(p: P, d):
     meta = {"W": p.W, "H": p.H, "park_gap": p.park_gap, "overlap": p.image_overlap, "travel_max": p.travel_max,
             "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
             "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
-            "bar_bottom_park": p.z_c0 - p.bar_h / 2, "parts": parts,
+            "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
             "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
     with open(os.path.join(d, "model.json"), "w") as f:
         json.dump(meta, f)

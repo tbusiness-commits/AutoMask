@@ -41,7 +41,16 @@ The surround reads as one black frame 87 mm wide top and bottom and 115 mm at th
 | 12 + 4 | Printed `box_bracket` (6 per box) and `trim_standoff` (2 per trim) | print | | |
 | 48 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
 | 24 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |
-| 2 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), on edge: cleats that hold the screen frame 38 mm off the wall so the roller fits behind the parked bar | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 each | EST: skip if your hangers already hold the frame 35 mm or more off the wall, and set `screen_standoff` |
+| 1 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), cut into the 4 spacers that hold the screen frame 38 mm off the carrier battens | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 | 4 pieces, 89 mm long |
+
+## Flip-up carrier (whole system swings up on top hinges)
+
+| Qty | Part | Seller and listing | Approx. price | Notes |
+|---|---|---|---|---|
+| about 17 m | 1 x 4 poplar or pine (actual 19 x 89 mm): 2 rails W + 230 (2749 mm), 2 stiles, 2 battens, 1 wall ledger | Home Depot or any lumber yard | ~$3 to $5 per ft | Straight boards matter: sight down each one |
+| 3 | Heavy strap or T hinge, about 8 in | Home Depot, Everbilt heavy-duty strap hinge, or any equivalent | ~$10 each | EST: knuckle radius 5 mm in the model. A piano hinge along the full width also works |
+| 2 | Gas struts with end fittings, sized for about 255 N m at 60 deg (EST) | McMaster gas springs, or a lift-up cabinet strut kit | ~$30 to $60 | Size them once the mounting points are picked; add a chain stop at about 60 deg |
+| 1 set | Lag screws for the ledger into studs | any | | |
 
 ## Hardware (all four corners)
 

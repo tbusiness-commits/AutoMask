@@ -23,6 +23,13 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Mechanism below the image edge (mm) | 84 | yes | velvet border 87 mm top and bottom |
 | Mechanism outside the side image edge (mm) | 110 | yes | velvet border 115 mm at the sides |
 | Roller back to wall (mm) | 6.2 | yes | roller sits behind the parked bar, partly behind the screen face |
-| Motor back to wall (mm) | 18.4 | yes | wall 57.2 mm behind the screen face: 1x3 frame + standoff |
+| Motor back to wall (mm) | 18.4 | yes | carrier face 57.2 mm behind the screen face: 1x3 frame + spacers |
 
 Clearance check, bottom-right corner at park and at full travel (293 mm): no clashes.
+
+Flip-up: hinge line 87 mm above the image top edge, 5 mm in front of the carrier face.
+Swing check to 90 deg (top-right corner, top unit, covers, carrier): no contact.
+- at 30 deg: highest point 53 mm above the hinge line, reaches 911 mm out from the wall
+- at 60 deg: highest point 92 mm above the hinge line, reaches 1455 mm out from the wall
+- at 90 deg: highest point 106 mm above the hinge line, reaches 1616 mm out from the wall
+- swinging mass about 38 kg (EST), center 781 mm below the hinge line; holding torque 147 N m at 30 deg, 255 N m at 60 deg, 295 N m at 90 deg

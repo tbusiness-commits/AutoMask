@@ -25,7 +25,13 @@ class P:
     frame_border: float = 0.0       # visible border outside the image, each side (0 = wrapped frame)
     frame_board_w: float = 63.5     # 1x3 actual width (behind the fabric)
     frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
-    screen_standoff: float = 38.1   # EST: 1x2 cleats on edge behind the frame (the motors need ~46 mm)
+    screen_standoff: float = 38.1   # 1x2 spacers on edge between the screen frame and the carrier battens
+    # ---------------- flip-up carrier (whole screen + masking swings up on a top hinge) ----------------
+    flip: bool = True               # False: corner blocks screw straight to the wall
+    carrier_t: float = 19.05        # 1x4 poplar or pine laid flat (actual 0.75 x 3.5 in)
+    carrier_w: float = 88.9
+    knuckle_r: float = 5.0          # hinge knuckle radius; the pivot sits this far in front of the carrier face
+    swing_max: float = 90.0         # deg, swing the clearance check covers
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
     image_overlap: float = 3.0      # bar overlaps the image edge by this at a preset (covers ~3 mm bar sag at 135 in)
 
@@ -270,6 +276,19 @@ class P:
         return self.x_t - (self.ext / 2 + self.clr + 4.0) - 12.0
 
     @property
+    def z_pivot(self):
+        """Hinge line: top edge of the carrier, level with the top of the velvet surround."""
+        return self.H + self.cover_edge_gap + self.box_h
+
+    @property
+    def y_pivot(self):
+        return self.y_wall + self.knuckle_r
+
+    @property
+    def y_real_wall(self):
+        return self.y_wall - (self.carrier_t if self.flip else 0.0)
+
+    @property
     def friction_per_corner(self):
         return self.friction_slides if self.guide == "slides" else self.friction_wheels
 
@@ -395,7 +414,7 @@ def checks(p: P):
                 "roller sits behind the parked bar, partly behind the screen face"))
     motor_back = p.y_motor_face - p.motor_len
     out.append(("Motor back to wall (mm)", f"{motor_back - p.y_wall:.1f}", motor_back - p.y_wall >= 5,
-                f"wall {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + standoff"))
+                f"{'carrier face' if p.flip else 'wall'} {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + spacers"))
     return out
 
 

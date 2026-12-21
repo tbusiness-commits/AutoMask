@@ -486,3 +486,62 @@ def frame_and_wall(p: P):
     fr = screen_frame(p).intersect(box(-300, 250, -200, 200, -300, 500))
     wall = box(-250, 200, p.y_wall - 20, p.y_wall, -250, 450)
     return fr, wall
+
+
+# ---------------------------------------------------------------- flip-up carrier
+def carrier(p: P):
+    """Light wooden frame behind everything (1x4 laid flat): the corner blocks, motor blocks,
+    box brackets and trim standoffs screw to it instead of the wall, and two battens behind
+    the screen carry the screen frame on 1x2 spacers. Its front face is the model's 'wall'."""
+    y0, y1 = p.y_wall - p.carrier_t, p.y_wall
+    xo = cover_x_out(p)
+    zt, zb = p.z_pivot, -(p.cover_edge_gap + p.box_h)
+    w = p.carrier_w
+    c = box(xo, p.W - xo, y0, y1, zt - w, zt)                       # top rail
+    c = c.union(box(xo, p.W - xo, y0, y1, zb, zb + w))              # bottom rail
+    for x0 in (xo, p.W - xo - w):                                   # stiles
+        c = c.union(box(x0, x0 + w, y0, y1, zb + w, zt - w))
+    for z in battens_z(p):                                          # battens behind the screen
+        c = c.union(box(xo + w, p.W - xo - w, y0, y1, z - w / 2, z + w / 2))
+    return c
+
+
+def battens_z(p: P):
+    return (round(p.H * 0.3), round(p.H * 0.7))
+
+
+def spacers(p: P):
+    """1x2 on edge, batten to the screen frame's side boards (4 pieces, 89 mm long)."""
+    out = None
+    for z in battens_z(p):
+        for xc in (p.frame_board_w / 2, p.W - p.frame_board_w / 2):
+            b = box(xc - 9.5, xc + 9.5, p.y_wall, -p.frame_depth, z - p.carrier_w / 2, z + p.carrier_w / 2)
+            out = b if out is None else out.union(b)
+    return out
+
+
+def hinge_xs(p: P):
+    """Three hinges, each centered between two box brackets."""
+    bx = box_bracket_xs(p)
+    mids = [(a + b) / 2 for a, b in zip(bx, bx[1:])]
+    n = len(mids)
+    return [mids[0], mids[n // 2], mids[-1]] if n >= 3 else mids
+
+
+def hinge_leaves(p: P, moving: bool):
+    """Strap hinge stand-ins: leaf on the carrier (moving) or on the wall ledger, plus the knuckle."""
+    out = None
+    for x in hinge_xs(p):
+        if moving:
+            b = box(x - 20, x + 20, p.y_wall, p.y_wall + 2, p.z_pivot - 70, p.z_pivot - 1)
+        else:
+            b = box(x - 20, x + 20, p.y_wall, p.y_wall + 2, p.z_pivot + 1, p.z_pivot + 60)
+            b = b.union(cyl("x", (p.y_pivot, p.z_pivot), p.knuckle_r, x - 20, x + 20))
+        out = b if out is None else out.union(b)
+    return out
+
+
+def ledger(p: P):
+    """Wall ledger above the carrier (1x4 on the wall); the hinges join it to the carrier top rail."""
+    xo = cover_x_out(p)
+    return box(xo, p.W - xo, p.y_real_wall, p.y_wall, p.z_pivot + 0.5, p.z_pivot + p.carrier_w)

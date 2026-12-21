@@ -11,7 +11,7 @@ import cadquery as cq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts as pt  # noqa: E402
-from build import COL, OUT, corner_set, covers, unit  # noqa: E402
+from build import COL, OUT, corner_set, covers, fixed_items, flip_items, unit  # noqa: E402
 from params import P  # noqa: E402
 
 
@@ -38,6 +38,8 @@ def scene_full(p: P, with_covers=False):
             a.add(s, name=("t_" if top else "b_") + n, color=COL[c])
     a.add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
     a.add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
+    for n, s, c in flip_items(p) + fixed_items(p):
+        a.add(s, name=n, color=COL[c])
     if with_covers:
         for n, s, c in covers(p):
             a.add(s, name=n, color=COL[c])
@@ -74,6 +76,11 @@ def viewer_models(p: P, d):
             groups[g].add(s, name=("t_" if top else "b_") + n, color=COL[c])
     groups["static"].add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
     groups["static"].add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
+    for n, s, c in flip_items(p):
+        groups["static"].add(s, name=n, color=COL[c])
+    groups["fixed"] = cq.Assembly(name="fixed")
+    for n, s, c in fixed_items(p) or [("none", pt.box(0, 1, 0, 1, 0, 1).val(), "steel")]:
+        groups["fixed"].add(s, name=n, color=COL[c])
     groups["covers"] = cq.Assembly(name="covers")
     for n, s, c in covers(p):
         groups["covers"].add(s, name=n, color=COL[c])
@@ -117,6 +124,7 @@ def viewer_meta(p: P, d):
             "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
             "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
             "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
+            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_pivot, "diag": p.diag_in,
             "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
     with open(os.path.join(d, "model.json"), "w") as f:
         json.dump(meta, f)

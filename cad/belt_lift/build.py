@@ -8,6 +8,7 @@ a full assembly STEP of both units, a clearance check and the design check sheet
 Change dimensions in params.py, then run again.
 """
 import itertools
+import math
 import os
 import sys
 
@@ -93,8 +94,28 @@ COL = {
     "printed": cq.Color(0.22, 0.24, 0.28), "alu": cq.Color(0.75, 0.76, 0.78), "motor": cq.Color(0.3, 0.3, 0.32),
     "belt": cq.Color(0.9, 0.55, 0.1), "fabric": cq.Color(0.05, 0.05, 0.05), "frame": cq.Color(0.07, 0.07, 0.08),
     "screen": cq.Color(0.95, 0.95, 0.95), "wheel": cq.Color(0.06, 0.06, 0.06), "anod": cq.Color(0.12, 0.12, 0.13),
-    "velvet": cq.Color(0.07, 0.07, 0.08),
+    "velvet": cq.Color(0.07, 0.07, 0.08), "wood": cq.Color(0.55, 0.42, 0.28), "steel": cq.Color(0.45, 0.45, 0.47),
 }
+
+
+def flip_items(p: P):
+    """Carrier, spacers and the carrier-side hinge leaves (they swing), as (name, shape, color)."""
+    if not p.flip:
+        return []
+    return [("carrier", pt.carrier(p).val(), "wood"), ("spacers", pt.spacers(p).val(), "wood"),
+            ("hinge_leaves_moving", pt.hinge_leaves(p, True).val(), "steel")]
+
+
+def fixed_items(p: P):
+    """Wall ledger and the wall-side hinge leaves with the knuckles (they stay put)."""
+    if not p.flip:
+        return []
+    return [("wall_ledger", pt.ledger(p).val(), "wood"), ("hinge_leaves_fixed", pt.hinge_leaves(p, False).val(), "steel")]
+
+
+def swing(shape, p: P, deg):
+    """Turn a shape about the hinge line; positive swings the bottom toward the room."""
+    return shape.rotate(cq.Vector(0, p.y_pivot, p.z_pivot), cq.Vector(1, p.y_pivot, p.z_pivot), deg)
 
 
 def corner_set(p: P):
@@ -158,6 +179,8 @@ def build_assembly(p: P):
     screen = pt.screen_surface(p)
     a.add(frame.val(), name="screen_frame_ref", color=COL["frame"])
     a.add(screen.val(), name="screen_ref", color=COL["screen"])
+    for n, sh, c in flip_items(p) + fixed_items(p):
+        a.add(sh, name=n, color=COL[c])
     os.makedirs(OUT, exist_ok=True)
     a.save(os.path.join(OUT, "belt_lift_assembly.step"))
     return a
@@ -167,6 +190,8 @@ def clearance_check(p: P):
     """Pairwise solid overlaps at the bottom-right corner, at park and at full travel."""
     fr, wall = pt.frame_and_wall(p)
     clip = pt.box(-300, 250, -200, 200, -300, 500)
+    if p.flip:
+        wall = pt.carrier(p).intersect(clip)
     base = {n: wp for n, wp, _ in corner_set(p)}
     base.update({"roller_plug": pt.roller_plug(p, p.drum_d_top), "spool": pt.spool(p, p.coil_id_top),
                  "frame": fr, "wall": wall, "hem_bar": pt.hem_bar(p).intersect(clip),
@@ -198,6 +223,77 @@ def clearance_check(p: P):
     return clashes
 
 
+def mass_items(p: P):
+    """Rough masses (kg) of what swings, with their center heights (mm), for the strut sizing note."""
+    import math
+    g_al = 2.7e-6
+    items = []
+    h, d, t = p.bar_h, p.bar_d, p.bar_wall
+    bar = (h * d - (h - 2 * t) * (d - 2 * t)) * p.bar_len * g_al
+    tube = math.pi / 4 * (p.tube_od ** 2 - (p.tube_od - 2 * p.tube_wall) ** 2) * p.tube_len * g_al
+    zt, zb = p.H - p.z_c0, p.z_c0
+    items += [(bar, zb), (bar + 0.249 * p.bar_len / 1000, zt), (tube + 0.6, p.z_roller), (tube + 0.6, p.H - p.z_roller)]
+    items += [(0.28 * 2 + 0.49 * 0.8 + 0.6, 150), (0.28 * 2 + 0.49 * 0.8 + 0.6, p.H - 150)]     # motors, tracks, printed
+    for n, sh, c in covers(p):
+        dens = 0.75e-6 if c == "velvet" else 0.6e-6
+        bb = sh.BoundingBox()
+        items.append((sh.Volume() * dens, (bb.zmin + bb.zmax) / 2))
+    for n, sh, c in flip_items(p):
+        bb = sh.BoundingBox()
+        items.append((sh.Volume() * (0.45e-6 if c == "wood" else 7.85e-6), (bb.zmin + bb.zmax) / 2))
+    frame = pt.screen_frame(p).val()
+    items.append((frame.Volume() * 0.45e-6 + p.W * p.H * 0.25e-6, p.H / 2))               # 1x3 frame + screen fabric
+    return items
+
+
+def flip_check(p: P):
+    """Swing the moving parts about the hinge line and look for contact with the wall ledger,
+    the fixed hinge leaves and the wall; report the rise above the hinge and the strut load."""
+    if not p.flip:
+        return []
+    lines = ["", f"Flip-up: hinge line {p.z_pivot - p.H:.0f} mm above the image top edge, "
+             f"{p.knuckle_r:.0f} mm in front of the carrier face."]
+    wall = pt.box(-400, p.W + 400, p.y_real_wall - 30, p.y_real_wall, -400, p.H + 600).val()
+    fixed = [("wall ledger", pt.ledger(p).val()), ("wall", wall)]
+    clipx = pt.box(-300, 600, -300, 300, p.H - 600, p.H + 400)
+    moving = [(n, s) for n, s, _ in unit(p, True)] + [(n, s) for n, s, _ in covers(p)]
+    moving += [(n, s) for n, s, _ in flip_items(p) if n != "hinge_leaves_moving"]
+    moving = [(n, s.intersect(clipx.val())) for n, s in moving]
+    moving = [(n, s) for n, s in moving if s.Volume() > 1]
+    hits = []
+    for deg in range(15, int(p.swing_max) + 1, 15):
+        for n, s in moving:
+            r = swing(s, p, deg)
+            for fn, f in fixed:
+                bb1, bb2 = r.BoundingBox(), f.BoundingBox()
+                if (bb1.xmax < bb2.xmin or bb2.xmax < bb1.xmin or bb1.ymax < bb2.ymin or bb2.ymax < bb1.ymin
+                        or bb1.zmax < bb2.zmin or bb2.zmax < bb1.zmin):
+                    continue
+                v = r.intersect(f).Volume()
+                if v > 0.5:
+                    hits.append((deg, n, fn, v))
+    lines.append(f"Swing check to {p.swing_max:.0f} deg (top-right corner, top unit, covers, carrier): "
+                 + ("no contact." if not hits else ""))
+    for deg, n, fn, v in hits[:12]:
+        lines.append(f"- CONTACT at {deg} deg: {n} / {fn}, {v:.0f} mm3")
+    # rise above the hinge line and reach toward the room (whole assembly, bounding boxes)
+    every = [s for _, s, _ in unit(p, False) + unit(p, True) + covers(p)] + [s for _, s, _ in flip_items(p)]
+    every.append(pt.screen_frame(p).val())
+    for deg in (30, 60, 90):
+        zmax = max(swing(s, p, deg).BoundingBox().zmax for s in every)
+        ymax = max(swing(s, p, deg).BoundingBox().ymax for s in every)
+        lines.append(f"- at {deg} deg: highest point {zmax - p.z_pivot:.0f} mm above the hinge line, "
+                     f"reaches {ymax - p.y_real_wall:.0f} mm out from the wall")
+    items = mass_items(p)
+    m = sum(k for k, _ in items)
+    zc = sum(k * z for k, z in items) / m
+    arm = p.z_pivot - zc
+    lines.append(f"- swinging mass about {m:.0f} kg (EST), center {arm:.0f} mm below the hinge line; "
+                 "holding torque " + ", ".join(f"{m * 9.81 * arm * math.sin(math.radians(a)) / 1000:.0f} N m at {a} deg"
+                                               for a in (30, 60, 90)))
+    return lines, hits
+
+
 def main():
     p = P()
     lines = ["# Belt-lift design check (generated by build.py)", "",
@@ -210,6 +306,10 @@ def main():
               f"({p.travel_max:.0f} mm): " + ("no clashes." if not clashes else "")]
     for t, a, b, v in clashes:
         lines.append(f"- CLASH at travel {t:.0f}: {a} / {b}, {v:.1f} mm3")
+    fl = flip_check(p)
+    if fl:
+        lines += fl[0]
+        clashes = clashes + [(t, a, b, v) for t, a, b, v in fl[1]]
     rows = export_parts(p)
     if "--no-assy" not in sys.argv:
         build_assembly(p)

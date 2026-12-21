@@ -54,6 +54,18 @@ Each track has two printed wall brackets. The **corner block** at the outer end 
 - Wall depth: the roller needs the wall at least 54 mm behind the screen face (the motors need 44). A 1x3 laid flat gives only 19 mm, so the model spaces the frame 38 mm off the wall on 1x2 cleats on edge (57 mm total; `screen_standoff`). If your hangers already hold the frame 35 mm or more off the wall, set `screen_standoff` to that and skip the cleats.
 - Hem bar 2639 mm, roller tube 2559 mm, belt 876 mm per corner.
 
+## Flip-up carrier (Tyler's screen swings up for access)
+
+The screen, both masking units and the velvet surround all mount on one light wooden **carrier** that hangs on top hinges, so the whole system flips up together and nothing has to be realigned afterward.
+
+- **Carrier:** 1x4 poplar or pine laid flat (19 x 89 mm). A top rail and a bottom rail behind the two units, a stile behind each side board, and two battens behind the screen at 30% and 70% of its height. The carrier's front face is the "wall" in the rest of the model: the corner blocks, motor blocks, box brackets and trim standoffs screw into it. The screen's 1x3 frame sits on four 1x2 spacers (on edge, 38 mm) screwed to the battens.
+- **Hinge line:** the top edge of the carrier, level with the top of the velvet box (87 mm above the image), with the knuckles 5 mm in front of the carrier face. A 1x4 ledger on the wall above takes the other hinge leaves; screw it into studs. The model uses three strap hinges placed between the box brackets.
+- **Swing:** `build.py` turns everything about the hinge line to 90 deg and checks it against the ledger and the wall: no contact. At 60 deg the highest point is 92 mm above the hinge line, so leave about 100 mm (plus the ledger) below the ceiling. At 60 deg the bottom reaches 1.46 m out from the wall.
+- **Weight and struts (EST):** about 38 kg swings (about 11 kg of it is the MDF boards and 10 kg the carrier), with its center about 0.78 m below the hinge. Holding torque is about 255 N m at 60 deg and 295 N m at 90 deg. Two gas struts sized for that, plus a chain or strap stop at about 60 deg. Thinner boards (6 mm hardboard on a light frame) and 1x3 battens would cut 8 to 10 kg.
+- **Wiring:** mount the ESP32, drivers and supply on the carrier; only the mains or 24 V lead loops across the hinge.
+- **Depth:** the carrier adds 19 mm. The screen face sits 76 mm off the wall (19 carrier + 38 spacers + 19 frame).
+- Set `flip = False` in `params.py` to go back to blocks screwed straight to the wall.
+
 ## Slide shoe wear life (estimate)
 
 The shoes see light loads: about 5 to 8 N each from the bar's offset and the fabric pull, which is roughly 0.1 MPa on the lip contact, about the igus test pressure. One move (16:9 to scope or back) slides them about 0.2 m. After 0.3 mm of wear, give the shoe screws a quarter turn to restore the preload; a shoe can lose about 1 mm before it needs replacing.

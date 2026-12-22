@@ -5,31 +5,40 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Check | Value | Pass | Note |
 |---|---|---|---|
 | Pulley pitch dia vs slot spacing (mm) | 12.73 vs 12.80 | yes | handoff rule: within 1.5 mm |
-| Mask travel needed (mm) | 191.7 | yes | 16:9 to 2.39:1 plus 3.0 overlap and 7.0 park gap |
-| Carriage travel available (mm) | 293.0 | yes | 400 mm track covers screens to about 174 in |
-| Fabric tension top / bottom (N) | 27.9 / 3.8 | yes | handoff: top 27.4, bottom 3.7, min 3 |
-| Bottom corner, no spring, 60% current: torque margin | 1.85x | yes | load 10.3 N + 3.5 N friction on 20T |
-| Bottom corner, no spring, 70% current: torque margin | 2.15x | yes | load 10.3 N + 3.5 N friction on 20T |
-| Top corner, 40% current: torque margin | 3.22x | yes | load 1.8 N + 3.5 N friction on 20T |
-| Roller spring extension at max travel, top (in) | 16.4 | yes | 1845N3 / 1845N8 extend 24 in |
-| Roller spring extension at max travel, bottom (in) | 12.9 | yes | 1845N3 / 1845N8 extend 24 in |
-| Bottom bar sag at mid span, 113.8 in (mm) | 1.6 | yes | mask overlaps the image by 3.0 mm |
-| Bottom bar sag at mid span, 135 in (mm) | 2.9 | yes | mask overlaps the image by 3.0 mm |
-| Slide shoe wear life, PETG (moves before a re-preload) | 115,385 | yes | EST: 0.3 mm at 13.0 um/km, 0.2 m per move |
-| Surround depth in front of the screen (mm) | 53.5 | yes | slides: carriage front 32.2 mm |
+| Mask travel needed (mm) | 192.2 | yes | 16:9 to 2.39:1 plus 3.5 overlap and 7.0 park gap |
+| Carriage travel available (mm) | 293.0 | yes | 400 mm track covers screens to about 173 in |
+| Fabric tension top / bottom (N) | 20.6 / 6.8 | yes | same springs, wound backward at the top; min 3 with weak springs |
+| Top bar held up on a power cut, weakest springs (N spare) | 3.2 | yes | springs 20.6 N nominal, bar and fabric 15.3 N |
+| Bottom corner, no spring, 60% current: torque margin | 1.68x | yes | load 10.6 N + 4.5 N friction on 20T |
+| Bottom corner, no spring, 70% current: torque margin | 1.96x | yes | load 10.6 N + 4.5 N friction on 20T |
+| Top corner, 40% current: torque margin | 2.38x | yes | load 2.6 N + 4.5 N friction on 20T |
+| Roller spring extension at max travel (in) | 16.4 | yes | 1845N4 extends 24 in |
+| Top roller sag toward the screen frame (mm) | 1.0 | yes | gap 5.0 mm; 1.9 mm at 135 in |
+| Bottom fabric slack at mid width (mm) | 0.3 | yes | handoff limit 0.5; 0.6 at 135 in (bar less stiff than the roller) |
+| Home magnet at the hall sensor, parked (gauss) | 432 | yes | A3144 needs 70 to 350 G to switch; 972 G at the soft stop |
+| Bottom bar sag at mid span, 113.8 in (mm) | 1.8 | yes | mask overlaps the image by 3.5 mm |
+| Bottom bar sag at mid span, 135 in (mm) | 3.4 | yes | mask overlaps the image by 3.5 mm |
+| Slide shoe wear life, PETG (moves the springs take up) | 153,846 | yes | EST: 0.4 mm at 13.0 um/km, 0.2 m per move |
+| Back shoe spring force (N each) | 2.7 | yes | 2006N203, max 3.6 N |
+| Surround depth in front of the screen (mm) | 55.5 | yes | slides: carriage front 34.2 mm |
 | Hem bar length (mm) | 2639 | yes | cut 1 to 2 mm short; shoes capture it |
 | Roller tube length (mm) | 2559 | yes | W + 40, same as handoff |
 | Belt cut length per corner (mm) | 876 | yes | loop 880, 4 corners = 3.50 m |
 | Mechanism below the image edge (mm) | 84 | yes | velvet border 87 mm top and bottom |
 | Mechanism outside the side image edge (mm) | 110 | yes | velvet border 115 mm at the sides |
-| Roller back to wall (mm) | 6.2 | yes | roller sits behind the parked bar, partly behind the screen face |
-| Motor back to wall (mm) | 18.4 | yes | carrier face 57.2 mm behind the screen face: 1x3 frame + spacers |
+| Roller back to wall (mm) | 8.2 | yes | roller sits behind the parked bar, partly behind the screen face |
+| Motor back to wall (mm) | 20.4 | yes | carrier face 57.2 mm behind the screen face: 1x3 frame + 1x2 rib |
 
 Clearance check, bottom-right corner at park and at full travel (293 mm): no clashes.
 
-Flip-up: hinge line 87 mm above the image top edge, 5 mm in front of the carrier face.
+Fastener check, 33 screw heads, nuts, axles and tool paths: all clear.
+
+Tightest running gaps: carriage to corner_block 2.0 mm, hem_bar to fabric 2.0 mm, carriage to side_trim 2.3 mm, hem_bar to box_front 3.1 mm, bar_shoe to side_trim 3.1 mm, hem_bar to side_trim 3.1 mm.
+
+Flip-up: hinge line 88 mm above the image top edge, 3 mm in front of the carrier face.
 Swing check to 90 deg (top-right corner, top unit, covers, carrier): no contact.
-- at 30 deg: highest point 53 mm above the hinge line, reaches 911 mm out from the wall
-- at 60 deg: highest point 92 mm above the hinge line, reaches 1455 mm out from the wall
-- at 90 deg: highest point 106 mm above the hinge line, reaches 1616 mm out from the wall
-- swinging mass about 37 kg (EST), center 780 mm below the hinge line; holding torque 142 N m at 30 deg, 246 N m at 60 deg, 284 N m at 90 deg
+- at 30 deg: highest point 54 mm above the hinge line, reaches 914 mm out from the wall
+- at 60 deg: highest point 94 mm above the hinge line, reaches 1456 mm out from the wall
+- at 90 deg: highest point 110 mm above the hinge line, reaches 1615 mm out from the wall
+- swinging mass about 40 kg (EST), center 791 mm below the hinge line; holding torque 155 N m at 30 deg, 268 N m at 60 deg, 310 N m at 90 deg
+- two 120 lb struts (EST), wall pivot 262 mm and stile pivot 577 mm below the hinge line: length 315 mm closed, 500 mm at 60 deg (strut 305 to 508); net opening torque +6 N m at 5 deg, +78 N m at 30 deg, +3 N m at 60 deg. It wants to open once past a few degrees, so it needs latches when closed

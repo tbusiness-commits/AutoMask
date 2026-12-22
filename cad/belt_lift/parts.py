@@ -48,6 +48,8 @@ def slot_y(xc, yc, zc, half_len, r, x0, x1):
 
 M3, M4, M5 = 3.4, 4.5, 5.5          # clearance hole diameters
 M3_NUT, M5_NUT = 5.7, 8.2            # across flats, with clearance
+# idler axle: head sink, web behind the idler slot, nylock trap depth
+IDLER_SINK, IDLER_WEB, IDLER_NUT = 5.4, 6.0, 5.6
 
 
 # ---------------------------------------------------------------- corner block
@@ -55,7 +57,7 @@ def corner_block(p: P):
     """Wall bracket at the outer (bottom) end of the track: holds the toothed idler,
     the bottom 12 mm of the track, the roller end bearing, the spring spool, the
     soft stop and the hall home sensor. Right hand (seen from the room), bottom unit.
-    The roller sits behind the parked bar, so the block stays within 97 mm of the image edge."""
+    The roller sits behind the parked bar, so the block stays within 84 mm of the image edge."""
     xt, yt = p.x_t, p.y_t
     zb = p.z_unit_bottom
     s = p.ext / 2 + p.clr
@@ -71,20 +73,32 @@ def corner_block(p: P):
     col = box(xt - so, xt + so, yw0, yt + so, zb, ztop_col)               # column under and behind the track
     body = wp.union(fl).union(col)
     body = body.cut(box(xt - s, xt + s, yt - s, yt + s, p.z_tb, ztop_col + 1))       # track socket
-    # idler slot through the block (belt band), idler axle M5 x 35 + nylock
+    # idler slot through the block (belt band); idler axle M5 x 30 from the front, head sunk flush so it
+    # clears the velvet boards, nylock dropped into a trap from the block's outer end
     iw = p.idler_w / 2 + 0.6
     body = body.cut(box(xt - so - 1, xt + so + 1, yt - iw, yt + iw, p.z_i - p.idler_od / 2 - 1.0, p.z_tb + 0.01))
     body = body.cut(cyl("y", (xt, p.z_i), M5 / 2, yw0 - 1, yt + so + 1))
+    body = body.cut(cyl("y", (xt, p.z_i), 4.6, yt + so - IDLER_SINK, yt + so + 1))
+    y_nut = yt - iw - IDLER_WEB
+    body = body.cut(hexprism("y", (xt, p.z_i), M5_NUT, y_nut - IDLER_NUT, y_nut))
+    body = body.cut(box(xt - M5_NUT / 2, xt + M5_NUT / 2, y_nut - IDLER_NUT, y_nut, zb - 1, p.z_i))
 
     # shelf under the carriage plate: TPU bumper and hall sensor
     x_pl = (p.x_plate_in, p.x_plate_out)
     zs = p.z_bumper_bot_top - 7.0
     shelf = box(xt + s, x_pl[1] + 2, yt - so, yt + so, zs - 6, zs)
-    body = body.union(shelf)
+    # 45 deg wedge behind the shelf so it prints without supports
+    ov = x_pl[1] + 2 - (xt + so)
+    wedge = (cq.Workplane("XY").polyline([(xt + so - 0.5, yt - so - ov - 0.5), (xt + so - 0.5, yt - so + 0.1), (x_pl[1] + 2, yt - so + 0.1),
+                                          (x_pl[1] + 2, yt - so)]).close().extrude(6).translate((0, 0, zs - 6)))
+    body = body.union(shelf).union(wedge)
     xb = (x_pl[0] + x_pl[1]) / 2
     body = body.cut(cyl("z", (xb, yt + 8), 4.1, zs - 3, zs + 1))                      # TPU bumper
-    body = body.cut(box(xb - 2.4, xb + 2.4, yt - 12 - 2.0, yt - 12 + 2.0, zs - 4, zs + 1))   # TO-92 hall sensor
-    body = body.cut(box(xb - 1.0, xb + 1.0, yt - so - 1, yt - 12, zs - 4, zs - 2))     # its wire channel
+    # hall sensor (TO-92, flat side up) on a raised pad, close enough for the magnet to switch it
+    yh, zh = yt + p.hall_dy, p.z_bumper_bot_top - p.hall_drop
+    body = body.union(box(xb - 4.4, xb + 4.4, yt - so, yh + 3.2, zs - 0.01, zh))
+    body = body.cut(box(xb - 2.3, xb + 2.3, yh - 1.7, yh + 1.7, zh - 1.7, zh + 1))
+    body = body.cut(box(xb - 2.0, xb + 2.0, yt - so - 1, yh, zh - 1.2, zh + 1))              # its three leads
 
     # roller cheek: 608 bearing, dowel stub axle, spring spool post below it
     cheek = box(xc0, xc1, yw0 + 5, p.y_roller + 13, zb, z_ch)
@@ -113,7 +127,8 @@ def spool_y(p: P):
 # ---------------------------------------------------------------- motor block
 def motor_block(p: P):
     """Wall bracket at the inner (top) end of the bottom track, beside the image: holds
-    the motor (shaft toward the audience), the top 30 mm of the track and the top soft stop."""
+    the motor (shaft toward the audience), the top 30 mm of the track and the top soft stop.
+    The motor goes in from behind through a window in the wall plate, before the block is mounted."""
     xt, yt, zt = p.x_t, p.y_t, p.z_te
     m = p.motor_w / 2
     s = p.ext / 2 + p.clr
@@ -123,7 +138,7 @@ def motor_block(p: P):
     x_rib_i = (xt + m + 0.6, xt + m + 0.6 + 4.0)
     y_mw = (p.y_motor_face, p.y_motor_face + p.motor_wall_t)
     z0 = zt - 30.0
-    ztop = p.z_p + m + 3.0
+    ztop = p.z_p + m + 6.0
     zw0 = z0 - 14.0                                                      # wall plate reaches below for screws
     wp = box(x_rib_o[0], x_rib_i[1] + 12.0, yw0, yw0 + 5, zw0, ztop)
     r_o = box(*x_rib_o, yw0, y_mw[1], z0, ztop)
@@ -132,8 +147,9 @@ def motor_block(p: P):
     sock = box(xt - so, xt + so, y_mw[1] - 0.01, yt + so, z0, zt)
     body = wp.union(r_o).union(r_i).union(mw).union(sock)
     body = body.cut(box(xt - s, xt + s, yt - s, yt + s, z0 - 1, zt + 0.01))           # track socket
-    for z in (z0 + 6, z0 + 14):              # T-nut screws from the back, through the motor wall, below the motor
+    for z in tnut_zs(p):                     # T-nut screws from the back, through the motor wall, below the motor
         body = body.cut(cyl("y", (xt, z), M5 / 2, y_mw[0] - 1, yt))
+        body = body.cut(cyl("y", (xt, z), 5.0, yw0 - 1, yw0 + 6))                    # driver hole in the wall plate
     # top bumper tab over the carriage plate
     xb = (p.x_plate_in + p.x_plate_out) / 2
     body = body.union(box(xt + s, p.x_plate_out + 2, yt + 2, yt + 14, z0, z0 + 8))
@@ -144,12 +160,20 @@ def motor_block(p: P):
     for dx in (-h, h):
         for dz in (-h, h):
             body = body.cut(cyl("y", (xt + dx, p.z_p + dz), M3 / 2, y_mw[0] - 1, y_mw[1] + 1))
+            # the two lower screws sit beside the track socket: relieve its walls for the head and the key
+            body = body.cut(cyl("y", (xt + dx, p.z_p + dz), 3.2, y_mw[1], yt + so + 1))
+    body = body.cut(box(xt - m - 0.5, xt + m + 0.5, yw0 - 1, yw0 + 6, p.z_p - m - 0.5, p.z_p + m + 0.5))   # motor window
     # wall screws in vertical slots (+/- 4 mm): pull the block up to tension the belt, then tighten
     for (x, z) in ((xt - 18, zw0 + 9), (xt + 18, zw0 + 9), (x_rib_i[1] + 6, p.z_p)):
         for r, y0, y1 in ((4.6 / 2, yw0 - 1, yw0 + 6), (4.8, yw0 + 3, yw0 + 30)):
             body = body.cut(cyl("y", (x, z - 4), r, y0, y1)).cut(cyl("y", (x, z + 4), r, y0, y1))
             body = body.cut(box(x - r, x + r, y0, y1, z - 4, z + 4))
     return body
+
+
+def tnut_zs(p: P):
+    z0 = p.z_te - 30.0
+    return (z0 + 6, z0 + 14)
 
 
 # ---------------------------------------------------------------- carriage
@@ -171,16 +195,22 @@ def carriage(p: P, with_head=True, half_z=None, zc=None):
     x0, x1 = p.x_plate_in, p.x_plate_out
     slides = p.guide == "slides"
     if slides:
-        yf = p.ext / 2 + p.arm_gap
-        c = box(x0, x1, yt - yf - p.arm_t, yt + yf + p.arm_t, zc - hz, zc + hz)
+        yf = p.ext / 2 + p.arm_gap                         # front arm inner face, from the track center
+        yb = p.ext / 2 + p.arm_gap_back                    # back arm inner face
+        c = box(x0, x1, yt - yb - p.arm_t_back, yt + yf + p.arm_t, zc - hz, zc + hz)
         if with_head:
-            for sy in (1, -1):                         # arms over the front and back track faces
-                ya = (yt + sy * yf, yt + sy * (yf + p.arm_t))
-                c = c.union(box(xt - 7.0, x1, min(ya), max(ya), zc - hz, zc + hz))
-                for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):      # countersunk M3 shoe screws
-                    c = c.cut(cyl("y", (xt, zc + dz), M3 / 2, min(ya) - 1, max(ya) + 1))
-                    yo = max(ya) if sy > 0 else min(ya)
-                    c = c.cut(cyl("y", (xt, zc + dz), 3.1, yo - sy * 1.8 if sy > 0 else yo, yo + 1 if sy > 0 else yo + 1.8))
+            # front arm: countersunk M3 x 10 pull the shoes tight against it (fixed side)
+            c = c.union(box(xt - 7.0, x1, yt + yf, yt + yf + p.arm_t, zc - hz, zc + hz))
+            # back arm: M3 x 12 with a spring under each head pull the back shoes against the slot lips,
+            # which holds the carriage snug and takes up wear by itself
+            c = c.union(box(xt - 7.0, x1, yt - yb - p.arm_t_back, yt - yb, zc - hz, zc + hz))
+            for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):
+                yo = yt + yf + p.arm_t
+                c = c.cut(cyl("y", (xt, zc + dz), M3 / 2, yt + yf - 1, yo + 1))
+                c = c.cut(cyl("y", (xt, zc + dz), 3.1, yo - 1.8, yo + 1))
+                yo = yt - yb - p.arm_t_back
+                c = c.cut(cyl("y", (xt, zc + dz), M3 / 2, yo - 1, yt - yb + 1))
+                c = c.cut(cyl("y", (xt, zc + dz), p.shoe_spring_od / 2 + 0.4, yo - 1, yo + p.shoe_spring_seat))
     else:
         c = box(x0, x1, yt - p.plate_half_y, yt + p.plate_half_y, zc - hz, zc + hz)
     if with_head and not slides:
@@ -222,18 +252,19 @@ def carriage(p: P, with_head=True, half_z=None, zc=None):
         # bar shoe screws (M3, nuts in pockets on the inner face)
         for sy in (1, -1):
             yc = yt + sy * p.shoe_screw_dy
-            c = c.cut(cyl("x", (yc, zc), M3 / 2, x0 - 1, x1 + 1))
-            c = c.cut(hexprism("x", (yc, zc), M3_NUT, x0 - 1, x0 + 3.0))
+            zs = zc + p.shoe_screw_z - p.z_c0
+            c = c.cut(cyl("x", (yc, zs), M3 / 2, x0 - 1, x1 + 1))
+            c = c.cut(hexprism("x", (yc, zs), M3_NUT, x0 - 1, x0 + 3.0))
         # magnet pocket in the bottom face (hall home sensor)
         xb = (x0 + x1) / 2
-        c = c.cut(cyl("z", (xb, yt - 12), p.magnet_d / 2 + 0.1, zc - hz - 1, zc - hz + p.magnet_h + 0.2))
+        c = c.cut(cyl("z", (xb, yt + p.hall_dy), p.magnet_d / 2 + 0.1, zc - hz - 1, zc - hz + p.magnet_h + 0.2))
     return c
 
 
 def slide_shoe(p: P, zc=0.0, front=True):
     """Slide shoe for the front (or back) slot: a key that rides under the slot lips.
-    An M3 screw through the carriage arm pulls it out against the lips: that sets the
-    preload and takes up wear. Print in iglidur i180 (best) or PETG."""
+    The front shoes screw tight to their arm; the back ones hang on springs that pull them
+    out against the lips. Same part. Print in iglidur i180 (best) or PETG."""
     xt, yt = p.x_t, p.y_t
     sy = 1 if front else -1
     yf = yt + sy * p.ext / 2                       # slot face
@@ -269,11 +300,14 @@ def slot_fit_test(p: P):
 
 # ---------------------------------------------------------------- bar shoe
 def bar_shoe(p: P):
-    yt, zc, zs = p.y_t, p.z_bar_c, p.z_c0       # bar center, carriage screws
+    """Plug for the hem bar end. On the slide carriage its flange runs up past the bar, so the two
+    screws into the carriage sit above the bar where a driver reaches them (behind the side trim)."""
+    yt, zc, zs = p.y_t, p.z_bar_c, p.shoe_screw_z       # bar center, carriage screws
     x0 = p.x_plate_out
     x1 = x0 + p.shoe_flange_t
     fy = max(p.bar_d / 2, p.shoe_screw_dy + 3.5)
-    f = box(x0, x1, yt - fy, yt + fy, zc - p.bar_h / 2, zc + p.bar_h / 2)
+    z_top = p.z_c0 + p.plate_half_z if p.guide == "slides" else zc + p.bar_h / 2
+    f = box(x0, x1, yt - fy, yt + fy, zc - p.bar_h / 2, z_top)
     iy = p.bar_d / 2 - p.bar_wall - 0.25
     iz = p.bar_h / 2 - p.bar_wall - 0.25
     plug = box(x1, x1 + p.shoe_plug_len, yt - iy, yt + iy, zc - iz, zc + iz)
@@ -287,33 +321,51 @@ def bar_shoe(p: P):
 
 
 # ---------------------------------------------------------------- roller plug
-def roller_plug(p: P, drum_d):
-    """Tube end plug + spring drum + stub axle socket. Right end, axis along x."""
+def roller_plug(p: P):
+    """Tube end plug + spring drum + stub axle socket, the same at all four roller ends. Right end,
+    axis along x. The 8 mm dowel is a slip fit: it slides in through the bearing from outside once the
+    roller is up, and the M3 x 20 that holds the outer spring end also locks it."""
     yc, zc = p.y_roller, p.z_roller
     xe = p.x_tube_end
+    drum_d = p.drum_d
     tid = p.tube_od - 2 * p.tube_wall
     ins = cyl("x", (yc, zc), tid / 2 - 0.15, xe, xe + 35)
-    ins = ins.cut(cyl("x", (yc, zc), tid / 2 - 4, xe + 3, xe + 36))           # hollow
-    flange = cyl("x", (yc, zc), p.roll_max_d / 2 + 1.0, xe - 3, xe)
+    # hollow, closed with a 45 deg cone so it prints without supports, insert end down
+    rh = tid / 2 - 4
+    ins = ins.cut(cyl("x", (yc, zc), rh, xe + 1 + rh, xe + 36))
+    ins = ins.cut(cq.Workplane("XZ").polyline([(xe + 1, 0), (xe + 1.02 + rh, 0), (xe + 1.02 + rh, rh)]).close()
+                  .revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, yc, zc)))
+    flange = cyl("x", (yc, zc), p.tube_od / 2, xe - 3, xe)              # no wider than the tube: clears the parked bar
     drum = cyl("x", (yc, zc), drum_d / 2, xe - 3 - p.drum_len, xe - 3)
     ring = cyl("x", (yc, zc), 6.0, p.x_cheek_in, xe - 3 - p.drum_len)
     b = ins.union(flange).union(drum).union(ring)
-    b = b.cut(cyl("x", (yc, zc), p.dowel_d / 2 - 0.05, p.x_cheek_in - 1, p.x_cheek_in + 20))
+    b = b.cut(cyl("x", (yc, zc), p.dowel_d / 2 + 0.1, p.x_cheek_in - 1, p.x_cheek_in + 20))
     # spring end screws: M3 self-tap into the drum, one per spring
-    for i in range(2):
-        xs = xe - 3 - p.drum_len / 2 + (i - 0.5) * 13.0
+    for xs in spring_xs(p):
         b = b.cut(cyl("z", (xs, yc), 1.25, zc, zc + drum_d / 2 + 1))
     return b
 
 
-def spool(p: P, coil_id):
-    """Free-turning spool for the constant-force spring coil(s), on an M5 post."""
+def spring_xs(p: P):
+    xm = p.x_tube_end - 3 - p.drum_len / 2
+    return (xm - 6.5, xm + 6.5)
+
+
+def spool(p: P):
+    """Free-turning spool for the two constant-force coils, on an M5 post. The core is 15% over the
+    coil's inside diameter (Lee Spring: 10 to 20%), so the coils grip it and don't rattle."""
     yc, zc = spool_y(p), p.z_spool
     x0 = p.x_cheek_in + 1.0
     L = p.drum_len + 1.0               # 1 mm clear of the roller plug flange
-    s = cyl("x", (yc, zc), coil_id / 2 - 0.3, x0, x0 + L)
-    s = s.union(cyl("x", (yc, zc), p.coil_od_max / 2 + 1.5, x0, x0 + 1.6))
-    s = s.union(cyl("x", (yc, zc), p.coil_od_max / 2 + 1.5, x0 + L - 1.6, x0 + L))
+    rf = p.coil_od_max / 2 + 2.3       # flanges, with room for the slightly opened coil
+    s = cyl("x", (yc, zc), p.coil_id * 1.15 / 2, x0, x0 + L)
+    s = s.union(cyl("x", (yc, zc), rf, x0, x0 + 1.6))
+    s = s.union(cyl("x", (yc, zc), rf, x0 + L - 1.6, x0 + L))
+    # 45 deg cone under the far flange, so it prints standing up with no supports
+    rc = p.coil_id * 1.15 / 2
+    xf = x0 + L - 1.6
+    s = s.union(cq.Workplane("XZ").polyline([(xf - (rf - rc), 0), (xf - (rf - rc), rc), (xf, rf), (xf, 0)]).close()
+                .revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, yc, zc)))
     s = s.cut(cyl("x", (yc, zc), 5.4 / 2, x0 - 1, x0 + L + 1))
     return s
 
@@ -427,20 +479,22 @@ def side_return(p: P):
 
 
 def box_bracket(p: P, x=0.0):
-    """Printed bracket that holds the box front: wall tab, arm under the roller, front tab."""
+    """Printed bracket that holds the box front: wall tab, arm under the roller, front tab.
+    Gussets are on one side so it prints lying on that side with no supports."""
     yw, yb = p.y_wall, p.cover_back_y
     z0 = -p.cover_edge_gap - p.box_h
     w = 36.0
     arm = box(x - w / 2, x + w / 2, yw, yb, z0, z0 + 8)
     wall = box(x - w / 2, x + w / 2, yw, yw + 6, z0, z0 + 40)          # stays under the roller
-    z_ft = p.z_bar_c - p.bar_h / 2 - 2.0 - z0                   # front tab stays under the parked bar
+    # front tab stays 6 mm under the parked bar: the bar sags up to 3.4 mm at mid span and wears the fabric pocket
+    z_ft = p.z_bar_c - p.bar_h / 2 - 6.0 - z0
     front = box(x - w / 2, x + w / 2, yb - 6, yb, z0, z0 + z_ft)
     gus = (cq.Workplane("YZ").polyline([(yw + 6, z0 + 8), (yw + 30, z0 + 8), (yw + 6, z0 + 40)]).close()
-           .extrude(6).translate((x - 3, 0, 0)))
+           .extrude(4).translate((x - w / 2, 0, 0)))
     fg = (cq.Workplane("YZ").polyline([(yb - 20, z0 + 8), (yb - 6, z0 + 8), (yb - 6, z0 + 22)]).close()
-          .extrude(6).translate((x - 3, 0, 0)))
+          .extrude(4).translate((x - w / 2, 0, 0)))
     b = arm.union(wall).union(front).union(gus).union(fg)
-    for dx in (-12, 12):
+    for dx in (-8, 12):
         for dz in (z0 + 18, z0 + 32):
             b = b.cut(cyl("y", (x + dx, dz), 2.3, yw - 1, yw + 7))           # #8 / M4 into the wall
         for dz in (z0 + 0.45 * z_ft, z0 + 0.8 * z_ft):
@@ -462,7 +516,10 @@ def trim_standoff(p: P, z=600.0):
     col = box(x - 10, x + 10, yw, yb, z - 10, z + 10).cut(box(x - 7, x + 7, yw + 6, yb - 6, z - 7, z + 7))
     fw = box(x - 20, x + 20, yw, yw + 5, z - 20, z + 20)
     ff = box(x - 20, x + 20, yb - 5, yb, z - 20, z + 20)
-    b = col.union(fw).union(ff)
+    flare = (cq.Workplane("XZ").rect(20, 20).workplane(offset=-10).rect(40, 40).loft(ruled=True)
+             .translate((x, yb - 15, z)))                                # 45 deg flare: prints wall side down, no supports
+    flare = flare.cut(box(x - 7, x + 7, yb - 16, yb - 6, z - 7, z + 7))
+    b = col.union(fw).union(ff).union(flare)
     for d in (-14, 14):
         b = b.cut(cyl("y", (x, z + d), 2.3, yw - 1, yw + 6))      # wall screws
         b = b.cut(cyl("y", (x + d, z), 1.9, yb - 6, yb + 1))      # #6 wood screws into the trim
@@ -490,58 +547,93 @@ def frame_and_wall(p: P):
 
 # ---------------------------------------------------------------- flip-up carrier
 def carrier(p: P):
-    """Light wooden frame behind everything, perimeter only: 1x6 top and bottom rails and
-    1x4 stiles, laid flat. The corner blocks, motor blocks, box brackets and trim standoffs
-    screw to it instead of the wall. The rails are wide enough to reach behind the screen
-    frame's top and bottom boards, which sit on 1x2 spacers. Its front face is the model's 'wall'."""
+    """Light wooden frame behind everything, perimeter only: 1x6 rails and stiles laid flat, half-lapped
+    at the corners. The corner blocks, motor blocks, box brackets and trim standoffs screw to it instead
+    of the wall. Its front face is the model's 'wall'."""
     y0, y1 = p.y_wall - p.carrier_t, p.y_wall
     xo = cover_x_out(p)
     zt, zb = p.z_pivot, -(p.cover_edge_gap + p.box_h)
     c = box(xo, p.W - xo, y0, y1, zt - p.rail_w, zt)                # top rail
     c = c.union(box(xo, p.W - xo, y0, y1, zb, zb + p.rail_w))       # bottom rail
-    for x0 in (xo, p.W - xo - p.carrier_w):                         # stiles
+    for x0 in (xo, p.W - xo - p.carrier_w):                         # stiles (drawn between the rails, the laps are not)
         c = c.union(box(x0, x0 + p.carrier_w, y0, y1, zb + p.rail_w, zt - p.rail_w))
     return c
 
 
-def spacer_xs(p: P):
-    return (p.W * 0.12, p.W * 0.5, p.W * 0.88)
+def rib(p: P):
+    """1x2 on edge, glued and screwed to the carrier all the way round just inside the image edge. It
+    carries the screen frame and turns the flat boards into a T section, about 12 times as stiff."""
+    i, t = p.rib_inset, p.rib_t
+    y0, y1 = p.y_wall, -p.frame_depth
+    return (box(i, p.W - i, y0, y1, i, p.H - i)
+            .cut(box(i + t, p.W - i - t, y0 - 1, y1 + 1, i + t, p.H - i - t)))
 
 
-def spacers(p: P):
-    """1x2 on edge, from the rails to the back of the screen frame's top and bottom boards
-    (3 per rail, 89 mm long)."""
-    out = None
-    zb_top = -(p.cover_edge_gap + p.box_h) + p.rail_w           # top of the bottom rail
-    for z0, z1 in ((3.0, zb_top - 3.0), (p.H - zb_top + 3.0, p.H - 3.0)):
-        for xc in spacer_xs(p):
-            b = box(xc - 44.5, xc + 44.5, p.y_wall, -p.frame_depth, z0, z1)
-            out = b if out is None else out.union(b)
-    return out
-
-
-def hinge_xs(p: P):
-    """Three hinges, each centered between two box brackets."""
-    bx = box_bracket_xs(p)
-    mids = [(a + b) / 2 for a, b in zip(bx, bx[1:])]
-    n = len(mids)
-    return [mids[0], mids[n // 2], mids[-1]] if n >= 3 else mids
+def hinge_len(p: P):
+    return 1829.0                                                   # 72 in
 
 
 def hinge_leaves(p: P, moving: bool):
-    """Strap hinge stand-ins: leaf on the carrier (moving) or on the wall ledger, plus the knuckle."""
-    out = None
-    for x in hinge_xs(p):
-        if moving:
-            b = box(x - 20, x + 20, p.y_wall, p.y_wall + 2, p.z_pivot - 70, p.z_pivot - 1)
-        else:
-            b = box(x - 20, x + 20, p.y_wall, p.y_wall + 2, p.z_pivot + 1, p.z_pivot + 60)
-            b = b.union(cyl("x", (p.y_pivot, p.z_pivot), p.knuckle_r, x - 20, x + 20))
-        out = b if out is None else out.union(b)
-    return out
+    """1-1/2 in x 72 in steel piano hinge, one leaf on the carrier's top edge (moving) and one under the
+    wall ledger, knuckle in front, clear of the roller and the box brackets."""
+    x0, x1 = (p.W - hinge_len(p)) / 2, (p.W + hinge_len(p)) / 2
+    y0 = p.y_wall - p.carrier_t + 0.5
+    if moving:
+        return box(x0, x1, y0, p.y_wall, p.z_pivot, p.z_pivot + 1.2)
+    b = box(x0, x1, y0, p.y_wall, p.z_pivot + p.hinge_gap - 1.2, p.z_pivot + p.hinge_gap)
+    return b.union(cyl("x", (p.y_pivot, p.z_hinge), p.knuckle_r, x0, x1))
 
 
 def ledger(p: P):
-    """Wall ledger above the carrier (1x4 on the wall); the hinges join it to the carrier top rail."""
+    """Wall ledger above the carrier (1x4 on the wall); the hinge joins it to the carrier top rail."""
     xo = cover_x_out(p)
-    return box(xo, p.W - xo, p.y_real_wall, p.y_wall, p.z_pivot + 0.5, p.z_pivot + p.carrier_w)
+    return box(xo, p.W - xo, p.y_real_wall, p.y_wall, p.z_pivot + p.hinge_gap, p.z_pivot + p.hinge_gap + p.ledger_w)
+
+
+# ---------------------------------------------------------------- screws, axles and tool paths (checks only)
+def fastener_checks(p: P):
+    """Heads, nuts, shanks and straight tool paths that have to be clear, as
+    (what, solid, [names of parts it must not touch]). build.py intersects each with those parts."""
+    xt, yt = p.x_t, p.y_t
+    out = []
+    m = p.motor_w / 2
+    y_mw = (p.y_motor_face, p.y_motor_face + p.motor_wall_t)
+    h = p.motor_hole_pitch / 2
+    for dx in (-h, h):
+        for dz in (-h, h):
+            c = (xt + dx, p.z_p + dz)
+            out.append((f"motor screw M3 x 8 head ({dx:+.1f}, {dz:+.1f})", cyl("y", c, 2.75, y_mw[1] + 0.01, y_mw[1] + 3), ["motor_block", "extrusion_2020x400"]))
+            out.append((f"  hex key path ({dx:+.1f}, {dz:+.1f})", cyl("y", c, 1.6, y_mw[1] + 3, y_mw[1] + 70), ["motor_block", "extrusion_2020x400", "pulley_20T"]))
+    out.append(("motor body in from behind", box(xt - m, xt + m, p.y_wall - 50, y_mw[0] - 0.01, p.z_p - m, p.z_p + m), ["motor_block"]))
+    for z in tnut_zs(p):
+        out.append((f"T-nut screw M5 x 10 head, z {z:.0f}", cyl("y", (xt, z), 4.25, y_mw[0] - 5, y_mw[0] - 0.01), ["motor_block", "motor_17HS16"]))
+        out.append(("  driver path from behind", cyl("y", (xt, z), 3.5, p.y_wall - 60, y_mw[0] - 5), ["motor_block"]))
+    # bar shoe to carriage
+    zs = p.shoe_screw_z
+    for sy in (1, -1):
+        c = (yt + sy * p.shoe_screw_dy, zs)
+        out.append((f"bar shoe screw M3 x 12 shank, y {c[0]:.0f}", cyl("x", c, 1.5, p.x_plate_in + 0.2, p.x_bar_end), ["carriage", "bar_shoe"]))
+        out.append(("  head", cyl("x", c, 2.75, p.x_bar_end + 0.01, p.x_bar_end + 3), ["bar_shoe", "hem_bar", "side_trim", "roller_plug"]))
+        out.append(("  hex key path past the bar", cyl("x", c, 1.6, p.x_bar_end + 3, p.x_bar_end + 80), ["bar_shoe", "hem_bar", "fabric", "frame", "screen"]))
+        out.append(("  nut", hexprism("x", c, 5.5, p.x_plate_in + 0.55, p.x_plate_in + 2.95), ["carriage", "extrusion_2020x400"]))
+    # idler axle
+    iw = p.idler_w / 2 + 0.6
+    y_seat = yt + p.ext / 2 + p.clr + 4.0 - IDLER_SINK
+    y_nut = yt - iw - IDLER_WEB
+    c = (xt, p.z_i)
+    out.append(("idler axle M5 x 30 shank", cyl("y", c, 2.5, y_seat - 30, y_seat), ["corner_block"]))
+    out.append(("  head, flush", cyl("y", c, 4.25, y_seat + 0.01, y_seat + 5), ["corner_block", "side_trim", "box_front"]))
+    out.append(("  nylock in its trap", hexprism("y", c, 8.0, y_nut - 5.2, y_nut - 0.1), ["corner_block"]))
+    out.append(("  nylock slides in from the end", box(xt - 4.0, xt + 4.0, y_nut - 5.2, y_nut - 0.1, p.z_unit_bottom - 20, p.z_i), ["corner_block"]))
+    # roller dowel, slid in from outside; spring spool post
+    out.append(("roller dowel path from outside", cyl("x", (p.y_roller, p.z_roller), 4.0, p.x_cheek_in - 10 - p.dowel_len, p.x_cheek_in - p.bearing_w), ["corner_block", "extrusion_2020x400", "belt"]))
+    out.append(("spool post M5 x 50 head and washer", cyl("x", (p.y_roller, p.z_spool), 5.0, p.x_cheek_in - p.cheek_t - 6, p.x_cheek_in - p.cheek_t - 0.01), ["corner_block"]))
+    # back shoe screws with their springs (travel with the carriage)
+    if p.guide == "slides":
+        y0 = yt - p.ext / 2 - p.arm_gap_back - p.arm_t_back + p.shoe_spring_seat - p.shoe_spring_set
+        for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):
+            out.append((f"back shoe spring and screw, z {dz:+.0f}", cyl("y", (xt, p.z_c0 + dz), 2.75, y0 - 3, y0 + p.shoe_spring_set - 0.01), ["carriage", "corner_block", "motor_block", "frame", "roller_plug", "*travel"]))
+    # wall screws, #8 pan head
+    for (x, z) in wall_screws(p):
+        out.append((f"corner block wall screw ({x:.0f}, {z:.0f}) driver path", cyl("y", (x, z), 3.5, p.y_wall + 5, p.y_wall + 160), ["corner_block", "extrusion_2020x400"]))
+    return out

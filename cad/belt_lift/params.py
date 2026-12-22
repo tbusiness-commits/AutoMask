@@ -25,16 +25,27 @@ class P:
     frame_border: float = 0.0       # visible border outside the image, each side (0 = wrapped frame)
     frame_board_w: float = 63.5     # 1x3 actual width (behind the fabric)
     frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
-    screen_standoff: float = 38.1   # 1x2 spacers on edge between the screen frame and the carrier rails
+    screen_standoff: float = 38.1   # 1x2 on edge (rib) between the screen frame and the carrier
     # ---------------- flip-up carrier (whole screen + masking swings up on a top hinge) ----------------
     flip: bool = True               # False: corner blocks screw straight to the wall
-    carrier_t: float = 19.05        # 1x4 poplar or pine laid flat (actual 0.75 x 3.5 in)
-    carrier_w: float = 88.9         # stiles (1x4)
-    rail_w: float = 139.7           # top and bottom rails (1x6): wide enough to reach behind the screen frame
-    knuckle_r: float = 5.0          # hinge knuckle radius; the pivot sits this far in front of the carrier face
+    carrier_t: float = 19.05        # 1x6 poplar or pine laid flat (actual 0.75 x 5.5 in)
+    carrier_w: float = 139.7        # stiles (1x6): wide enough to reach behind the screen frame
+    rail_w: float = 139.7           # top and bottom rails (1x6)
+    rib_t: float = 19.05            # 1x2 on edge, glued and screwed to the carrier all the way round
+    rib_inset: float = 3.0          # rib outer face, inside the image edge
+    ledger_w: float = 88.9          # wall ledger (1x4)
+    hinge_gap: float = 3.0          # rail top edge to ledger: two leaves of a 1-1/2 in piano hinge
+    knuckle_r: float = 3.0          # EST piano hinge knuckle radius; the pivot sits this far in front of the carrier face
+    # gas struts, hidden behind the screen inside the stiles (RecPro 20 in, 120 lb: 508 mm open, 305 mm closed)
+    strut_n: float = 534.0          # N each
+    strut_open: float = 508.0
+    strut_closed: float = 305.0
+    strut_wall: float = 262.0       # wall pivot, below the hinge line
+    strut_stile: float = 577.0      # stile pivot, below the hinge line
+    strut_stop: float = 60.0        # deg, open position the struts and the chain are set for
     swing_max: float = 90.0         # deg, swing the clearance check covers
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
-    image_overlap: float = 3.0      # bar overlaps the image edge by this at a preset (covers ~3 mm bar sag at 135 in)
+    image_overlap: float = 3.5      # bar overlaps the image edge by this at a preset (covers the bar sag, 3.4 mm worst case at 135 in)
 
     # ---------------- velvet covers (stealth) ----------------
     # 1x6 primed MDF (actual 0.75 x 5.5 in) ripped to width, wrapped in black velvet
@@ -94,25 +105,35 @@ class P:
     guide: str = "slides"           # "slides": printed shoes in the front/back slots (shallow), "wheels": Mini V wheels
     shoe_len: float = 14.0          # each slide shoe along the track; 2 per arm, 4 per carriage
     shoe_pitch: float = 32.0        # shoe centers along the track
-    arm_t: float = 3.0              # slide carriage arm over the front/back track face
-    arm_gap: float = 0.5            # arm to track face (the shoe screw pulls the shoe out against the slot lips)
+    arm_t: float = 3.0              # slide carriage front arm (countersunk screws, flush)
+    arm_gap: float = 0.5            # front arm to track face: the shoe neck bottoms on the arm, so the front shoes are fixed
+    arm_t_back: float = 4.0         # back arm, with spring seats
+    arm_gap_back: float = 1.2       # back arm to track face: leaves 0.8 mm for the springs to take up wear
+    # back shoe springs: McMaster 2006N203, 302 SS, 10.5 mm long, 5.4 OD, 0.49 N/mm, max 3.6 N
+    shoe_spring_od: float = 5.4
+    shoe_spring_free: float = 10.5
+    shoe_spring_set: float = 5.0    # squeezed length
+    shoe_spring_k: float = 0.49
+    shoe_spring_seat: float = 1.5   # seat depth in the back arm
     # slide shoe wear (EST from igus linear tests on anodized aluminum, 0.11 MPa, 0.34 m/s)
     wear_um_km: float = 13.0        # PETG/ABS class; iglidur i180 filament tested at ~0.8
-    wear_allow: float = 0.3         # mm of wear before the shoe screws need a quarter turn
+    wear_allow: float = 0.4         # mm of wear per shoe the springs can take up (0.8 mm between front and back)
     move_len: float = 0.20          # m per move (16:9 to scope at 135 in is 0.225)
     plate_half_z: float = 27.0
     head_len: float = 40.0
     belt_insert: float = 18.0       # each belt end goes this far into the head
     shoe_flange_t: float = 4.0
     shoe_plug_len: float = 30.0
-    magnet_d: float = 5.0           # 5 x 2 mm N52 disc magnet for the hall home sensor
-    magnet_h: float = 2.0
+    magnet_d: float = 6.0           # 6 x 3 mm N52 disc magnet for the hall home sensor
+    magnet_h: float = 3.0
+    hall_dy: float = -9.5           # sensor and magnet, from the track center
+    hall_drop: float = 3.0          # sensor face below the top of the soft stop (stays clear when the stop squashes)
 
     # ---------------- hem bar (OnlineMetals 1203: 1 x 2 x 0.065 6063) ----------------
     bar_h: float = 38.1
     bar_d: float = 25.4
     bar_wall: float = 1.575
-    bar_back_gap: float = 6.0       # bar back face in front of the screen face (fabric runs behind the bar)
+    bar_back_gap: float = 8.0       # bar back face in front of the screen face (fabric runs behind the bar)
 
     # ---------------- roller (Rollease RTEA5T14, 2 in) ----------------
     tube_od: float = 50.8
@@ -120,31 +141,33 @@ class P:
     fabric_t: float = 0.6           # EST: 12 oz duvetyne
     roll_max_d: float = 54.0        # fabric roll at full stroke (handoff sizer)
     tube_past_image: float = 20.0   # tube and fabric run 20 mm past each image edge (W + 40)
+    roller_gap: float = 5.0         # full roll to the screen frame edge (the top roller sags toward the frame)
 
     # ---------------- roller springs (McMaster clip-on constant-force) ----------------
-    # top: 2 x 1845N8 (1.75 lb, 0.5 in wide, ID 0.63 in) per end on a 47 mm drum
-    # bottom: 1 x 1845N3 (0.6 lb, 0.25 in wide, ID 0.45 in) per end on a 37 mm drum
-    drum_d_top: float = 47.0
-    drum_d_bot: float = 37.0
-    spring_lb_top: float = 1.75
-    spring_n_top: int = 2           # springs per roller end
-    spring_lb_bot: float = 0.6
-    spring_n_bot: int = 1
-    coil_id_top: float = 0.63 * 25.4
-    coil_id_bot: float = 0.45 * 25.4
-    coil_od_max: float = 0.80 * 25.4
+    # The same 2 x 1845N4 (0.8 lb, 0.312 in wide, ID 0.5 in, 13,000 cycles) on the same 47 mm drum at
+    # every roller end. What sets the pull is which way the strip bends onto the drum:
+    #   bottom roller: same way as its coil    -> factor (1 - Rcoil/Rdrum)^2, light pull
+    #   top roller:    backward (S path)       -> factor (1 + Rcoil/Rdrum)^2, strong pull
+    # The catalog load is for pulling the strip out straight, so it can't be used as is.
+    drum_d: float = 47.0
+    spring_lb: float = 0.8
+    spring_tol: float = 0.10        # listing: +/- 0.08 lb
+    spring_n: int = 2               # springs per roller end
+    coil_id: float = 0.50 * 25.4
+    coil_od_max: float = 0.655 * 25.4
     drum_len: float = 27.0
     dowel_d: float = 8.0            # 8 x 30 mm steel dowel pin = roller stub axle
-    dowel_len: float = 30.0
+    dowel_len: float = 30.0         # slides in from the outside once the roller is up
     bearing_od: float = 22.0        # 608
     bearing_w: float = 7.0
 
     # ---------------- loads (from the corrected research doc, rev 27) ----------------
-    bar_weight: float = 16.8        # N, bar + fittings, EST at 135 in (1 x 1.5 x 0.062 tube, 0.51 kg/m)
-    ballast_top: float = 7.6        # N, 1/4 in steel rod in the top bar (keeps the top load as before)
+    bar_fittings: float = 1.2       # N, carriages, shoes and screws on one bar, EST
+    fabric_gsm: float = 271.0       # 12 oz duvetyne
+    ballast_top: float = 0.0        # N, not needed with the 1 x 1.5 in bar and the 1845N4 springs
     motor_hold_nm: float = 0.45
     friction_wheels: float = 2.0    # EST, N per corner on Mini V wheels
-    friction_slides: float = 3.5    # EST, N per corner on preloaded slide shoes
+    friction_slides: float = 4.5    # EST, N per corner on spring-loaded slide shoes (4 shoes, about 3 N each, mu 0.3)
 
     # ---------------- general ----------------
     clr: float = 0.2                # printed fit clearance per side
@@ -185,7 +208,7 @@ class P:
 
     @property
     def y_fabric(self):
-        """Mask fabric plane: just behind the bar (the bar pocket wraps it); 4 mm off the screen face."""
+        """Mask fabric plane: just behind the bar (the bar pocket wraps it); 6 mm off the screen face."""
         return self.bar_back_gap - 2.0
 
     @property
@@ -252,8 +275,8 @@ class P:
 
     @property
     def z_roller(self):
-        """Full roll top 3 mm below the image edge."""
-        return -3.0 - self.roll_max_d / 2
+        """Full roll top below the image edge by roller_gap."""
+        return -self.roller_gap - self.roll_max_d / 2
 
     @property
     def z_spool(self):
@@ -286,6 +309,11 @@ class P:
         return self.y_wall + self.knuckle_r
 
     @property
+    def z_hinge(self):
+        """Hinge axis: midway between the rail top edge and the ledger."""
+        return self.z_pivot + self.hinge_gap / 2
+
+    @property
     def y_real_wall(self):
         return self.y_wall - (self.carrier_t if self.flip else 0.0)
 
@@ -311,6 +339,29 @@ class P:
     def shoe_screw_dy(self):
         """Bar shoe screws, either side of the track center."""
         return 8.0 if self.guide == "slides" else 17.0
+
+    @property
+    def shoe_screw_z(self):
+        """Bar shoe screws: above the bar on the slide carriage, so a driver can reach them past the bar."""
+        if self.guide == "slides":
+            return (self.z_bar_top_park + self.z_c0 + self.plate_half_z) / 2
+        return self.z_c0
+
+    @property
+    def hall_gap(self):
+        """Magnet face to sensor face with the bar parked."""
+        return 2.0 + self.hall_drop + 0.2
+
+    @property
+    def bar_weight(self):
+        return bar_section(self)[0] * self.bar_len * 2.7e-6 * 9.81 + self.bar_fittings
+
+    def tension(self, top: bool, tol=0.0):
+        """Fabric tension from both roller ends, N. tol shifts the spring load (-0.1 = weak springs)."""
+        rc, rd = self.coil_id / 2, self.drum_d / 2
+        f = (1 + rc / rd) ** 2 if top else (1 - rc / rd) ** 2
+        roll = (self.tube_od + self.roll_max_d) / 2
+        return 2 * self.spring_n * self.spring_lb * 4.448 * (1 + tol) * f * self.drum_d / roll
 
     @property
     def frame_face_to_wall(self):
@@ -348,6 +399,35 @@ class P:
         return self.z_bumper_top_bot - plate_top_park - 2.0
 
 
+def bar_section(p: P):
+    """Hem bar area (mm2) and second moment for bending up and down (mm4)."""
+    h, d, t = p.bar_h, p.bar_d, p.bar_wall
+    return h * d - (h - 2 * t) * (d - 2 * t), (d * h ** 3 - (d - 2 * t) * (h - 2 * t) ** 3) / 12
+
+
+def coupled_sag(p: P, diag):
+    """Handoff section 8.1 model: roller and bar joined by the fabric, ends free to pivot.
+    Returns (top roller sag, bottom fabric slack at mid width) in mm."""
+    W = diag * 25.4 * 0.8716
+    lb, lr = W + p.bar_len - p.W, W + 2 * p.tube_past_image
+    e = 69000.0
+    A, ib = bar_section(p)
+    ir = math.pi / 64 * (p.tube_od ** 4 - (p.tube_od - 2 * p.tube_wall) ** 4) * 1.08
+    wb = A * lb * 2.7e-6 * 9.81 + p.bar_fittings
+    wr = 0.744 * lr / 1000 * 9.81 + p.fabric_gsm / 1e6 * lr / 1000 * 600 * 9.81   # 0.5 lb/ft tube + ~0.6 m of fabric
+    k = 5 * lr ** 3 / 384
+    top = k * (wr + wb + p.ballast_top) / (e * (ir + ib))
+    f = (wr * ib - wb * ir) / (ir + ib)
+    slack = max(0.0, -f) * k * (ir + ib) / (e * ir * ib)
+    return top, slack
+
+
+def magnet_gauss(p: P, gap):
+    """On-axis field of the N52 home magnet at the hall element, 0.5 mm under the sensor face."""
+    z, d, r = gap + 0.5, p.magnet_h, p.magnet_d / 2
+    return 1.43e4 / 2 * ((d + z) / math.hypot(r, d + z) - z / math.hypot(r, z))
+
+
 def checks(p: P):
     """Engineering checks, returned as (name, value, ok, note)."""
     out = []
@@ -360,14 +440,17 @@ def checks(p: P):
                 f"16:9 to {p.aspect_scope}:1 plus {p.image_overlap} overlap and {p.park_gap} park gap"))
     out.append(("Carriage travel available (mm)", f"{p.travel_max:.1f}", p.travel_max >= p.travel,
                 f"400 mm track covers screens to about {p.travel_max / (p.travel / p.diag_in):.0f} in"))
-    # roller spring tension on the fabric (handoff formula)
-    roll = (p.tube_od + p.roll_max_d) / 2
-    t_top = p.spring_n_top * 2 * p.spring_lb_top * 4.448 * p.drum_d_top / roll
-    t_bot = p.spring_n_bot * 2 * p.spring_lb_bot * 4.448 * p.drum_d_bot / roll
-    out.append(("Fabric tension top / bottom (N)", f"{t_top:.1f} / {t_bot:.1f}", t_bot >= 3.0,
-                "handoff: top 27.4, bottom 3.7, min 3"))
+    # roller spring tension on the fabric (spring wound on a drum, not pulled out straight)
+    t_top, t_bot = p.tension(True), p.tension(False)
+    out.append(("Fabric tension top / bottom (N)", f"{t_top:.1f} / {t_bot:.1f}", p.tension(False, -p.spring_tol) >= 3.0,
+                "same springs, wound backward at the top; min 3 with weak springs"))
+    fab = p.fabric_gsm / 1e6 * p.tube_len / 1000 * (p.travel + 60) * 9.81
+    hang = p.bar_weight + p.ballast_top + fab / 2
+    up = p.tension(True, -p.spring_tol) - hang
+    out.append(("Top bar held up on a power cut, weakest springs (N spare)", f"{up:.1f}", up > 0,
+                f"springs {t_top:.1f} N nominal, bar and fabric {hang:.1f} N"))
     # belt loads per corner
-    top_load = (p.bar_weight + p.ballast_top - t_top) / 2   # + = belt pushes down
+    top_load = (hang - t_top) / 2                           # + = belt holds the bar up
     bot_load = (p.bar_weight + t_bot) / 2
     for name, load, cur in (("Bottom corner, no spring", bot_load, 0.6),
                             ("Bottom corner, no spring", bot_load, 0.7),
@@ -378,15 +461,20 @@ def checks(p: P):
         out.append((f"{name}, {int(cur * 100)}% current: torque margin", f"{m:.2f}x", m >= 1.5,
                     f"load {load:.1f} N + {p.friction_per_corner} N friction on {p.teeth}T"))
     # spring extension
-    for lab, d in (("top", p.drum_d_top), ("bottom", p.drum_d_bot)):
-        turns = p.travel_max / (math.pi * (p.tube_od + p.fabric_t)) + 1.0
-        ext_in = turns * math.pi * d / 25.4
-        out.append((f"Roller spring extension at max travel, {lab} (in)", f"{ext_in:.1f}", ext_in <= 24,
-                    "1845N3 / 1845N8 extend 24 in"))
+    turns = p.travel_max / (math.pi * (p.tube_od + p.fabric_t)) + 1.0
+    ext_in = turns * math.pi * p.drum_d / 25.4
+    out.append(("Roller spring extension at max travel (in)", f"{ext_in:.1f}", ext_in <= 24, "1845N4 extends 24 in"))
+    sag_top, slack = coupled_sag(p, p.diag_in)
+    sag_top_135, slack_135 = coupled_sag(p, 135)
+    out.append(("Top roller sag toward the screen frame (mm)", f"{sag_top:.1f}", p.roller_gap - sag_top >= 2,
+                f"gap {p.roller_gap:.1f} mm; {sag_top_135:.1f} mm at 135 in"))
+    out.append(("Bottom fabric slack at mid width (mm)", f"{slack:.1f}", slack <= 0.5,
+                f"handoff limit 0.5; {slack_135:.1f} at 135 in (bar less stiff than the roller)"))
+    g_park, g_touch = magnet_gauss(p, p.hall_gap), magnet_gauss(p, p.hall_gap - 2.0)
+    out.append(("Home magnet at the hall sensor, parked (gauss)", f"{g_park:.0f}", g_park >= 350,
+                f"A3144 needs 70 to 350 G to switch; {g_touch:.0f} G at the soft stop"))
     # hem bar sag, bottom bar, ends free to pivot (worst case); this screen and 135 in
-    h, d, t = p.bar_h, p.bar_d, p.bar_wall
-    A = h * d - (h - 2 * t) * (d - 2 * t)
-    I = (d * h ** 3 - (d - 2 * t) * (h - 2 * t) ** 3) / 12
+    A, I = bar_section(p)
     for lab, L in ((f"{p.diag_in:.1f} in", p.bar_len), ("135 in", p.bar_len + (135 - p.diag_in) * 25.4 * 0.8716)):
         w = A * L * 2.7e-6 * 9.81 + t_bot
         sag = 5 * w * L ** 3 / (384 * 69000 * I)
@@ -394,8 +482,10 @@ def checks(p: P):
                     f"mask overlaps the image by {p.image_overlap} mm"))
     if p.guide == "slides":
         km = p.wear_allow * 1000 / p.wear_um_km
-        out.append(("Slide shoe wear life, PETG (moves before a re-preload)", f"{km * 1000 / p.move_len:,.0f}", True,
+        out.append(("Slide shoe wear life, PETG (moves the springs take up)", f"{km * 1000 / p.move_len:,.0f}", True,
                     f"EST: {p.wear_allow} mm at {p.wear_um_km} um/km, {p.move_len} m per move"))
+        f = (p.shoe_spring_free - p.shoe_spring_set) * p.shoe_spring_k
+        out.append(("Back shoe spring force (N each)", f"{f:.1f}", f <= 3.6, "2006N203, max 3.6 N"))
     out.append(("Surround depth in front of the screen (mm)", f"{p.cover_back_y + p.cover_t:.1f}", True,
                 f"{p.guide}: carriage front {p.carriage_front:.1f} mm"))
     out.append(("Hem bar length (mm)", f"{p.bar_len:.0f}", True, "cut 1 to 2 mm short; shoes capture it"))
@@ -415,7 +505,7 @@ def checks(p: P):
                 "roller sits behind the parked bar, partly behind the screen face"))
     motor_back = p.y_motor_face - p.motor_len
     out.append(("Motor back to wall (mm)", f"{motor_back - p.y_wall:.1f}", motor_back - p.y_wall >= 5,
-                f"{'carrier face' if p.flip else 'wall'} {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + spacers"))
+                f"{'carrier face' if p.flip else 'wall'} {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + 1x2 rib"))
     return out
 
 

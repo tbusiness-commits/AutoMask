@@ -22,8 +22,8 @@ def scene_corner(p: P, travel=0.0):
     for n, wp, c in corner_set(p):
         s = wp.translate((0, 0, travel)) if n in moving else wp
         a.add(s.val(), name=n, color=COL[c])
-    a.add(pt.roller_plug(p, p.drum_d_bot).val(), name="roller_plug", color=COL["printed"])
-    a.add(pt.spool(p, p.coil_id_bot).val(), name="spool", color=COL["printed"])
+    a.add(pt.roller_plug(p).val(), name="roller_plug", color=COL["printed"])
+    a.add(pt.spool(p).val(), name="spool", color=COL["printed"])
     a.add(pt.hem_bar(p).translate((0, 0, travel)).intersect(clip).val(), name="hem_bar", color=COL["anod"])
     a.add(pt.roller_tube(p).intersect(clip).val(), name="roller_tube", color=COL["alu"])
     fab = pt.fabric_roll(p).intersect(clip)
@@ -124,7 +124,7 @@ def viewer_meta(p: P, d):
             "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
             "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
             "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
-            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_pivot, "diag": p.diag_in,
+            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_hinge, "diag": p.diag_in,
             "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
     with open(os.path.join(d, "model.json"), "w") as f:
         json.dump(meta, f)

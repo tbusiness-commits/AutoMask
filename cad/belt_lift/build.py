@@ -50,21 +50,19 @@ def printed_parts(p: P):
         "corner_block_R": (flat(cb, wall_down), 2, "PETG", "bottom-right and top-left"),
         "motor_block_L": (flat(mirror_x(mb), wall_down), 2, "PETG", "bottom-left and top-right"),
         "motor_block_R": (flat(mb, wall_down), 2, "PETG", "bottom-right and top-left"),
-        "carriage_L": (flat(mirror_x(ca), [("y", -90)]), 2, "PETG", "bottom-left and top-right"),
-        "carriage_R": (flat(ca, plate_down), 2, "PETG", "bottom-right and top-left"),
+        # carriage stands on its end: the arms, head and slot surfaces print as one clean outline
+        "carriage_L": (flat(mirror_x(ca), []), 2, "PETG", "bottom-left and top-right"),
+        "carriage_R": (flat(ca, []), 2, "PETG", "bottom-right and top-left"),
         "bar_shoe": (flat(pt.bar_shoe(p), neg_x_down), 4, "PETG", "same part at all four bar ends"),
-        "roller_plug_top": (flat(pt.roller_plug(p, p.drum_d_top), neg_x_down), 2, "PETG",
-                            f"{p.drum_d_top:.0f} mm drum, top roller, both ends"),
-        "roller_plug_bottom": (flat(pt.roller_plug(p, p.drum_d_bot), neg_x_down), 2, "PETG",
-                               f"{p.drum_d_bot:.0f} mm drum, bottom roller, both ends"),
-        "spool_top": (flat(pt.spool(p, p.coil_id_top), neg_x_down), 2, "PETG", "for 1845N8 coils"),
-        "spool_bottom": (flat(pt.spool(p, p.coil_id_bot), neg_x_down), 2, "PETG", "for 1845N3 coils"),
+        "roller_plug": (flat(pt.roller_plug(p), plate_down), 4, "PETG",
+                        f"{p.drum_d:.0f} mm spring drum, same part at all four roller ends"),
+        "spool": (flat(pt.spool(p), neg_x_down), 4, "PETG", "carries two 1845N4 coils"),
         "bumper": (flat(pt.bumper(), []), 8, "TPU 95A", "soft end stops, 2 per track"),
-        "box_bracket": (flat(pt.box_bracket(p), [("x", 90)]), 2 * len(pt.box_bracket_xs(p)), "PETG",
+        "box_bracket": (flat(pt.box_bracket(p), neg_x_down), 2 * len(pt.box_bracket_xs(p)), "PETG",
                         "holds the velvet box fronts, top and bottom"),
         "trim_standoff": (flat(pt.trim_standoff(p), [("x", 90)]), 4, "PETG", "holds the side trims, 2 per side"),
-        "slot_fit_test": (flat(fit, plate_down), 1, "PETG", "print first, test in your V-slot"),
-        **({"slide_shoe": (flat(pt.slide_shoe(p), [("x", -90)]), 18, "iglidur i180 or PETG",
+        "slot_fit_test": (flat(fit, []), 1, "PETG", "print first, test in your V-slot"),
+        **({"slide_shoe": (flat(pt.slide_shoe(p), [("x", 90)]), 18, "iglidur i180 or PETG",
                            "4 per carriage + 2 spare; test one in the front slot first")} if p.guide == "slides" else {}),
     }
 
@@ -99,10 +97,10 @@ COL = {
 
 
 def flip_items(p: P):
-    """Carrier, spacers and the carrier-side hinge leaves (they swing), as (name, shape, color)."""
+    """Carrier, rib and the carrier-side hinge leaf (they swing), as (name, shape, color)."""
     if not p.flip:
         return []
-    return [("carrier", pt.carrier(p).val(), "wood"), ("spacers", pt.spacers(p).val(), "wood"),
+    return [("carrier", pt.carrier(p).val(), "wood"), ("rib", pt.rib(p).val(), "wood"),
             ("hinge_leaves_moving", pt.hinge_leaves(p, True).val(), "steel")]
 
 
@@ -115,7 +113,7 @@ def fixed_items(p: P):
 
 def swing(shape, p: P, deg):
     """Turn a shape about the hinge line; positive swings the bottom toward the room."""
-    return shape.rotate(cq.Vector(0, p.y_pivot, p.z_pivot), cq.Vector(1, p.y_pivot, p.z_pivot), deg)
+    return shape.rotate(cq.Vector(0, p.y_pivot, p.z_hinge), cq.Vector(1, p.y_pivot, p.z_hinge), deg)
 
 
 def corner_set(p: P):
@@ -133,8 +131,7 @@ def corner_set(p: P):
 def unit(p: P, top: bool):
     """One masking unit (two corners, bar, roller, fabric) as a list of (name, shape, color)."""
     items = []
-    plug = pt.roller_plug(p, p.drum_d_top if top else p.drum_d_bot)
-    spool = pt.spool(p, p.coil_id_top if top else p.coil_id_bot)
+    plug, spool = pt.roller_plug(p), pt.spool(p)
     for side in ("R", "L"):
         for n, wp, c in corner_set(p) + [("roller_plug", plug, "printed"), ("spool", spool, "printed")]:
             s = wp.val() if side == "R" else wp.mirror("YZ", (p.W / 2, 0, 0)).val()
@@ -186,42 +183,91 @@ def build_assembly(p: P):
     return a
 
 
-def clearance_check(p: P):
-    """Pairwise solid overlaps at the bottom-right corner, at park and at full travel."""
+def corner_parts(p: P):
+    """Everything near the bottom-right corner, by name, for the clearance checks."""
     fr, wall = pt.frame_and_wall(p)
     clip = pt.box(-300, 250, -200, 200, -300, 500)
     if p.flip:
         wall = pt.carrier(p).intersect(clip)
-        fr = fr.union(pt.spacers(p).intersect(clip)) if pt.spacers(p).intersect(clip).val().Volume() > 0 else fr
+        fr = fr.union(pt.rib(p).intersect(clip))
     base = {n: wp for n, wp, _ in corner_set(p)}
-    base.update({"roller_plug": pt.roller_plug(p, p.drum_d_top), "spool": pt.spool(p, p.coil_id_top),
+    base.update({"roller_plug": pt.roller_plug(p), "spool": pt.spool(p),
                  "frame": fr, "wall": wall, "hem_bar": pt.hem_bar(p).intersect(clip),
                  "roller_tube": pt.roller_tube(p).intersect(clip), "fabric": pt.fabric_roll(p).intersect(clip),
                  "box_front": pt.box_front(p).intersect(clip), "side_trim": pt.side_trim(p).intersect(clip),
+                 "screen": pt.screen_surface(p).intersect(clip),
                  "side_return": pt.side_return(p).intersect(clip), "box_bracket": pt.box_bracket(p, pt.box_bracket_xs(p)[0])})
+    return base
+
+
+MOVING = ("carriage", "bar_shoe", "v_wheels", "slide_shoes", "hem_bar")
+
+
+def bb_apart(a, b, gap=0.0):
+    return (a.xmax + gap < b.xmin or b.xmax + gap < a.xmin or a.ymax + gap < b.ymin or b.ymax + gap < a.ymin
+            or a.zmax + gap < b.zmin or b.zmax + gap < a.zmin)
+
+
+def clearance_check(p: P, base):
+    """Pairwise solid overlaps at the bottom-right corner, at park and at full travel."""
     # contacts that are meant to be there (stand-ins are simplified: plain slots, belt strips)
     ok = {frozenset(x) for x in [
         ("carriage", "extrusion_2020x400"), ("carriage", "belt"), ("v_wheels", "extrusion_2020x400"), ("slide_shoes", "extrusion_2020x400"), ("slide_shoes", "carriage"),
         ("motor_17HS16", "pulley_20T"), ("pulley_20T", "belt"), ("idler_20T", "belt"),
         ("hem_bar", "bar_shoe"), ("box_front", "box_bracket"), ("box_front", "side_trim"),
-        ("side_trim", "side_return"), ("box_bracket", "wall"), ("side_return", "wall"), ("roller_plug", "roller_tube"), ("fabric", "roller_tube")]}
+        ("side_trim", "side_return"), ("box_bracket", "wall"), ("side_return", "wall"), ("roller_plug", "roller_tube"), ("fabric", "roller_tube"),
+        ("screen", "frame")]}
     clashes = []
     for travel in (0.0, p.travel_max):
         parts = dict(base)
-        for n in ("carriage", "bar_shoe", "v_wheels", "slide_shoes", "hem_bar"):
+        for n in MOVING:
             if n in base:
                 parts[n] = base[n].translate((0, 0, travel))
         for a, b in itertools.combinations(parts, 2):
-            if frozenset((a, b)) in ok:
-                continue
-            bba, bbb = parts[a].val().BoundingBox(), parts[b].val().BoundingBox()
-            if (bba.xmax < bbb.xmin or bbb.xmax < bba.xmin or bba.ymax < bbb.ymin or bbb.ymax < bba.ymin
-                    or bba.zmax < bbb.zmin or bbb.zmax < bba.zmin):
+            if frozenset((a, b)) in ok or bb_apart(parts[a].val().BoundingBox(), parts[b].val().BoundingBox()):
                 continue
             v = parts[a].intersect(parts[b]).val().Volume()
             if v > 0.01:
                 clashes.append((travel, a, b, v))
     return clashes
+
+
+def fastener_check(p: P, base):
+    """Screw heads, nuts, axles and straight tool paths against the parts around them: catches a part
+    that fits on screen but can't be bolted together. Returns (number checked, problems)."""
+    items, bad = pt.fastener_checks(p), []
+    for what, solid, hosts in items:
+        steps = (0.0, p.travel / 2, p.travel_max) if "*travel" in hosts else (0.0,)
+        for t in steps:
+            s = solid.translate((0, 0, t))
+            for h in hosts:
+                if h == "*travel" or h not in base:
+                    continue
+                o = base[h].translate((0, 0, t)) if h in MOVING else base[h]
+                if bb_apart(s.val().BoundingBox(), o.val().BoundingBox()):
+                    continue
+                v = sum(k.Volume() for k in s.intersect(o).vals())
+                if v > 0.05:
+                    bad.append((what.strip(), h, v))
+    return len(items), bad
+
+
+def tight_gaps(p: P, base):
+    """Smallest gap between each moving part and each fixed one over the travel, tightest first."""
+    fixed = [n for n in base if n not in MOVING and n not in ("extrusion_2020x400", "belt", "side_return")]
+    best = {}
+    for t in (0.0, 30.0, p.travel, p.travel_max):
+        for m in MOVING:
+            if m not in base:
+                continue
+            s = base[m].translate((0, 0, t)).val()
+            for f in fixed:
+                if bb_apart(s.BoundingBox(), base[f].val().BoundingBox(), 4.0):
+                    continue
+                d = s.distance(base[f].val())
+                if d < best.get((m, f), (99, 0))[0]:
+                    best[(m, f)] = (d, t)
+    return sorted(((d, m, f, t) for (m, f), (d, t) in best.items()))
 
 
 def mass_items(p: P):
@@ -233,7 +279,7 @@ def mass_items(p: P):
     bar = (h * d - (h - 2 * t) * (d - 2 * t)) * p.bar_len * g_al
     tube = math.pi / 4 * (p.tube_od ** 2 - (p.tube_od - 2 * p.tube_wall) ** 2) * p.tube_len * g_al
     zt, zb = p.H - p.z_c0, p.z_c0
-    items += [(bar, zb), (bar + 0.249 * p.bar_len / 1000, zt), (tube + 0.6, p.z_roller), (tube + 0.6, p.H - p.z_roller)]
+    items += [(bar, zb), (bar + p.ballast_top / 9.81, zt), (tube + 0.6, p.z_roller), (tube + 0.6, p.H - p.z_roller)]
     items += [(0.28 * 2 + 0.49 * 0.8 + 0.6, 150), (0.28 * 2 + 0.49 * 0.8 + 0.6, p.H - 150)]     # motors, tracks, printed
     for n, sh, c in covers(p):
         dens = 0.75e-6 if c == "velvet" else 0.6e-6
@@ -252,17 +298,17 @@ def flip_check(p: P):
     the fixed hinge leaves and the wall; report the rise above the hinge and the strut load."""
     if not p.flip:
         return []
-    lines = ["", f"Flip-up: hinge line {p.z_pivot - p.H:.0f} mm above the image top edge, "
+    lines = ["", f"Flip-up: hinge line {p.z_hinge - p.H:.0f} mm above the image top edge, "
              f"{p.knuckle_r:.0f} mm in front of the carrier face."]
     wall = pt.box(-400, p.W + 400, p.y_real_wall - 30, p.y_real_wall, -400, p.H + 600).val()
     fixed = [("wall ledger", pt.ledger(p).val()), ("wall", wall)]
     clipx = pt.box(-300, 600, -300, 300, p.H - 600, p.H + 400)
     moving = [(n, s) for n, s, _ in unit(p, True)] + [(n, s) for n, s, _ in covers(p)]
-    moving += [(n, s) for n, s, _ in flip_items(p) if n != "hinge_leaves_moving"]
+    moving += [(n, s) for n, s, _ in flip_items(p) if not n.startswith("hinge")]
     moving = [(n, s.intersect(clipx.val())) for n, s in moving]
     moving = [(n, s) for n, s in moving if s.Volume() > 1]
     hits = []
-    for deg in range(15, int(p.swing_max) + 1, 15):
+    for deg in [2, 5, 10] + list(range(15, int(p.swing_max) + 1, 15)):
         for n, s in moving:
             r = swing(s, p, deg)
             for fn, f in fixed:
@@ -283,16 +329,31 @@ def flip_check(p: P):
     for deg in (30, 60, 90):
         zmax = max(swing(s, p, deg).BoundingBox().zmax for s in every)
         ymax = max(swing(s, p, deg).BoundingBox().ymax for s in every)
-        lines.append(f"- at {deg} deg: highest point {zmax - p.z_pivot:.0f} mm above the hinge line, "
+        lines.append(f"- at {deg} deg: highest point {zmax - p.z_hinge:.0f} mm above the hinge line, "
                      f"reaches {ymax - p.y_real_wall:.0f} mm out from the wall")
     items = mass_items(p)
     m = sum(k for k, _ in items)
     zc = sum(k * z for k, z in items) / m
-    arm = p.z_pivot - zc
+    arm = p.z_hinge - zc
     lines.append(f"- swinging mass about {m:.0f} kg (EST), center {arm:.0f} mm below the hinge line; "
                  "holding torque " + ", ".join(f"{m * 9.81 * arm * math.sin(math.radians(a)) / 1000:.0f} N m at {a} deg"
                                                for a in (30, 60, 90)))
+    lines += strut_lines(p, m, arm)
     return lines, hits
+
+
+def strut_lines(p: P, m, arm):
+    """Two gas struts behind the screen: wall pivot strut_wall below the hinge line, stile pivot
+    strut_stile below it. Net torque through the swing (EST: struts push 25% harder when closed)."""
+    a, b, net = p.strut_wall, p.strut_stile, []
+    for deg in (5, 30, p.strut_stop):
+        t = math.radians(deg)
+        ln = math.sqrt(a * a + b * b - 2 * a * b * math.cos(t))
+        f = p.strut_n * (1 + 0.25 * (p.strut_open - ln) / (p.strut_open - p.strut_closed))
+        net.append(f"{(2 * f * a * b * math.sin(t) / ln - m * 9.81 * (arm * math.sin(t) + 55 * math.cos(t))) / 1000:+.0f} N m at {deg:.0f} deg")
+    return [f"- two {p.strut_n / 4.448:.0f} lb struts (EST), wall pivot {a:.0f} mm and stile pivot {b:.0f} mm below the hinge line: "
+            f"length {b - a:.0f} mm closed, {ln:.0f} mm at {p.strut_stop:.0f} deg (strut {p.strut_closed:.0f} to {p.strut_open:.0f}); "
+            "net opening torque " + ", ".join(net) + ". It wants to open once past a few degrees, so it needs latches when closed"]
 
 
 def main():
@@ -302,11 +363,19 @@ def main():
              "| Check | Value | Pass | Note |", "|---|---|---|---|"]
     for n, v, good, note in checks(p):
         lines.append(f"| {n} | {v} | {'yes' if good else 'NO'} | {note} |")
-    clashes = clearance_check(p)
+    base = corner_parts(p)
+    clashes = clearance_check(p, base)
     lines += ["", "Clearance check, bottom-right corner at park and at full travel "
               f"({p.travel_max:.0f} mm): " + ("no clashes." if not clashes else "")]
     for t, a, b, v in clashes:
         lines.append(f"- CLASH at travel {t:.0f}: {a} / {b}, {v:.1f} mm3")
+    n, bad = fastener_check(p, base)
+    lines.append(f"\nFastener check, {n} screw heads, nuts, axles and tool paths: " + ("all clear." if not bad else ""))
+    for what, h, v in bad:
+        lines.append(f"- BLOCKED: {what} / {h}, {v:.1f} mm3")
+    gaps = tight_gaps(p, base)
+    lines.append("\nTightest running gaps: " + ", ".join(f"{m} to {f} {d:.1f} mm" for d, m, f, t in gaps[:6]) + ".")
+    clashes = clashes + [(0.0, w, h, v) for w, h, v in bad]
     fl = flip_check(p)
     if fl:
         lines += fl[0]
@@ -319,7 +388,7 @@ def main():
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
     print(f"\n{len(rows)} printed parts written to {OUT}")
-    if clashes:
+    if clashes or not all(good for _, _, good, _ in checks(p)):
         sys.exit(1)
 
 

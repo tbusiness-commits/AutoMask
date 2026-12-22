@@ -25,11 +25,12 @@ class P:
     frame_border: float = 0.0       # visible border outside the image, each side (0 = wrapped frame)
     frame_board_w: float = 63.5     # 1x3 actual width (behind the fabric)
     frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
-    screen_standoff: float = 38.1   # 1x2 spacers on edge between the screen frame and the carrier battens
+    screen_standoff: float = 38.1   # 1x2 spacers on edge between the screen frame and the carrier rails
     # ---------------- flip-up carrier (whole screen + masking swings up on a top hinge) ----------------
     flip: bool = True               # False: corner blocks screw straight to the wall
     carrier_t: float = 19.05        # 1x4 poplar or pine laid flat (actual 0.75 x 3.5 in)
-    carrier_w: float = 88.9
+    carrier_w: float = 88.9         # stiles (1x4)
+    rail_w: float = 139.7           # top and bottom rails (1x6): wide enough to reach behind the screen frame
     knuckle_r: float = 5.0          # hinge knuckle radius; the pivot sits this far in front of the carrier face
     swing_max: float = 90.0         # deg, swing the clearance check covers
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)

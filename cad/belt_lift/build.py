@@ -192,6 +192,7 @@ def clearance_check(p: P):
     clip = pt.box(-300, 250, -200, 200, -300, 500)
     if p.flip:
         wall = pt.carrier(p).intersect(clip)
+        fr = fr.union(pt.spacers(p).intersect(clip)) if pt.spacers(p).intersect(clip).val().Volume() > 0 else fr
     base = {n: wp for n, wp, _ in corner_set(p)}
     base.update({"roller_plug": pt.roller_plug(p, p.drum_d_top), "spool": pt.spool(p, p.coil_id_top),
                  "frame": fr, "wall": wall, "hem_bar": pt.hem_bar(p).intersect(clip),

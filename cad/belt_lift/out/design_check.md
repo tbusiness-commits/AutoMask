@@ -32,4 +32,4 @@ Swing check to 90 deg (top-right corner, top unit, covers, carrier): no contact.
 - at 30 deg: highest point 53 mm above the hinge line, reaches 911 mm out from the wall
 - at 60 deg: highest point 92 mm above the hinge line, reaches 1455 mm out from the wall
 - at 90 deg: highest point 106 mm above the hinge line, reaches 1616 mm out from the wall
-- swinging mass about 38 kg (EST), center 781 mm below the hinge line; holding torque 147 N m at 30 deg, 255 N m at 60 deg, 295 N m at 90 deg
+- swinging mass about 37 kg (EST), center 780 mm below the hinge line; holding torque 142 N m at 30 deg, 246 N m at 60 deg, 284 N m at 90 deg

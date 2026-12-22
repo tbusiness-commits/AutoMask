@@ -41,13 +41,15 @@ The surround reads as one black frame 87 mm wide top and bottom and 115 mm at th
 | 12 + 4 | Printed `box_bracket` (6 per box) and `trim_standoff` (2 per trim) | print | | |
 | 48 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
 | 24 + 8 | #8 x 1.25 in screws + anchors (brackets and standoffs into the wall) | any | | |
-| 1 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), cut into the 4 spacers that hold the screen frame 38 mm off the carrier battens | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 | 4 pieces, 89 mm long |
+| 1 | 1 x 2 x 8 ft furring strip or pine (actual 19 x 38 mm), cut into the 6 spacers that hold the screen frame 38 mm off the carrier rails | Home Depot or any lumber yard, 1 in. x 2 in. x 8 ft. furring strip | ~$2 | 6 pieces, 89 mm long, 3 per rail |
 
 ## Flip-up carrier (whole system swings up on top hinges)
 
 | Qty | Part | Seller and listing | Approx. price | Notes |
 |---|---|---|---|---|
-| about 17 m | 1 x 4 poplar or pine (actual 19 x 89 mm): 2 rails W + 230 (2749 mm), 2 stiles, 2 battens, 1 wall ledger | Home Depot or any lumber yard | ~$3 to $5 per ft | Straight boards matter: sight down each one |
+| 2 | 1 x 6 poplar or pine (actual 19 x 140 mm), carrier top and bottom rails, cut to 2749 mm (W + 230) | Home Depot or any lumber yard | ~$4 to $6 per ft | Straight boards matter: sight down each one |
+| about 5.5 m | 1 x 4 poplar or pine (actual 19 x 89 mm): 2 stiles cut to 1312 mm, 1 wall ledger cut to 2749 mm | Home Depot or any lumber yard | ~$3 to $5 per ft | |
+| 1 | 1/4 in plywood, 4 corner gussets about 150 x 150 mm (triangles), glued and screwed on the back | any | ~$10 | Keeps the carrier square with no cross members |
 | 3 | Heavy strap or T hinge, about 8 in | Home Depot, Everbilt heavy-duty strap hinge, or any equivalent | ~$10 each | EST: knuckle radius 5 mm in the model. A piano hinge along the full width also works |
 | 2 | Gas struts with end fittings, sized for about 255 N m at 60 deg (EST) | McMaster gas springs, or a lift-up cabinet strut kit | ~$30 to $60 | Size them once the mounting points are picked; add a chain stop at about 60 deg |
 | 1 set | Lag screws for the ledger into studs | any | | |

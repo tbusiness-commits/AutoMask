@@ -490,32 +490,32 @@ def frame_and_wall(p: P):
 
 # ---------------------------------------------------------------- flip-up carrier
 def carrier(p: P):
-    """Light wooden frame behind everything (1x4 laid flat): the corner blocks, motor blocks,
-    box brackets and trim standoffs screw to it instead of the wall, and two battens behind
-    the screen carry the screen frame on 1x2 spacers. Its front face is the model's 'wall'."""
+    """Light wooden frame behind everything, perimeter only: 1x6 top and bottom rails and
+    1x4 stiles, laid flat. The corner blocks, motor blocks, box brackets and trim standoffs
+    screw to it instead of the wall. The rails are wide enough to reach behind the screen
+    frame's top and bottom boards, which sit on 1x2 spacers. Its front face is the model's 'wall'."""
     y0, y1 = p.y_wall - p.carrier_t, p.y_wall
     xo = cover_x_out(p)
     zt, zb = p.z_pivot, -(p.cover_edge_gap + p.box_h)
-    w = p.carrier_w
-    c = box(xo, p.W - xo, y0, y1, zt - w, zt)                       # top rail
-    c = c.union(box(xo, p.W - xo, y0, y1, zb, zb + w))              # bottom rail
-    for x0 in (xo, p.W - xo - w):                                   # stiles
-        c = c.union(box(x0, x0 + w, y0, y1, zb + w, zt - w))
-    for z in battens_z(p):                                          # battens behind the screen
-        c = c.union(box(xo + w, p.W - xo - w, y0, y1, z - w / 2, z + w / 2))
+    c = box(xo, p.W - xo, y0, y1, zt - p.rail_w, zt)                # top rail
+    c = c.union(box(xo, p.W - xo, y0, y1, zb, zb + p.rail_w))       # bottom rail
+    for x0 in (xo, p.W - xo - p.carrier_w):                         # stiles
+        c = c.union(box(x0, x0 + p.carrier_w, y0, y1, zb + p.rail_w, zt - p.rail_w))
     return c
 
 
-def battens_z(p: P):
-    return (round(p.H * 0.3), round(p.H * 0.7))
+def spacer_xs(p: P):
+    return (p.W * 0.12, p.W * 0.5, p.W * 0.88)
 
 
 def spacers(p: P):
-    """1x2 on edge, batten to the screen frame's side boards (4 pieces, 89 mm long)."""
+    """1x2 on edge, from the rails to the back of the screen frame's top and bottom boards
+    (3 per rail, 89 mm long)."""
     out = None
-    for z in battens_z(p):
-        for xc in (p.frame_board_w / 2, p.W - p.frame_board_w / 2):
-            b = box(xc - 9.5, xc + 9.5, p.y_wall, -p.frame_depth, z - p.carrier_w / 2, z + p.carrier_w / 2)
+    zb_top = -(p.cover_edge_gap + p.box_h) + p.rail_w           # top of the bottom rail
+    for z0, z1 in ((3.0, zb_top - 3.0), (p.H - zb_top + 3.0, p.H - 3.0)):
+        for xc in spacer_xs(p):
+            b = box(xc - 44.5, xc + 44.5, p.y_wall, -p.frame_depth, z0, z1)
             out = b if out is None else out.union(b)
     return out
 

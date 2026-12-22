@@ -14,7 +14,7 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Top corner, 40% current: torque margin | 2.38x | yes | load 2.6 N + 4.5 N friction on 20T |
 | Roller spring extension at max travel (in) | 16.4 | yes | 1845N4 extends 24 in |
 | Top roller sag toward the screen frame (mm) | 1.0 | yes | gap 5.0 mm; 1.9 mm at 135 in |
-| Bottom fabric slack at mid width (mm) | 0.3 | yes | handoff limit 0.5; 0.6 at 135 in (bar less stiff than the roller) |
+| Bottom fabric bow toward the screen at mid width (mm) | 4.8 | yes | gap 6.0 mm; slack 0.3 mm because the bar is less stiff than the roller. At 135 in: 7.1 mm, see the README for the 135 in settings |
 | Home magnet at the hall sensor, parked (gauss) | 432 | yes | A3144 needs 70 to 350 G to switch; 972 G at the soft stop |
 | Bottom bar sag at mid span, 113.8 in (mm) | 1.8 | yes | mask overlaps the image by 3.5 mm |
 | Bottom bar sag at mid span, 135 in (mm) | 3.4 | yes | mask overlaps the image by 3.5 mm |

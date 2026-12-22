@@ -608,13 +608,13 @@ def fastener_checks(p: P):
     for z in tnut_zs(p):
         out.append((f"T-nut screw M5 x 10 head, z {z:.0f}", cyl("y", (xt, z), 4.25, y_mw[0] - 5, y_mw[0] - 0.01), ["motor_block", "motor_17HS16"]))
         out.append(("  driver path from behind", cyl("y", (xt, z), 3.5, p.y_wall - 60, y_mw[0] - 5), ["motor_block"]))
-    # bar shoe to carriage
+    # bar shoe to carriage (wheel version: lift the carriage off park first, the back screw sits behind the roll)
     zs = p.shoe_screw_z
     for sy in (1, -1):
         c = (yt + sy * p.shoe_screw_dy, zs)
         out.append((f"bar shoe screw M3 x 12 shank, y {c[0]:.0f}", cyl("x", c, 1.5, p.x_plate_in + 0.2, p.x_bar_end), ["carriage", "bar_shoe"]))
         out.append(("  head", cyl("x", c, 2.75, p.x_bar_end + 0.01, p.x_bar_end + 3), ["bar_shoe", "hem_bar", "side_trim", "roller_plug"]))
-        out.append(("  hex key path past the bar", cyl("x", c, 1.6, p.x_bar_end + 3, p.x_bar_end + 80), ["bar_shoe", "hem_bar", "fabric", "frame", "screen"]))
+        out.append(("  hex key path past the bar", cyl("x", c, 1.6, p.x_bar_end + 3, p.x_bar_end + 80), ["bar_shoe", "hem_bar", "frame", "screen"] + (["fabric"] if p.guide == "slides" else [])))
         out.append(("  nut", hexprism("x", c, 5.5, p.x_plate_in + 0.55, p.x_plate_in + 2.95), ["carriage", "extrusion_2020x400"]))
     # idler axle
     iw = p.idler_w / 2 + 0.6

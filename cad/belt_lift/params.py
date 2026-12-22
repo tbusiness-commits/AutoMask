@@ -422,6 +422,12 @@ def coupled_sag(p: P, diag):
     return top, slack
 
 
+def fabric_belly(p: P, diag, slack):
+    """How far slack fabric can bow toward the screen at mid width with the mask fully in (shallow arc)."""
+    free = p.travel * diag / p.diag_in + p.z_bar_c - p.z_roller
+    return math.sqrt(3 * free * slack / 8)
+
+
 def magnet_gauss(p: P, gap):
     """On-axis field of the N52 home magnet at the hall element, 0.5 mm under the sensor face."""
     z, d, r = gap + 0.5, p.magnet_h, p.magnet_d / 2
@@ -468,8 +474,10 @@ def checks(p: P):
     sag_top_135, slack_135 = coupled_sag(p, 135)
     out.append(("Top roller sag toward the screen frame (mm)", f"{sag_top:.1f}", p.roller_gap - sag_top >= 2,
                 f"gap {p.roller_gap:.1f} mm; {sag_top_135:.1f} mm at 135 in"))
-    out.append(("Bottom fabric slack at mid width (mm)", f"{slack:.1f}", slack <= 0.5,
-                f"handoff limit 0.5; {slack_135:.1f} at 135 in (bar less stiff than the roller)"))
+    belly, belly_135 = fabric_belly(p, p.diag_in, slack), fabric_belly(p, 135, slack_135)
+    out.append(("Bottom fabric bow toward the screen at mid width (mm)", f"{belly:.1f}", belly < p.y_fabric,
+                f"gap {p.y_fabric:.1f} mm; slack {slack:.1f} mm because the bar is less stiff than the roller. "
+                f"At 135 in: {belly_135:.1f} mm, see the README for the 135 in settings"))
     g_park, g_touch = magnet_gauss(p, p.hall_gap), magnet_gauss(p, p.hall_gap - 2.0)
     out.append(("Home magnet at the hall sensor, parked (gauss)", f"{g_park:.0f}", g_park >= 350,
                 f"A3144 needs 70 to 350 G to switch; {g_touch:.0f} G at the soft stop"))

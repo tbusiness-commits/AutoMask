@@ -22,11 +22,11 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `params.py` | Every dimension and the engineering checks. Change things here |
 | `parts.py` | The printed parts and simple stand-ins for bought parts |
 | `build.py` | Writes all outputs and fails if parts collide, or if a screw, nut, axle or driver can't get to its place |
-| `render.py`, `tools/` | Preview scenes (GLB), the section drawing and the PNGs above |
+| `render.py`, `tools/` | Preview scenes (GLB), the section drawing and the PNGs in this file |
 | `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). `python render.py --viewer` writes its model files |
 | `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |
 | `out/step/` | Each printed part as STEP (opens in Fusion 360), and the steel hinge arm |
-| `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The Front view in Fusion is the view from the seats |
+| `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The roller springs are green. The Front view in Fusion is the view from the seats |
 | `out/design_check.md` | Generated check sheet |
 | `out/parts_list.md` | Generated: printed parts with sizes, tube cut list and box fasteners |
 | `BOM.md` | Bought parts with sellers |
@@ -64,7 +64,9 @@ A constant-force spring's catalog load is for pulling the strip out straight. Wo
 
 This is the strain energy of a bent strip. The same formula gives McMaster's listed straight-pull loads to within about 10%. The handoff formula (load x drum / roll) leaves the factor out. With the springs it picked, the top would have pulled either 12 N, so the top bar falls on a power cut, or 50 N, which nearly stalls the top motors at 40% current. The bottom would have pulled 1.8 N, under the 3 N minimum, or 6.5 N.
 
-The model now uses the same part everywhere: two 1845N4 springs on a 47 mm drum at every roller end.
+The model now uses the same part everywhere: two 1845N4 springs on a 47 mm drum at every roller end. They sit behind the front lids, side by side on a small spool next to the roller, and are drawn in green (the strip thicker than its real 0.13 mm):
+
+![where the roller springs are, top and bottom](out/springs.png)
 
 | Roller | Path from spool to drum | Fabric tension | Quick test: frame lying flat, bar not yet bolted to the carriages, luggage scale on the middle of the bar |
 |---|---|---|---|
@@ -149,7 +151,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 12. Turn the frame face up onto sawhorses, so the modules lie in place while you drive the screws from below. Bolt the four joints where the side strips meet the corners.
 13. Drop each corner module in from the front. Corner block: 4 x M4 x 10 flat head from behind into its trapped nuts. The holes set the position, so there is nothing to measure. Motor block: 3 x M4 x 16 flat head from behind, washer and nut in front, finger tight. Pull the block toward the middle of the screen to tension the belt (about 15 to 20 N, a luggage scale works) and tighten. Line the pulley up with the belt and tighten its set screws on the D flat.
-14. Roller: push a plug into each end of the tube. Fit each spool with its two coils on an M5 x 50 post below the bearing. Snip off each spring's clip, punch a 3 mm hole near the end, and screw it to the drum: M3 x 6 at the inner hole, M3 x 20 at the outer one. **Bottom roller: straight path. Top roller: crossed path** (see "Roller springs"). Hold the roller up between the two cheeks and slide an 8 x 30 dowel in from outside each cheek, through the bearing and 20 mm into the plug, then run the M3 x 20 down onto it to lock it. Wind the springs about one turn with the fabric fully rolled. The fabric leaves the front of the roll.
+14. Roller: push a plug into each end of the tube. Snip off each spring's clip, start the strip on the spool's core and let it wind itself on, two coils per spool. Fit the spool on an M5 x 50 post below the bearing, **cone end against the corner block**: the other way round, the cone pushes the inner coil 3 mm out of line with the drum. Punch a 3 mm hole near the free end of each strip and screw it to the drum: M3 x 6 at the inner hole, M3 x 20 at the outer one. **Bottom roller: straight path. Top roller: crossed path** (see "Roller springs"). Color the outside of the strips with a flat black paint marker: from seats off to the side, a patch of bare steel up to about 1 cm across shows past the lids at the far corners (how long the marker lasts is untested). Hold the roller up between the two cheeks and slide an 8 x 30 dowel in from outside each cheek, through the bearing and 20 mm into the plug, then run the M3 x 20 down onto it to lock it. Wind the springs about one turn with the fabric fully rolled. The fabric leaves the front of the roll.
 15. Hem bar: push a bar shoe into each end and slide the bar into the fabric pocket (fabric coming up behind the bar). **Do the luggage scale test now**, before the bar is bolted on: pull along the screen, about 0.7 kg at the bottom mask and 2.1 kg at the top. Then lift the bar in from the front between the two carriages and bolt each shoe to its carriage above the bar (2 x M3 x 12, nuts in the carriage pockets). The bar is captured end to end, so cut it 1 to 2 mm short. Cover its bare ends (flock sheet or flat black paint).
 16. Run the cables through the holes in the joints and the side tubes to the space behind the screen.
 

@@ -8,7 +8,7 @@
 | carriage_R | 2 | PETG | 27 x 29 x 54 | 20.8 | bottom-right and top-left |
 | bar_shoe | 4 | PETG | 53 x 25 x 34 | 13.6 | same part at all four bar ends |
 | roller_plug | 4 | PETG | 51 x 51 x 68 | 87.9 | 47 mm spring drum, same part at all four roller ends |
-| spool | 4 | PETG | 21 x 21 x 28 | 4.9 | carries two 1845N4 coils |
+| spool | 4 | PETG | 21 x 21 x 28 | 4.9 | carries two 1845N4 coils, cone end against the corner block |
 | bumper | 8 | TPU 95A | 8 x 8 x 10 | 0.4 | soft end stops, 2 per track |
 | shell_corner_L | 2 | PETG | 306 x 116 x 97 | 240.6 | bottom-left and top-right, holds a corner block |
 | shell_corner_R | 2 | PETG | 306 x 116 x 97 | 240.6 | bottom-right and top-left, holds a corner block |

@@ -40,6 +40,8 @@ td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 .ok{color:#7fd18b}.bad{color:var(--acc)}
 .note{font-size:13px;color:var(--dim)}
+#corners{display:grid;grid-template-columns:1fr 1fr}
+#springbox[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -56,8 +58,20 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <button id="v-full" aria-pressed="true">Whole screen</button>
 <button id="v-corner" aria-pressed="false">Corner</button>
 <button id="v-side" aria-pressed="false">Side</button>
+<button id="v-springs" aria-pressed="false">Springs</button>
 <button id="v-parts" aria-pressed="false">Printed parts</button>
 </div>
+</section>
+<section id="springbox" hidden>
+<h2>Roller springs, shown in green</h2>
+<div class="row" id="corners">
+<button data-c="tl" aria-pressed="false">Top left</button>
+<button data-c="tr" aria-pressed="false">Top right</button>
+<button data-c="bl" aria-pressed="false">Bottom left</button>
+<button data-c="br" aria-pressed="false">Bottom right</button>
+</div>
+<p class="note">Two McMaster 1845N4 constant-force springs sit on a small spool at each roller end, eight in all. Their strips wind onto the drum on the roller and pull the fabric in. At the top the strips cross over (strong pull), at the bottom they run straight across (light pull).</p>
+<p class="note">This view takes the front lids off and moves the masks partway in. Parked, the mask bars hide the drums.</p>
 </section>
 <section id="maskbox">
 <h2>Mask position</h2>
@@ -135,22 +149,27 @@ const matte = root => root.traverse(o => {
 // model coords (x along width, y toward audience, z up) -> glTF (x, z, -y)
 const g = (x, y, z) => new THREE.Vector3(x, z, -y);
 
-const [meta, stat, mb, mt, parts, cov, fixed] = await Promise.all([
-  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json'), glb('covers.json'), glb('fixed.json')]);
+const [meta, stat, mb, mt, parts, cov, fixed, ends] = await Promise.all([
+  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json'), glb('covers.json'), glb('fixed.json'), glb('springs.json')]);
 $('load').remove();
-[stat, mb, mt, parts, cov, fixed].forEach(matte);
+[stat, mb, mt, parts, cov, fixed, ends].forEach(matte);
 const W = meta.W, H = meta.H;
-const assy = new THREE.Group(); assy.add(stat, mb, mt, cov);
+const assy = new THREE.Group(); assy.add(stat, mb, mt, cov, ends);
 // flip-up: everything but the wall ledger turns about the hinge line (model x axis)
 const pivot = g(0, meta.y_pivot, meta.z_pivot);
 const swingG = new THREE.Group(); swingG.position.copy(pivot); assy.position.copy(pivot).negate();
 swingG.add(assy); const world = new THREE.Group(); world.add(swingG, fixed); scene.add(world);
 if (!meta.flip) { $('flipbox').hidden = true; fixed.visible = false; }
-$('flip').addEventListener('input', e => {
-  const d = +e.target.value; swingG.rotation.x = d * Math.PI / 180;
+function setFlip(d) {
+  $('flip').value = d; swingG.rotation.x = d * Math.PI / 180;
   $('flipdeg').innerHTML = `${d}<small> deg</small>`;
-});
+}
+$('flip').addEventListener('input', e => setFlip(+e.target.value));
 const frameNodes = []; stat.traverse(o => { if (o.name === 'frame' || o.name === 'screen') frameNodes.push(o); });
+// the screen frame's inner edges are nearly edge-on to the camera and would show through the 0.6 mm screen as dashes
+frameNodes.filter(o => o.name === 'frame').forEach(f => f.traverse(o => {
+  if (o.isMesh) Object.assign(o.material, {polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
+}));
 
 // fabric: roll plus the drop up to the bar, drawn here so it can follow the bar
 const fabMat = new THREE.MeshStandardMaterial({color: 0x111114, roughness: 1, side: THREE.DoubleSide});
@@ -192,7 +211,8 @@ const presets = [1.78, 1.85, 2.0, 2.2, 2.35, 2.39];
 $('presets').innerHTML = presets.map(a => `<button data-ar="${a}">${a.toFixed(2)}</button>`).join('');
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAr(+b.dataset.ar, true); });
 $('slider').addEventListener('input', e => setAr(+e.target.value, false));
-$('showcov').addEventListener('change', e => { cov.visible = e.target.checked; });
+function setLids(on) { $('showcov').checked = on; cov.visible = on; }
+$('showcov').addEventListener('change', e => setLids(e.target.checked));
 $('showframe').addEventListener('change', e => frameNodes.forEach(n => n.visible = e.target.checked));
 
 // printed parts
@@ -224,13 +244,23 @@ const views = {
   full: () => frame(g(W / 2, 0, H / 2), g(0.25, 1, 0.2), 5200),
   corner: () => frame(g(-90, 10, 60), g(-0.8, 1.2, 0.45), 1000),
   side: () => frame(g(0, 600, H / 2), g(-1, 0.35, 0.12), 5200),
+  springs: () => { setLids(false); setFlip(0); setAr(2.0, true); showSprings(selCorner); },
   parts: () => showPart(selPart),
 };
+// close-up of one roller end; left and right as seen from the seats
+let selCorner = 'br';
+function showSprings(c) {
+  selCorner = c;
+  const top = c[0] === 't', left = c[1] === 'l', k = left ? -1 : 1, u = top ? -1 : 1;
+  document.querySelectorAll('#corners button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  frame(g(left ? W + 40 : -40, -10, top ? H + 30 : -30), g(0.3 * k, 1.2, 0.3 * u), 520);
+}
+$('corners').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSprings(b.dataset.c); });
 function setView(v) {
   for (const k of Object.keys(views)) $('v-' + k).setAttribute('aria-pressed', k === v);
   const isParts = v === 'parts';
   world.visible = !isParts; pbox.visible = isParts;
-  $('maskbox').hidden = isParts; $('partbox').hidden = !isParts;
+  $('maskbox').hidden = isParts; $('partbox').hidden = !isParts; $('springbox').hidden = v !== 'springs';
   views[v]();
 }
 $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.id.slice(2)); });

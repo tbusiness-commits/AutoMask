@@ -1,0 +1,89 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>loading</title>
+<!-- Labeled picture of the roller springs, from the GLBs that render.py writes. tools/shot.mjs saves it as out/springs.png. -->
+<style>
+html,body{margin:0;background:#fff;color:#1d2126;font-family:"DejaVu Sans",Arial,sans-serif}
+#page{width:1400px;height:1190px;position:relative;overflow:hidden}
+h1{position:absolute;left:28px;top:14px;margin:0;font-size:31px}
+#sub{position:absolute;left:28px;top:56px;font-size:17.5px;color:#444b54}
+.row{position:absolute;left:0;width:1400px;height:540px}
+.row h2{position:absolute;left:102px;top:9px;margin:0;font-size:22px}
+.row h3{position:absolute;left:896px;top:-2px;margin:0;font-size:19px;line-height:23px}
+.row h3 small{display:block;font-size:16px;font-weight:400;color:#444b54}
+.row svg.loc{position:absolute;left:28px;top:2px}
+.v{position:absolute;top:50px;height:480px;border:1px solid #d5d9de;background:#f4f5f6;overflow:hidden}
+.v canvas,.v svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.a{left:28px;width:850px}.b{left:896px;width:476px}
+.t{position:absolute;font-size:18px;line-height:23px;white-space:pre;background:rgba(255,255,255,.93);border:1px solid #c3c9d0;border-radius:5px;padding:3px 8px}
+.t.k{font-weight:700;color:#0a6b30;border:2px solid #12a04a}
+.t.p{background:none;border:0;font-weight:700;padding:0;color:#444b54}
+</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><div id="page">
+<h1>Where the roller springs are</h1>
+<div id="sub">Eight constant-force springs (green, McMaster 1845N4), two at each end of both rollers. Shown with the front lids off and the masks partway in.</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const g = (x, y, z) => new THREE.Vector3(x, z, -y);               // model (x to the room's left, y to the seats, z up) to glTF
+const tint = {spool: 0x9aa3ad, roller_plug: 0x7d8792, corner_block: 0x59626d, hem_bar: 0xc9ced4, fabric: 0x15171a, fabric_drop: 0x15171a, roller_tube: 0xb9bfc6};
+const page = document.getElementById('page'), load = new GLTFLoader();
+
+// labels: [anchor in model mm or null, [left, top] in px, text, style]
+async function view(box, file, cam, up, labels) {
+  const w = box.clientWidth, h = box.clientHeight;
+  const r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  r.setPixelRatio(devicePixelRatio); r.setSize(w, h, false); box.append(r.domElement);
+  const s = new THREE.Scene(); s.background = new THREE.Color(0xf4f5f6);
+  const c = cam(w / h), sky = new THREE.HemisphereLight(0xffffff, 0x777777, 2.0), sun = new THREE.DirectionalLight(0xffffff, 1.8);
+  sky.position.set(0, up, 0); sun.position.copy(c.position).add(new THREE.Vector3(-300, 500 * up, 0)); s.add(sky, sun);   // both rows lit alike
+  const m = (await load.loadAsync(file)).scene;
+  m.traverse(o => {
+    if (!o.isMesh) return;
+    let n = o; while (n.parent && !(n.name in tint)) n = n.parent;
+    o.material = Object.assign(o.material.clone(), {side: THREE.DoubleSide, metalness: 0, roughness: 0.8});
+    if (n.name in tint) o.material.color.setHex(tint[n.name]);
+  });
+  s.add(m); r.render(s, c);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.append(svg);
+  let lines = '';
+  for (const [at, to, text, cls] of labels) {
+    const t = document.createElement('div'); t.className = 't ' + (cls || ''); t.textContent = text; box.append(t);
+    if (to[0] < 0) t.style.right = -to[0] + 'px'; else t.style.left = to[0] + 'px';
+    if (to[1] < 0) t.style.bottom = -to[1] + 'px'; else t.style.top = to[1] + 'px';
+    if (!at) continue;
+    const q = g(...at).project(c), x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h, k = cls === 'k' ? '#0a6b30' : '#2b3138';
+    const x2 = x < t.offsetLeft ? t.offsetLeft : t.offsetLeft + t.offsetWidth, y2 = t.offsetTop + t.offsetHeight / 2;
+    lines += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${k}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="${k}" stroke="#fff"/>`;
+  }
+  svg.innerHTML = lines;
+}
+const place = (c, at, dir, dist) => { c.position.copy(at).add(dir.normalize().multiplyScalar(dist)); c.lookAt(at); c.updateMatrixWorld(); c.updateProjectionMatrix(); return c; };
+const persp = (at, dir, dist) => a => place(new THREE.PerspectiveCamera(24, a, 5, 5000), at, dir, dist);
+const ortho = (at, dir, tall) => a => place(new THREE.OrthographicCamera(-tall * a / 2, tall * a / 2, tall / 2, -tall / 2, 1, 5000), at, dir, 1000);
+
+for (const top of [true, false]) {
+  const n = top ? 'top' : 'bottom', up = top ? -1 : 1, z = v => up * v, y = v => up * v;    // the top row is the bottom one turned over; y in px
+  const d = document.createElement('div'); d.className = 'row'; d.style.top = (top ? 92 : 644) + 'px';
+  const dots = [6, 54].map(x => `<circle cx="${x}" cy="${top ? 6 : 36}" r="5.5" fill="#12b04f"/>`).join('');
+  d.innerHTML = `<svg class="loc" width="60" height="42"><rect x="6" y="6" width="48" height="30" fill="#fff" stroke="#1d2126" stroke-width="2"/>${dots}</svg>
+    <h2>${top ? 'Top' : 'Bottom'} roller, right end (left end is the mirror image)</h2>
+    <h3>Side view: ${top ? 'the strip crosses over' : 'the strip runs straight across'}<small>${top ? 'Strong pull, about 2.1 kg on the whole mask (calculated)' : 'Light pull, about 0.7 kg on the whole mask (calculated)'}</small></h3>
+    <div class="v a"></div><div class="v b"></div>`;
+  page.append(d);
+  await view(d.querySelector('.a'), `/out/preview/springs_${n}.glb`, persp(g(-70, -10, z(-22)), g(0.3, 1.2, 0.25 * up), 500), up, [
+    [[-43, -12.5, z(-70)], [592, y(384)], 'two springs, coiled\nside by side on\none small spool', 'k'],
+    [[-29, 3, z(-30)], [592, y(226)], 'each strip winds onto\nthe drum at the end\nof the roller and\npulls the fabric in', 'k'],
+    [[-87, 36, z(-10)], [592, y(140)], 'corner track'],
+    [null, [70, y(238)], 'roller with the fabric'],
+    [null, [70, y(104)], 'mask bar'],
+  ]);
+  await view(d.querySelector('.b'), `/out/preview/springs_${n}_cut.glb`, ortho(g(0, -10, z(-38)), g(1, 0, 0), 128), up, [
+    [[-30, -21, z(-32)], [54, y(130)], 'drum'],
+    [[-30, -21, z(-69)], [54, y(390)], 'spool'],
+    [null, [14, y(446)], '\u2190 wall', 'p'],
+    [null, [-14, y(446)], 'seats \u2192', 'p'],
+  ]);
+}
+document.title = 'done';
+</script></body></html>

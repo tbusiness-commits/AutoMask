@@ -174,6 +174,9 @@ class P:
     spring_n: int = 2               # springs per roller end
     coil_id: float = 0.50 * 25.4
     coil_od_max: float = 0.655 * 25.4
+    spring_w: float = 0.312 * 25.4  # strip width
+    spring_t: float = 0.005 * 25.4  # strip thickness
+    spring_len: float = 24.0 * 25.4
     drum_len: float = 27.0
     dowel_d: float = 8.0            # 8 x 30 mm steel dowel pin = roller stub axle
     dowel_len: float = 30.0         # slides in from the outside once the roller is up

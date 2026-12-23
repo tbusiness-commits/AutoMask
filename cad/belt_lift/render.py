@@ -17,26 +17,41 @@ from build import COL, OUT, box_items, corner_set, covers, fixed_items, flip_ite
 from params import P  # noqa: E402
 
 
-def scene_corner(p: P, travel=0.0, with_box=False):
+def scene_corner(p: P, travel=0.0, with_box=False, top=False, cut=None):
+    """The bottom-right corner as seen from the seats, or the top-right one (the same parts turned over).
+    cut: keep only what lies outside this x, to look into the corner from the middle of the screen."""
     a = cq.Assembly(name="corner")
-    clip = pt.box(-140, 80, -70, 60, -150, 340)
+    x1 = 400 if with_box else 80
+    clip = pt.box(-140, x1, -70, 60, -150, 340)
     moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes"}
+    outside = pt.box(-400, cut, -400, 400, -400, p.H + 400).val() if cut is not None else None
+
+    def put(n, s, c, placed=False):
+        s = s if isinstance(s, cq.Shape) else s.val()
+        if top and not placed:
+            s = s.mirror("XY", (0, 0, p.H / 2))
+        if outside:
+            s = s.intersect(outside)
+        if s.Volume() > 0:
+            a.add(s, name=n, color=c)
+
     for n, wp, c in corner_set(p):
-        s = wp.translate((0, 0, travel)) if n in moving else wp
-        a.add(s.val(), name=n, color=COL[c])
-    a.add(pt.roller_plug(p).val(), name="roller_plug", color=COL["printed"])
-    a.add(pt.spool(p).val(), name="spool", color=COL["printed"])
-    a.add(pt.hem_bar(p).translate((0, 0, travel)).intersect(clip).val(), name="hem_bar", color=COL["anod"])
-    a.add(pt.roller_tube(p).intersect(clip).val(), name="roller_tube", color=COL["alu"])
-    fab = pt.fabric_roll(p).intersect(clip)
-    a.add(fab.val(), name="fabric", color=COL["fabric"])
+        put(n, wp.translate((0, 0, travel)) if n in moving else wp, COL[c])
+    put("roller_plug", pt.roller_plug(p), COL["printed"])
+    put("spool", pt.spool(p), COL["printed"])
+    put("springs", pt.springs(p, top, 0.5 if cut is None else 1.0), COL["spring"])
+    put("hem_bar", pt.hem_bar(p).translate((0, 0, travel)).intersect(clip), COL["anod"])
+    put("roller_tube", pt.roller_tube(p).intersect(clip), COL["alu"])
+    put("fabric", pt.fabric_roll(p).intersect(clip), COL["fabric"])
+    if travel > 0:                                  # fabric from the front of the roll up behind the bar
+        put("fabric_drop", pt.box(1 - p.tube_past_image, x1, p.y_fabric - p.fabric_t, p.y_fabric, p.z_roller, p.z_bar_c + travel), COL["fabric"])
     if with_box:                                    # printed box with its lids off, on the tube ring
-        near = pt.box(-140, 400, -90, 60, -150, 490).val()
+        z0, z1 = (p.H - 490, p.H + 150) if top else (-150, 490)
+        near = pt.box(-140, 400, -90, 60, z0, z1).val()
         for n, s, c in box_items(p):
             bb = s.BoundingBox()
-            if bb.xmin < 390 and bb.zmin < 480:
-                s = s.intersect(near)
-                a.add(s, name=n, color=cq.Color(0.42, 0.47, 0.55) if c == "printed" else COL[c])
+            if bb.xmin < 390 and bb.zmin < z1 - 10 and bb.zmax > z0 + 10:
+                put(n, s.intersect(near), cq.Color(0.42, 0.47, 0.55) if c == "printed" else COL[c], True)
     return a
 
 
@@ -64,6 +79,16 @@ def scene_full(p: P, with_covers=False):
     return a
 
 
+def spring_scenes(p: P, d):
+    """For tools/springs.html: a top and a bottom corner with the mask partway in, whole and cut through the inner
+    spring. The top one is moved down by the image height, so its z is the bottom one's with the sign turned."""
+    for top in (True, False):
+        for tail, cut in (("", None), ("_cut", pt.spring_xs(p)[1])):
+            a = cq.Assembly(name="springs")
+            a.add(scene_corner(p, 65.0, p.printed, top, cut), loc=cq.Location(cq.Vector(0, 0, -p.H if top else 0)))
+            a.export(os.path.join(d, f"springs_{'top' if top else 'bottom'}{tail}.glb"), tolerance=0.05, angularTolerance=0.1)
+
+
 def main():
     p = P()
     d = os.path.join(OUT, "preview")
@@ -75,6 +100,7 @@ def main():
     if p.printed:
         scene_corner(p, 60.0, True).export(os.path.join(d, "corner_box.glb"), tolerance=0.1, angularTolerance=0.2)
         scene_shell(p).export(os.path.join(d, "shell.glb"), tolerance=0.5, angularTolerance=0.3)
+    spring_scenes(p, d)
 
 
 if __name__ == "__main__" and not {"--viewer", "--section"} & set(sys.argv):
@@ -195,17 +221,18 @@ if __name__ == "__main__" and "--section" in sys.argv:
 
 # ---------------------------------------------------------------- web viewer models
 def viewer_models(p: P, d):
-    """GLBs for viewer/index.html: static assembly, the two moving groups, and the printed parts."""
+    """GLBs for viewer/index.html: static assembly, the roller ends with their springs, the two moving groups, and the
+    printed parts."""
     from build import printed_parts
     moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes", "hem_bar"}
-    groups = {"static": cq.Assembly(name="static"), "move_bottom": cq.Assembly(name="move_bottom"),
-              "move_top": cq.Assembly(name="move_top")}
+    ends = {"roller_plug", "spool", "springs"}
+    groups = {k: cq.Assembly(name=k) for k in ("static", "springs", "move_bottom", "move_top")}
     for top in (False, True):
         for n, s, c in unit(p, top):
             base = n.rsplit("_", 1)[0] if n.endswith(("_L", "_R")) else n
             if base == "fabric":
                 continue  # the viewer draws the fabric roll and drop itself
-            g = ("move_top" if top else "move_bottom") if base in moving else "static"
+            g = ("move_top" if top else "move_bottom") if base in moving else "springs" if base in ends else "static"
             groups[g].add(s, name=("t_" if top else "b_") + n, color=COL[c])
     groups["static"].add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
     groups["static"].add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
@@ -218,7 +245,7 @@ def viewer_models(p: P, d):
     for n, s, c in covers(p):
         groups["covers"].add(s, name=n, color=COL[c])
     for k, a in groups.items():
-        fine = 0.2 if k.startswith("move") else 0.6      # the box has hundreds of small holes: keep the download small
+        fine = 0.2 if k.startswith(("move", "springs")) else 0.6      # the box has hundreds of small holes: keep the download small
         a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=fine)
         glb_to_json(os.path.join(d, f"{k}.glb"))
     pa = cq.Assembly(name="parts")

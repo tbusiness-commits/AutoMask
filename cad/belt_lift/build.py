@@ -95,7 +95,7 @@ def printed_parts(p: P):
         "bar_shoe": (flat(pt.bar_shoe(p), neg_x_down), 4, "PETG", "same part at all four bar ends"),
         "roller_plug": (flat(pt.roller_plug(p), plate_down), 4, "PETG",
                         f"{p.drum_d:.0f} mm spring drum, same part at all four roller ends"),
-        "spool": (flat(pt.spool(p), neg_x_down), 4, "PETG", "carries two 1845N4 coils"),
+        "spool": (flat(pt.spool(p), plate_down), 4, "PETG", "carries two 1845N4 coils, cone end against the corner block"),
         "bumper": (flat(pt.bumper(), []), 8, "TPU 95A", "soft end stops, 2 per track"),
         **(shell_print_parts(p) if p.printed else {
             "box_bracket": (flat(pt.box_bracket(p), neg_x_down), 2 * len(pt.box_bracket_xs(p)), "PETG",
@@ -174,6 +174,7 @@ COL = {
     "belt": cq.Color(0.9, 0.55, 0.1), "fabric": cq.Color(0.05, 0.05, 0.05), "frame": cq.Color(0.07, 0.07, 0.08),
     "screen": cq.Color(0.95, 0.95, 0.95), "wheel": cq.Color(0.06, 0.06, 0.06), "anod": cq.Color(0.12, 0.12, 0.13),
     "velvet": cq.Color(0.07, 0.07, 0.08), "wood": cq.Color(0.55, 0.42, 0.28), "steel": cq.Color(0.45, 0.45, 0.47),
+    "spring": cq.Color(0.05, 0.85, 0.35),       # bright green on purpose: small parts that are hard to find
 }
 
 
@@ -257,9 +258,9 @@ def corner_set(p: P):
 def unit(p: P, top: bool):
     """One masking unit (two corners, bar, roller, fabric) as a list of (name, shape, color)."""
     items = []
-    plug, spool = pt.roller_plug(p), pt.spool(p)
+    plug, spool, springs = pt.roller_plug(p), pt.spool(p), pt.springs(p, top)
     for side in ("R", "L"):
-        for n, wp, c in corner_set(p) + [("roller_plug", plug, "printed"), ("spool", spool, "printed")]:
+        for n, wp, c in corner_set(p) + [("roller_plug", plug, "printed"), ("spool", spool, "printed"), ("springs", springs, "spring")]:
             s = wp.val() if side == "R" else wp.mirror("YZ", (p.W / 2, 0, 0)).val()
             items.append((f"{n}_{side}", s, c))
     items += [("hem_bar", pt.hem_bar(p).val(), "anod"), ("roller_tube", pt.roller_tube(p).val(), "alu"),
@@ -332,6 +333,7 @@ def corner_parts(p: P):
         fr = fr.union(pt.rib(p).intersect(clip))
     base = {n: wp for n, wp, _ in corner_set(p)}
     base.update({"roller_plug": pt.roller_plug(p), "spool": pt.spool(p),
+                 "springs": pt.springs(p), "springs_top": pt.springs(p, True),
                  "frame": fr, "wall": wall, "hem_bar": pt.hem_bar(p).intersect(clip),
                  "roller_tube": pt.roller_tube(p).intersect(clip), "fabric": pt.fabric_roll(p).intersect(clip),
                  "screen": pt.screen_surface(p).intersect(clip)})
@@ -399,7 +401,7 @@ def clearance_check(p: P, base):
         ("motor_17HS16", "pulley_20T"), ("pulley_20T", "belt"), ("idler_20T", "belt"),
         ("hem_bar", "bar_shoe"), ("box_front", "box_bracket"), ("box_front", "side_trim"),
         ("side_trim", "side_return"), ("box_bracket", "wall"), ("side_return", "wall"), ("roller_plug", "roller_tube"), ("fabric", "roller_tube"),
-        ("screen", "frame")]}
+        ("screen", "frame"), ("springs", "springs_top")]}           # one or the other, bottom or top roller
     clashes = []
     for travel in (0.0, p.travel_max):
         parts = dict(base)

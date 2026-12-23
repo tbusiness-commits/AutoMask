@@ -364,23 +364,52 @@ def spring_xs(p: P):
     return (xm - 6.5, xm + 6.5)
 
 
+def spool_core(p: P):
+    """Core radius, 15% over the coil's inside radius (Lee Spring: 10 to 20%), so the coils grip it and don't rattle."""
+    return p.coil_id * 1.15 / 2
+
+
 def spool(p: P):
-    """Free-turning spool for the two constant-force coils, on an M5 post. The core is 15% over the
-    coil's inside diameter (Lee Spring: 10 to 20%), so the coils grip it and don't rattle."""
+    """Free-turning spool for the two constant-force coils, on an M5 post."""
     yc, zc = spool_y(p), p.z_spool
     x0 = p.x_cheek_in + 1.0
     L = p.drum_len + 1.0               # 1 mm clear of the roller plug flange
     rf = p.coil_od_max / 2 + 2.3       # flanges, with room for the slightly opened coil
-    s = cyl("x", (yc, zc), p.coil_id * 1.15 / 2, x0, x0 + L)
+    rc = spool_core(p)
+    s = cyl("x", (yc, zc), rc, x0, x0 + L)
     s = s.union(cyl("x", (yc, zc), rf, x0, x0 + 1.6))
     s = s.union(cyl("x", (yc, zc), rf, x0 + L - 1.6, x0 + L))
-    # 45 deg cone under the far flange, so it prints standing up with no supports
-    rc = p.coil_id * 1.15 / 2
-    xf = x0 + L - 1.6
-    s = s.union(cq.Workplane("XZ").polyline([(xf - (rf - rc), 0), (xf - (rf - rc), rc), (xf, rf), (xf, 0)]).close()
+    # 45 deg cone under one flange, so it prints standing up with no supports. The cone end goes against the
+    # cheek: at the other end it would push the inner coil 3 mm out of line with its place on the drum
+    xf = x0 + 1.6
+    s = s.union(cq.Workplane("XZ").polyline([(xf, 0), (xf, rf), (xf + rf - rc, rc), (xf + rf - rc, 0)]).close()
                 .revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, yc, zc)))
     s = s.cut(cyl("x", (yc, zc), 5.4 / 2, x0 - 1, x0 + L + 1))
     return s
+
+
+def springs(p: P, top=False, t=0.5):
+    """Stand-in for the two constant-force springs of one roller end: coil on the spool, strip, first lap on the drum.
+    The strip is drawn t thick (really 0.13 mm) so it shows. The drum pulls strip in on its seat side. At the bottom
+    roller the strip leaves the coil on that same side (light pull); at the top it leaves the wall side and crosses over
+    (strong pull). Drawn at the bottom-right corner like everything else."""
+    yc, zs, zd = p.y_roller, p.z_spool, p.z_roller
+    core, rd = spool_core(p), p.drum_d / 2
+    ro = math.sqrt(core ** 2 + p.spring_len * p.spring_t / math.pi)      # whole strip wound on the core
+    side = -1 if top else 1
+    r1, r2 = ro - t / 2, rd + t / 2                                       # middle of the strip on coil and drum
+    nz = (side * r1 - r2) / (zd - zs)                                     # line touching both circles: its normal
+    ny = math.sqrt(1 - nz ** 2)
+    a = (yc + side * r1 * ny, zs + side * r1 * nz)
+    b = (yc + r2 * ny, zd + r2 * nz)
+    strip = [(q[0] + k * ny, q[1] + k * nz) for q, k in ((a, t / 2), (b, t / 2), (b, -t / 2), (a, -t / 2))]
+    ring = lambda z, r0, r1, x0, x1: cyl("x", (yc, z), r1, x0, x1).cut(cyl("x", (yc, z), r0, x0 - 1, x1 + 1))
+    out = []
+    for xs in spring_xs(p):
+        x0, x1 = xs - p.spring_w / 2, xs + p.spring_w / 2
+        s = cq.Workplane("YZ").polyline(strip).close().extrude(x1 - x0).translate((x0, 0, 0))
+        out.append(ring(zs, core, ro, x0, x1).union(ring(zd, rd, rd + t, x0, x1)).union(s).val())
+    return cq.Workplane(obj=cq.Compound.makeCompound(out))
 
 
 def bumper():
@@ -930,7 +959,7 @@ def box_fasteners(p: P):
     ys, yi, yf = shell_y(p)
     yw = p.y_wall
     near = ["corner_block", "motor_block", "extrusion_2020x400", "motor_17HS16", "belt", "fabric", "roller_plug", "spool",
-            "tube_ring", "ring_brace", "frame", "shell_corner", "shell_rail", "shell_side", "shell_side_motor", "box_front", "side_trim"]
+            "springs", "springs_top", "tube_ring", "ring_brace", "frame", "shell_corner", "shell_rail", "shell_side", "shell_side_motor", "box_front", "side_trim"]
     for (x, z) in wall_screws(p):
         out.append((f"corner block nut M4 ({x:.0f}, {z:.0f})", hexprism("y", (x, z), 7.0, yw + 5 - M4_TRAP + 0.05, yw + 5 - 0.15), ["corner_block"]))
         out.append(("  M4 x 10 end", cyl("y", (x, z), 2.0, ys, ys + 10.0), near + ["wall"]))

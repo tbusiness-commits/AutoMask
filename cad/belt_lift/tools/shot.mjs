@@ -1,6 +1,6 @@
 // node tools/shot.mjs  (run from cad/belt_lift; needs: npm i three playwright)
 // glTF from CadQuery is Y-up: model (x, y, z) shows as (x, z, -y).
-// Renders out/preview/*.glb to out/*.png in headless Chromium.
+// Renders out/preview/*.glb to out/*.png in headless Chromium, and the labeled springs picture (tools/springs.html).
 import { chromium } from 'playwright';
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const root = process.cwd();
@@ -29,4 +29,9 @@ for (const [png, f, dir, up, k] of shots) {
   await pg.screenshot({ path: path.join('out', png) });
   console.log('wrote', png);
 }
+const sp = await b.newPage({ viewport: { width: 1400, height: 1190 }, deviceScaleFactor: 2 });
+await sp.goto('http://localhost:8765/tools/springs.html');
+await sp.waitForFunction(() => document.title === 'done', null, { timeout: 120000 });
+await sp.screenshot({ path: path.join('out', 'springs.png') });
+console.log('wrote springs.png');
 await b.close(); srv.close();

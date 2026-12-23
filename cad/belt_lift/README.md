@@ -26,7 +26,7 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). `python render.py --viewer` writes its model files |
 | `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |
 | `out/step/` | Each printed part as STEP (opens in Fusion 360), and the steel hinge arm |
-| `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference |
+| `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The Front view in Fusion is the view from the seats |
 | `out/design_check.md` | Generated check sheet |
 | `out/parts_list.md` | Generated: printed parts with sizes, tube cut list and box fasteners |
 | `BOM.md` | Bought parts with sellers |

@@ -112,67 +112,79 @@ def slice_x(shape, x):
 
 
 def section(p: P, path):
-    """Two slices straight through the model, at a hinge arm: top edge and bottom edge."""
+    """Two slices straight through the printed box at a hinge arm: top edge and bottom edge. The bottom one also
+    shows the mask partway in, so it is clear which side of the screen it runs on."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import PathPatch, Rectangle
     from matplotlib.path import Path
+    assert p.printed and p.flip, "the drawing is laid out for the printed, flip-up version"
     ink, dim = "#1d2126", "#5b636d"
-    look = [("shell", "#e8543a"), ("lid", "#a83320"), ("tube_", "#8fa3b5"), ("hinge", "#3d4650"), ("wall_ledger", "#cfa56b"),
-            ("frame", "#ead7ba"), ("screen", ink), ("fabric", ink)]
-    every = [(n, s) for n, s, _ in flip_items(p) + fixed_items(p) + covers(p) + unit(p, False) + unit(p, True)]
-    every += [("frame", pt.screen_frame(p).val()), ("screen", pt.screen_surface(p).val())]
-    arm = next(s for n, s in every if n.startswith("hinge_arm")).BoundingBox()
-    x = (arm.xmin + arm.xmax) / 2
-    fig, axs = plt.subplots(1, 2, figsize=(13, 8.6), facecolor="white")
-    for ax, z0 in zip(axs, (p.H - 72.0, -122.0)):
-        z1 = z0 + 262.0
-        ax.add_patch(Rectangle((p.y_real_wall - 9, z0), 9, z1 - z0, fc="#eceff2", ec="#aab2bb", hatch="///", lw=0.6))
-        for n, s in every:
-            bb = s.BoundingBox()
-            if not (bb.xmin < x < bb.xmax and bb.zmin < z1 and bb.zmax > z0):
-                continue
-            col = next((c for k, c in look if n.startswith(k)), "#d9dde2")
-            for rings in slice_x(s, x):
-                verts, codes = [], []
-                for r in rings:
-                    verts += r
-                    codes += [Path.MOVETO] + [Path.LINETO] * (len(r) - 2) + [Path.CLOSEPOLY]
-                ax.add_patch(PathPatch(Path(verts, codes), fc=col, ec=ink, lw=0.5))
-        ax.set_xlim(-100, 118)
-        ax.set_ylim(z0, z1)
-        ax.set_aspect("equal")
-        ax.axis("off")
+    red, lid, alu, steel, wood, pine, grey = "#e8543a", "#a83320", "#8fa3b5", "#3d4650", "#cfa56b", "#ead7ba", "#d9dde2"
+    i = p.hinge_segs[0]
+    x = sum(pt.rail_x(p, i)) / 2                            # the top unit is the bottom one turned: x -> W - x, z -> H - z
+    bar = slice_x(pt.hem_bar(p).val(), x)
+    both = [(slice_x(next(pt.lid_rail(p, *r) for r in pt.lid_rail_x(p) if r[0] < x < r[1]).val(), x), lid),
+            (slice_x(pt.ring_parts(p)[0][1].val(), x), alu), (bar, grey), (slice_x(pt.roller_tube(p).val(), x), grey),
+            (slice_x(pt.fabric_roll(p).val(), x), ink), (slice_x(pt.screen_frame(p).val(), x), pine),
+            (slice_x(pt.screen_surface(p).val(), x), ink)]
+    low = [(slice_x(pt.shell_rail(p, i).val(), x), red)] + both
+    high = [(slice_x(pt.shell_rail(p, i, True).val(), x), red), (slice_x(pt.hinge_arm(p, i).val(), x), steel)] + both
+    flip = lambda faces: [[[(y, p.H - z) for y, z in r] for r in f] for f in faces]
+    high = [(flip(f), c) for f, c in high] + [(slice_x(pt.ledger(p).val(), p.W - x), wood)]
+    high += [(slice_x(pt.hinge_leaves(p, m).val(), p.W - x), steel) for m in (True, False)]
+
+    def draw(ax, faces, fc, **kw):
+        for rings in faces:
+            verts, codes = [], []
+            for r in rings:
+                verts += r
+                codes += [Path.MOVETO] + [Path.LINETO] * (len(r) - 2) + [Path.CLOSEPOLY]
+            ax.add_patch(PathPatch(Path(verts, codes), **{"fc": fc, "ec": ink, "lw": 0.5, **kw}))
 
     def lab(ax, at, to, text, c=ink):
         ax.annotate(text, at, to, fontsize=11.5, color=c, va="center", arrowprops=dict(arrowstyle="-", color=dim, lw=0.8, shrinkB=0))
 
-    def size(ax, a, b, z, text):
-        ax.annotate("", (a, z), (b, z), arrowprops=dict(arrowstyle="<->", color=ink, lw=1.1, shrinkA=0, shrinkB=0))
-        ax.text((a + b) / 2, z - 6, text, ha="center", va="center", fontsize=12, color=ink, weight="bold")
+    def name(ax, y, z, text, c=dim, fs=10.5, **kw):
+        ax.text(y, z, text, ha="center", va="center", fontsize=fs, color=c, **kw)
 
-    def name(ax, y, z, text, c=dim, fs=10.5):
-        ax.text(y, z, text, ha="center", va="center", fontsize=fs, color=c)
-
+    fig, axs = plt.subplots(1, 2, figsize=(13, 8.6), facecolor="white")
     top, bot, H, front = axs[0], axs[1], p.H, p.cover_back_y + p.cover_t
+    for ax, z0, items in ((top, H - 72.0, high), (bot, -122.0, low)):
+        z1 = z0 + 262.0
+        ax.add_patch(Rectangle((p.y_real_wall - 9, z0), 9, z1 - z0, fc="#eceff2", ec="#aab2bb", hatch="///", lw=0.6))
+        for faces, c in items:
+            draw(ax, faces, c)
+        ax.set_xlim(-100, 118)
+        ax.set_ylim(z0, z1)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        name(ax, p.y_real_wall - 21, z1 - 8, "WALL", ink, 12, weight="bold")
+        ax.annotate("SEATS", (116, z1 - 8), (74, z1 - 8), fontsize=12, weight="bold", color=ink, va="center",
+                    arrowprops=dict(arrowstyle="->", color=ink, lw=1.4))
+    # the mask partway in: bar moved up, fabric from the roller to the bar
+    t = 108.0
+    bot.plot([p.y_fabric] * 2, [p.z_roller, p.z_bar_top_park + t], color=ink, lw=2.0)
+    draw(bot, [[[(y, z + t) for y, z in r] for r in f] for f in bar], "#eef0f2", ls=(0, (4, 2)), lw=0.9)
     for ax, zz in ((top, lambda z: H - z), (bot, lambda z: z)):
         name(ax, p.y_roller, zz(p.z_roller), "roller")
         name(ax, p.y_t, zz(p.z_bar_c), "mask\nbar")
     lab(top, (p.y_real_wall + 10, H + 140), (2, H + 150), "wall ledger, 1x4, lagged to the studs")
     lab(top, (p.y_pivot, p.z_hinge), (2, H + 118), "30 in piano hinge (two)")
-    lab(top, (p.y_shell - 1.5, H + 62), (-34, H + 74), "steel hinge arm", "#3d4650")
-    lab(top, (front - 1.5, H + 45), (54, H + 45), "printed front lid,\nscrews off (velvet)", "#a83320")
+    lab(top, (p.y_shell - 1.5, H + 62), (-34, H + 74), "steel hinge arm", steel)
+    lab(top, (front - 1.5, H + 45), (54, H + 45), "printed front lid,\nscrews off (velvet)", lid)
     lab(top, (-9, H - 42), (54, H - 42), "screen's 1x3 frame")
     name(bot, -8, -73, "printed box, 3 mm:\nback and outer edge", "#c8402a", 11.5)
     name(bot, p.y_shell + 19, 54, "1 x 1.5 in\naluminum tube,\nall the way\nround", ink)
-    lab(bot, (0, 95), (54, 95), "screen face")
-    lab(bot, (front - 1.5, -45), (54, -45), "printed front lid,\nvelvet wrapped", "#a83320")
-    size(bot, p.y_real_wall, front, p.z_out - 14, f"{front - p.y_real_wall:.0f} mm off the wall")
+    lab(bot, (0, 117), (54, 117), "screen face")
+    lab(bot, (p.y_t + 6, p.z_bar_c + t), (54, p.z_bar_c + t), "mask partway in: bar\nand fabric run in front\nof the screen")
+    lab(bot, (front - 1.5, -45), (54, -45), "printed front lid,\nvelvet wrapped", lid)
+    bot.annotate("", (p.y_real_wall, p.z_out - 14), (front, p.z_out - 14), arrowprops=dict(arrowstyle="<->", color=ink, lw=1.1, shrinkA=0, shrinkB=0))
+    name(bot, (p.y_real_wall + front) / 2, p.z_out - 20, f"{front - p.y_real_wall:.0f} mm off the wall", ink, 12, weight="bold")
     top.set_title("Top edge, through a hinge arm", fontsize=15, color=ink, weight="bold", loc="left")
     bot.set_title("Bottom edge", fontsize=15, color=ink, weight="bold", loc="left")
-    fig.text(0.5, 0.02, "Slices through the CAD model, seen from the side. Wall on the left, seats on the right. Same scale.",
-             ha="center", fontsize=11, color=dim)
+    fig.text(0.5, 0.02, "Slices through the CAD model, seen from the side. Same scale.", ha="center", fontsize=11, color=dim)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.94, bottom=0.05, wspace=0.02)
     fig.savefig(path, dpi=130)
 

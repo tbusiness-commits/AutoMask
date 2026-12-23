@@ -297,22 +297,25 @@ def covers(p: P):
 
 
 def build_assembly(p: P):
+    """Everything in one STEP. The model has the seats at +y; CAD programs look at a part from -y in their Front
+    view, so the export is turned half a turn: Front is the view from the seats, x runs left to right from there."""
     a = cq.Assembly(name="belt_lift")
+    turn = cq.Location(cq.Vector(p.W, 0, 0), cq.Vector(0, 0, 1), 180)
     for top in (False, True):
         sub = cq.Assembly(name="top_unit" if top else "bottom_unit")
         for n, s, c in unit(p, top):
             sub.add(s, name=n, color=COL[c])
-        a.add(sub)
+        a.add(sub, loc=turn)
     cv = cq.Assembly(name="velvet_covers")
     for n, s, c in covers(p):
         cv.add(s, name=n, color=COL[c])
-    a.add(cv)
+    a.add(cv, loc=turn)
     frame = pt.screen_frame(p)
     screen = pt.screen_surface(p)
-    a.add(frame.val(), name="screen_frame_ref", color=COL["frame"])
-    a.add(screen.val(), name="screen_ref", color=COL["screen"])
+    a.add(frame.val(), name="screen_frame_ref", color=COL["frame"], loc=turn)
+    a.add(screen.val(), name="screen_ref", color=COL["screen"], loc=turn)
     for n, sh, c in flip_items(p) + fixed_items(p):
-        a.add(sh, name=n, color=COL[c])
+        a.add(sh, name=n, color=COL[c], loc=turn)
     os.makedirs(OUT, exist_ok=True)
     a.save(os.path.join(OUT, "belt_lift_assembly.step"))
     return a

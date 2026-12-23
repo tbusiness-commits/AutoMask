@@ -1,42 +1,47 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>loading</title>
-<!-- Labeled picture of the roller springs, from the GLBs that render.py writes. tools/shot.mjs saves it as out/springs.png. -->
+<!-- Labeled picture of what is inside the rollers and the mask bars, from the GLBs that render.py writes. tools/shot.mjs saves it as out/springs.png. -->
 <style>
 html,body{margin:0;background:#fff;color:#1d2126;font-family:"DejaVu Sans",Arial,sans-serif}
-#page{width:1400px;height:1190px;position:relative;overflow:hidden}
+#page{width:1400px;height:900px;position:relative;overflow:hidden}
 h1{position:absolute;left:28px;top:14px;margin:0;font-size:31px}
 #sub{position:absolute;left:28px;top:56px;font-size:17.5px;color:#444b54}
-.row{position:absolute;left:0;width:1400px;height:540px}
-.row h2{position:absolute;left:102px;top:9px;margin:0;font-size:22px}
-.row h3{position:absolute;left:896px;top:-2px;margin:0;font-size:19px;line-height:23px}
-.row h3 small{display:block;font-size:16px;font-weight:400;color:#444b54}
-.row svg.loc{position:absolute;left:28px;top:2px}
-.v{position:absolute;top:50px;height:480px;border:1px solid #d5d9de;background:#f4f5f6;overflow:hidden}
+h2{position:absolute;margin:0;font-size:20px}
+.v{position:absolute;height:350px;border:1px solid #d5d9de;background:#f4f5f6;overflow:hidden}
 .v canvas,.v svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.a{left:28px;width:850px}.b{left:896px;width:476px}
 .t{position:absolute;font-size:18px;line-height:23px;white-space:pre;background:rgba(255,255,255,.93);border:1px solid #c3c9d0;border-radius:5px;padding:3px 8px}
 .t.k{font-weight:700;color:#0a6b30;border:2px solid #12a04a}
-.t.p{background:none;border:0;font-weight:700;padding:0;color:#444b54}
+.t.w{font-weight:700;color:#a84300;border:2px solid #e2660a}
 </style>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
 <body><div id="page">
-<h1>Where the roller springs are</h1>
-<div id="sub">Eight constant-force springs (green, McMaster 1845N4), two at each end of both rollers. Shown with the front lids off and the masks partway in.</div>
+<h1>Inside the rollers and the mask bars</h1>
+<div id="sub">One long spring in each roller, one tight wire in each mask bar. Neither shows at any mask position.</div>
+<svg style="position:absolute;left:1086px;top:10px" width="290" height="72" font-size="15" fill="#1d2126">
+<rect x="2" y="2" width="116" height="66" fill="#fff" stroke="#1d2126" stroke-width="2"/>
+<g stroke-width="5" stroke-linecap="round"><path d="M72 9H112M8 61H48" stroke="#12a04a"/><path d="M8 18H112M8 52H112" stroke="#e2660a" stroke-width="2.5"/><path d="M134 24H150" stroke="#12a04a"/><path d="M134 48H150" stroke="#e2660a" stroke-width="2.5"/></g>
+<text x="158" y="29">roller spring</text><text x="158" y="53">wire in the bar</text></svg>
 </div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const g = (x, y, z) => new THREE.Vector3(x, z, -y);               // model (x to the room's left, y to the seats, z up) to glTF
-const tint = {spool: 0x9aa3ad, roller_plug: 0x7d8792, corner_block: 0x59626d, hem_bar: 0xc9ced4, fabric: 0x15171a, fabric_drop: 0x15171a, roller_tube: 0xb9bfc6};
+const tint = {roller_plug_L: 0xd9903f, spring_anchor: 0xd9903f, axle_ring: 0xd9903f, wire_block: 0xd9903f, bar_shoe: 0x8a95a1, corner_block_L: 0x6b7683, corner_block: 0x6b7683,
+  carriage: 0x59626d, roller_axle_L: 0x9aa1a9, wire_bolt: 0x8f969e, hem_bar: 0xc9ced4, fabric: 0x15171a, fabric_drop: 0x15171a, roller_tube: 0xc3c9cf, roller_spring: 0x19b356, bar_wire: 0xf26a0a};
 const page = document.getElementById('page'), load = new GLTFLoader();
 
+function panel(x, y, w, title) {
+  const h = document.createElement('h2'); h.textContent = title; h.style.left = x + 'px'; h.style.top = y + 'px'; page.append(h);
+  const v = document.createElement('div'); v.className = 'v'; v.style.cssText = `left:${x}px;top:${y + 34}px;width:${w}px`; page.append(v);
+  return v;
+}
 // labels: [anchor in model mm or null, [left, top] in px, text, style]
-async function view(box, file, cam, up, labels) {
+async function view(box, file, cam, labels) {
   const w = box.clientWidth, h = box.clientHeight;
   const r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
   r.setPixelRatio(devicePixelRatio); r.setSize(w, h, false); box.append(r.domElement);
   const s = new THREE.Scene(); s.background = new THREE.Color(0xf4f5f6);
-  const c = cam(w / h), sky = new THREE.HemisphereLight(0xffffff, 0x777777, 2.0), sun = new THREE.DirectionalLight(0xffffff, 1.8);
-  sky.position.set(0, up, 0); sun.position.copy(c.position).add(new THREE.Vector3(-300, 500 * up, 0)); s.add(sky, sun);   // both rows lit alike
+  const c = cam(w / h), sun = new THREE.DirectionalLight(0xffffff, 1.9);
+  sun.position.copy(c.position).add(new THREE.Vector3(-200, 500, 0)); s.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.0), sun);
   const m = (await load.loadAsync(file)).scene;
   m.traverse(o => {
     if (!o.isMesh) return;
@@ -52,38 +57,43 @@ async function view(box, file, cam, up, labels) {
     if (to[0] < 0) t.style.right = -to[0] + 'px'; else t.style.left = to[0] + 'px';
     if (to[1] < 0) t.style.bottom = -to[1] + 'px'; else t.style.top = to[1] + 'px';
     if (!at) continue;
-    const q = g(...at).project(c), x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h, k = cls === 'k' ? '#0a6b30' : '#2b3138';
-    const x2 = x < t.offsetLeft ? t.offsetLeft : t.offsetLeft + t.offsetWidth, y2 = t.offsetTop + t.offsetHeight / 2;
-    lines += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${k}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="${k}" stroke="#fff"/>`;
+    const q = g(...at).project(c), x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h, k = {k: '#0a6b30', w: '#a84300'}[cls] || '#2b3138';
+    const l = t.offsetLeft, u = t.offsetTop, tw = t.offsetWidth, th = t.offsetHeight;      // line from the nearest edge of the label
+    const x2 = Math.min(Math.max(x, l + 12), l + tw - 12), y2 = y < u ? u : y > u + th ? u + th : u + th / 2, side = y >= u && y <= u + th;
+    lines += `<line x1="${x}" y1="${y}" x2="${side ? (x < l ? l : l + tw) : x2}" y2="${y2}" stroke="${k}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="${k}" stroke="#fff"/>`;
   }
   svg.innerHTML = lines;
 }
 const place = (c, at, dir, dist) => { c.position.copy(at).add(dir.normalize().multiplyScalar(dist)); c.lookAt(at); c.updateMatrixWorld(); c.updateProjectionMatrix(); return c; };
 const persp = (at, dir, dist) => a => place(new THREE.PerspectiveCamera(24, a, 5, 5000), at, dir, dist);
-const ortho = (at, dir, tall) => a => place(new THREE.OrthographicCamera(-tall * a / 2, tall * a / 2, tall / 2, -tall / 2, 1, 5000), at, dir, 1000);
 
-for (const top of [true, false]) {
-  const n = top ? 'top' : 'bottom', up = top ? -1 : 1, z = v => up * v, y = v => up * v;    // the top row is the bottom one turned over; y in px
-  const d = document.createElement('div'); d.className = 'row'; d.style.top = (top ? 92 : 644) + 'px';
-  const dots = [6, 54].map(x => `<circle cx="${x}" cy="${top ? 6 : 36}" r="5.5" fill="#12b04f"/>`).join('');
-  d.innerHTML = `<svg class="loc" width="60" height="42"><rect x="6" y="6" width="48" height="30" fill="#fff" stroke="#1d2126" stroke-width="2"/>${dots}</svg>
-    <h2>${top ? 'Top' : 'Bottom'} roller, right end (left end is the mirror image)</h2>
-    <h3>Side view: ${top ? 'the strip crosses over' : 'the strip runs straight across'}<small>${top ? 'Strong pull, about 2.1 kg on the whole mask (calculated)' : 'Light pull, about 0.7 kg on the whole mask (calculated)'}</small></h3>
-    <div class="v a"></div><div class="v b"></div>`;
-  page.append(d);
-  await view(d.querySelector('.a'), `/out/preview/springs_${n}.glb`, persp(g(-70, -10, z(-22)), g(0.3, 1.2, 0.25 * up), 500), up, [
-    [[-43, -12.5, z(-70)], [592, y(384)], 'two springs, coiled\nside by side on\none small spool', 'k'],
-    [[-29, 3, z(-30)], [592, y(226)], 'each strip winds onto\nthe drum at the end\nof the roller and\npulls the fabric in', 'k'],
-    [[-87, 36, z(-10)], [592, y(140)], 'corner track'],
-    [null, [70, y(238)], 'roller with the fabric'],
-    [null, [70, y(104)], 'mask bar'],
-  ]);
-  await view(d.querySelector('.b'), `/out/preview/springs_${n}_cut.glb`, ortho(g(0, -10, z(-38)), g(1, 0, 0), 128), up, [
-    [[-30, -21, z(-32)], [54, y(130)], 'drum'],
-    [[-30, -21, z(-69)], [54, y(390)], 'spool'],
-    [null, [14, y(446)], '\u2190 wall', 'p'],
-    [null, [-14, y(446)], 'seats \u2192', 'p'],
-  ]);
-}
+await view(panel(28, 92, 850, 'Top roller, right end, cut open'), '/out/preview/inside_end.glb', persp(g(31, -10, 22), g(-0.12, 1, 0.22), 400), [
+  [[92, -11, 38], [40, 244], 'spring: winds up as the mask comes in,\nand that pulls the fabric tight', 'k'],
+  [[14, -14, 41], [330, 18], 'printed end plug: the\nspring grips its cone'],
+  [[-13, -15, 40], [560, 18], 'bearing: only\nthe roller turns'],
+  [[-28, -10, 32], [500, 244], 'the axle\u2019s nut sits in a slot\nin the corner block, so\nthe axle can\u2019t turn'],
+]);
+await view(panel(896, 92, 476, 'The spring\u2019s other end, 3 ft in'), '/out/preview/inside_anchor.glb', persp(g(921, -10, 32), g(0.1, 1, 0.22), 400), [
+  [[922, -11, 36], [196, 14], 'printed cone, held on the\naxle by two nuts'],
+  [[940, -21, 16], [16, 262], 'second bearing in a printed ring\ncarries the axle\u2019s end'],
+]);
+await view(panel(28, 510, 850, 'End of a mask bar, cut open'), '/out/preview/inside_bar.glb', persp(g(28, 10, 28), g(-0.1, 1, 0.22), 420), [
+  [[96, 20, 26], [40, 18], 'steel wire, about 95 lb of pull\nat the bottom, 52 lb at the top', 'w'],
+  [[26, 26, 26], [396, 14], 'pin through\nthe wire\u2019s loop'],
+  [[-29.5, 24, 26], [560, 262], 'tighten here: M4 bolt,\n7 mm wrench, side lid off'],
+  [null, [330, 250], 'fabric roller'],
+]);
+const why = panel(896, 510, 476, 'What the wire does');
+const bend = d => `M40 ${-15}Q238 ${2 * d - 15} 436 ${-15}V15Q238 ${2 * d + 15} 40 15Z`, down = [80, 159, 238, 317, 396].map(x => `<path d="M${x} -42V-24" marker-end="url(#a)"/>`).join('');
+why.innerHTML = `<svg viewBox="0 0 476 350" font-size="17" fill="#1d2126" style="font-family:inherit">
+<defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#5b636d"/></marker>
+<marker id="b" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#e2660a"/></marker></defs>
+<text x="238" y="28" text-anchor="middle">Bottom bar, without the wire</text>
+<g transform="translate(0 88)"><path d="${bend(14)}" fill="#c9ced4" stroke="#1d2126" stroke-width="1.5"/><g stroke="#5b636d" stroke-width="2">${down}</g></g>
+<text x="238" y="152" text-anchor="middle">weight and fabric pull: 1.7 mm low in the middle</text>
+<text x="238" y="206" text-anchor="middle">With the wire tight</text>
+<g transform="translate(0 266)"><path d="${bend(0)}" fill="#c9ced4" stroke="#1d2126" stroke-width="1.5"/><g stroke="#5b636d" stroke-width="2">${down}</g>
+<path d="M44 9H432" stroke="#e2660a" stroke-width="3"/><g stroke="#e2660a" stroke-width="3"><path d="M6 9H34" marker-end="url(#b)"/><path d="M470 9H442" marker-end="url(#b)"/></g></g>
+<text x="238" y="312" text-anchor="middle">it pulls the ends in below center, which</text><text x="238" y="334" text-anchor="middle">bends the bar back up: within 0.3 mm (EST)</text></svg>`;
 document.title = 'done';
 </script></body></html>

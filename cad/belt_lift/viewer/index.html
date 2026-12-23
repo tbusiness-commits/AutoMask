@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Belt-lift masking 3D model</title>
-<meta name="claude:search" content="Interactive 3D viewer of a motorized screen masking system for a 16:9 projection screen. Orbit and zoom the full assembly or a corner close-up, drag a slider or tap aspect ratio presets to move the top and bottom masks, and inspect each 3D printed part. Dark theater-style page with a large 3D canvas and a control panel.">
+<meta name="claude:search" content="Interactive 3D viewer of a motorized screen masking system for a 16:9 projection screen. Orbit and zoom the full assembly or a corner close-up, drag a slider or tap aspect ratio presets to move the top and bottom masks, look through the rollers and mask bars at the springs and wires inside them, and inspect each 3D printed part. Dark theater-style page with a large 3D canvas and a control panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -40,8 +40,9 @@ td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 .ok{color:#7fd18b}.bad{color:var(--acc)}
 .note{font-size:13px;color:var(--dim)}
-#corners{display:grid;grid-template-columns:1fr 1fr}
-#springbox[hidden]{display:none}
+#spots{display:grid;grid-template-columns:1fr 1fr}
+#insidebox[hidden]{display:none}
+.sp{color:#3fd07a}.wi{color:#ff8a3c}
 </style>
 </head>
 <body>
@@ -58,20 +59,21 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <button id="v-full" aria-pressed="true">Whole screen</button>
 <button id="v-corner" aria-pressed="false">Corner</button>
 <button id="v-side" aria-pressed="false">Side</button>
-<button id="v-springs" aria-pressed="false">Springs</button>
+<button id="v-inside" aria-pressed="false">Springs and wires</button>
 <button id="v-parts" aria-pressed="false">Printed parts</button>
 </div>
 </section>
-<section id="springbox" hidden>
-<h2>Roller springs, shown in green</h2>
-<div class="row" id="corners">
-<button data-c="tl" aria-pressed="false">Top left</button>
-<button data-c="tr" aria-pressed="false">Top right</button>
-<button data-c="bl" aria-pressed="false">Bottom left</button>
-<button data-c="br" aria-pressed="false">Bottom right</button>
+<section id="insidebox" hidden>
+<h2>Inside the rollers and bars</h2>
+<div class="row" id="spots">
+<button data-s="top" aria-pressed="false">Top spring</button>
+<button data-s="bottom" aria-pressed="false">Bottom spring</button>
+<button data-s="anchor" aria-pressed="false">Spring's inner end</button>
+<button data-s="wire" aria-pressed="false">Wire in the bar</button>
 </div>
-<p class="note">Two McMaster 1845N4 constant-force springs sit on a small spool at each roller end, eight in all. Their strips wind onto the drum on the roller and pull the fabric in. At the top the strips cross over (strong pull), at the bottom they run straight across (light pull).</p>
-<p class="note">This view takes the front lids off and moves the masks partway in. Parked, the mask bars hide the drums.</p>
+<p class="note"><b class="sp">Green:</b> one 3 ft spring in each roller, in the right end at the top and the left end at the bottom. Its axle is held still by the corner block, so the turning roller winds it up. Same spring both times: 4.5 turns wound in at the top, 1 turn at the bottom.</p>
+<p class="note"><b class="wi">Orange:</b> a steel wire stretched inside each mask bar, off center toward the roller. It bends the bar back straight.</p>
+<p class="note">This view takes the front lids off and makes the rollers, fabric and bars see-through.</p>
 </section>
 <section id="maskbox">
 <h2>Mask position</h2>
@@ -80,6 +82,7 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <div class="row" id="presets"></div>
 <p class="note" id="travel"></p>
 <label class="chk"><input type="checkbox" id="showcov" checked> Show velvet front lids</label>
+<label class="chk"><input type="checkbox" id="xray"> See through the rollers and bars</label>
 <div id="flipbox">
 <h2 style="margin-top:14px">Flip up</h2>
 <div class="big" id="flipdeg">0<small> deg</small></div>
@@ -149,12 +152,12 @@ const matte = root => root.traverse(o => {
 // model coords (x along width, y toward audience, z up) -> glTF (x, z, -y)
 const g = (x, y, z) => new THREE.Vector3(x, z, -y);
 
-const [meta, stat, mb, mt, parts, cov, fixed, ends] = await Promise.all([
-  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json'), glb('covers.json'), glb('fixed.json'), glb('springs.json')]);
+const [meta, stat, mb, mt, parts, cov, fixed] = await Promise.all([
+  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json'), glb('covers.json'), glb('fixed.json')]);
 $('load').remove();
-[stat, mb, mt, parts, cov, fixed, ends].forEach(matte);
+[stat, mb, mt, parts, cov, fixed].forEach(matte);
 const W = meta.W, H = meta.H;
-const assy = new THREE.Group(); assy.add(stat, mb, mt, cov, ends);
+const assy = new THREE.Group(); assy.add(stat, mb, mt, cov);
 // flip-up: everything but the wall ledger turns about the hinge line (model x axis)
 const pivot = g(0, meta.y_pivot, meta.z_pivot);
 const swingG = new THREE.Group(); swingG.position.copy(pivot); assy.position.copy(pivot).negate();
@@ -190,6 +193,36 @@ function fabricSet(top) {
   };
 }
 const fabBottom = fabricSet(false), fabTop = fabricSet(true);
+
+// roller springs, drawn here: 150 coils would make a big download. Both are right-hand wound
+class Coil extends THREE.Curve {
+  constructor(x0, x1, y, z) { super(); Object.assign(this, {x0, x1, y, z}); }
+  getPoint(t, out = new THREE.Vector3()) {
+    const a = 2 * Math.PI * meta.spring.coils * t;
+    return out.copy(g(this.x0 + (this.x1 - this.x0) * t, this.y + meta.spring.r * Math.cos(a), this.z + meta.spring.r * Math.sin(a)));
+  }
+  getPointAt(t, out) { return this.getPoint(t, out); }          // even along the length already
+  getTangentAt(t, out) { return this.getTangent(t, out); }
+}
+const springs = new THREE.Group(); assy.add(springs);
+for (const top of [false, true]) {
+  const {x0, x1, wire, coils} = meta.spring;
+  const c = new Coil(top ? x0 : W - x1, top ? x1 : W - x0, meta.y_roller, top ? H - meta.z_roller : meta.z_roller);
+  springs.add(new THREE.Mesh(new THREE.TubeGeometry(c, coils * 20, wire, 6), new THREE.MeshStandardMaterial({color: 0x1fd06a, roughness: 0.6})));
+}
+// see-through rollers, fabric and bars
+const shells = [fabMat];
+[stat, mb, mt].forEach(r => r.traverse(o => {
+  let n = o; while (n && !/^[bt]_/.test(n.name)) n = n.parent;
+  if (!o.isMesh || !n) return;
+  if (/bar_wire/.test(n.name)) o.material.emissive.set(0xf26a0a).multiplyScalar(0.5);
+  if (/roller_tube|hem_bar|roller_plug|axle_ring|bar_shoe|wire_block/.test(n.name)) { o.material = o.material.clone(); shells.push(o.material); }
+}));
+function setXray(on) {
+  $('xray').checked = on;
+  shells.forEach(m => { m.transparent = on; m.opacity = on ? 0.16 : 1; m.depthWrite = !on; m.needsUpdate = true; });
+}
+$('xray').addEventListener('change', e => setXray(e.target.checked));
 
 // masks
 const ratio = ar => ar <= 1.7781 ? 0 : (H - W / ar) / 2 + meta.park_gap + meta.overlap;
@@ -244,23 +277,31 @@ const views = {
   full: () => frame(g(W / 2, 0, H / 2), g(0.25, 1, 0.2), 5200),
   corner: () => frame(g(-90, 10, 60), g(-0.8, 1.2, 0.45), 1000),
   side: () => frame(g(0, 600, H / 2), g(-1, 0.35, 0.12), 5200),
-  springs: () => { setLids(false); setFlip(0); setAr(2.0, true); showSprings(selCorner); },
+  inside: () => { setLids(false); setXray(true); setFlip(0); setAr(2.0, true); showSpot(selSpot); },
   parts: () => showPart(selPart),
 };
-// close-up of one roller end; left and right as seen from the seats
-let selCorner = 'br';
-function showSprings(c) {
-  selCorner = c;
-  const top = c[0] === 't', left = c[1] === 'l', k = left ? -1 : 1, u = top ? -1 : 1;
-  document.querySelectorAll('#corners button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
-  frame(g(left ? W + 40 : -40, -10, top ? H + 30 : -30), g(0.3 * k, 1.2, 0.3 * u), 520);
+// close-ups of the springs and the wire
+let selSpot = 'top';
+const spots = {
+  top: () => frame(g(60, meta.y_roller, H - meta.z_roller - 8), g(0.12, 1, 0.3), 700),
+  bottom: () => frame(g(W - 60, meta.y_roller, meta.z_roller + 8), g(-0.12, 1, 0.3), 700),
+  anchor: () => frame(g(meta.spring.x1, meta.y_roller, H - meta.z_roller), g(0.12, 1, 0.3), 560),
+  wire: () => frame(g(20, 20, meta.bar_bottom_park + target + 10), g(-0.12, 1, 0.3), 560),
+};
+function showSpot(k) {
+  selSpot = k;
+  document.querySelectorAll('#spots button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === k));
+  spots[k]();
 }
-$('corners').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSprings(b.dataset.c); });
+$('spots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSpot(b.dataset.s); });
+let view = 'full';
 function setView(v) {
   for (const k of Object.keys(views)) $('v-' + k).setAttribute('aria-pressed', k === v);
   const isParts = v === 'parts';
+  if (view === 'inside' && v !== 'inside') setXray(false);
+  view = v;
   world.visible = !isParts; pbox.visible = isParts;
-  $('maskbox').hidden = isParts; $('partbox').hidden = !isParts; $('springbox').hidden = v !== 'springs';
+  $('maskbox').hidden = isParts; $('partbox').hidden = !isParts; $('insidebox').hidden = v !== 'inside';
   views[v]();
 }
 $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.id.slice(2)); });

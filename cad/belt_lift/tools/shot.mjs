@@ -29,7 +29,7 @@ for (const [png, f, dir, up, k] of shots) {
   await pg.screenshot({ path: path.join('out', png) });
   console.log('wrote', png);
 }
-const sp = await b.newPage({ viewport: { width: 1400, height: 1190 }, deviceScaleFactor: 2 });
+const sp = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
 await sp.goto('http://localhost:8765/tools/springs.html');
 await sp.waitForFunction(() => document.title === 'done', null, { timeout: 120000 });
 await sp.screenshot({ path: path.join('out', 'springs.png') });

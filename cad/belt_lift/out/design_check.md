@@ -20,25 +20,29 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Bottom bar sag at mid span, 135 in (mm) | 3.4 | yes | mask overlaps the image by 3.5 mm |
 | Slide shoe wear life, PETG (moves the springs take up) | 153,846 | yes | EST: 0.4 mm at 13.0 um/km, 0.2 m per move |
 | Back shoe spring force (N each) | 2.7 | yes | 2006N203, max 3.6 N |
-| Surround depth in front of the screen (mm) | 55.5 | yes | slides: carriage front 34.2 mm |
+| Surround depth in front of the screen (mm) | 39.5 | yes | slides: carriage front 34.2 mm |
 | Hem bar length (mm) | 2639 | yes | cut 1 to 2 mm short; shoes capture it |
 | Roller tube length (mm) | 2559 | yes | W + 40, same as handoff |
 | Belt cut length per corner (mm) | 876 | yes | loop 880, 4 corners = 3.50 m |
-| Mechanism below the image edge (mm) | 84 | yes | velvet border 87 mm top and bottom |
-| Mechanism outside the side image edge (mm) | 110 | yes | velvet border 115 mm at the sides |
+| Mechanism below the image edge (mm) | 83.5 | yes | velvet border 88 mm top and bottom |
+| Mechanism outside the side image edge (mm) | 110.2 | yes | velvet border 115 mm at the sides |
 | Roller back to wall (mm) | 8.2 | yes | roller sits behind the parked bar, partly behind the screen face |
-| Motor back to wall (mm) | 20.4 | yes | carrier face 57.2 mm behind the screen face: 1x3 frame + 1x2 rib |
+| Motor back to wall (mm) | 20.4 | yes | mounting face 57.2 mm behind the screen face |
+| Front of the surround, off the wall (mm) | 102 | yes | printed box on aluminum tube |
+| Longest box section (mm) | 305 | yes | 30 sections: 18 of 305 mm (H2S), 12 of 227 mm |
 
 Clearance check, bottom-right corner at park and at full travel (293 mm): no clashes.
 
-Fastener check, 33 screw heads, nuts, axles and tool paths: all clear.
+Fastener check, 86 screw heads, nuts, axles and tool paths: all clear.
 
-Tightest running gaps: carriage to corner_block 2.0 mm, hem_bar to fabric 2.0 mm, carriage to side_trim 2.3 mm, hem_bar to box_front 3.1 mm, bar_shoe to side_trim 3.1 mm, hem_bar to side_trim 3.1 mm.
+Mid-span check (hinge arm, box, tube and lid; roller and bar sagging 3.5 mm either way), 4 bolts: all clear.
 
-Flip-up: hinge line 88 mm above the image top edge, 3 mm in front of the carrier face.
-Swing check to 90 deg (top-right corner, top unit, covers, carrier): no contact.
-- at 30 deg: highest point 54 mm above the hinge line, reaches 914 mm out from the wall
-- at 60 deg: highest point 94 mm above the hinge line, reaches 1456 mm out from the wall
-- at 90 deg: highest point 110 mm above the hinge line, reaches 1615 mm out from the wall
-- swinging mass about 40 kg (EST), center 791 mm below the hinge line; holding torque 155 N m at 30 deg, 268 N m at 60 deg, 310 N m at 90 deg
-- two 120 lb struts (EST), wall pivot 262 mm and stile pivot 577 mm below the hinge line: length 315 mm closed, 500 mm at 60 deg (strut 305 to 508); net opening torque +6 N m at 5 deg, +78 N m at 30 deg, +3 N m at 60 deg. It wants to open once past a few degrees, so it needs latches when closed
+Tightest running gaps: carriage to corner_block 2.0 mm, hem_bar to fabric 2.0 mm, carriage to side_trim 2.3 mm, bar_shoe to side_trim 3.1 mm, hem_bar to box_front 3.1 mm, hem_bar to side_trim 3.1 mm.
+
+Flip-up: hinge line 93 mm above the image top edge, 22 mm off the wall.
+Swing check to 90 deg (top-right corner, top unit, fronts, printed box): no contact.
+- at 30 deg: highest point 36 mm above the hinge line, reaches 890 mm out from the wall
+- at 60 deg: highest point 67 mm above the hinge line, reaches 1446 mm out from the wall
+- at 90 deg: highest point 80 mm above the hinge line, reaches 1620 mm out from the wall
+- swinging mass about 32 kg (EST), center 774 mm below the hinge line; holding torque 123 N m at 30 deg, 213 N m at 60 deg, 246 N m at 90 deg
+- two 120 lb struts (EST), wall pivot 205 mm and moving pivot 525 mm below the hinge line: length 320 mm closed, 458 mm at 60 deg (strut 305 to 508); net opening torque -1 N m at 5 deg, +49 N m at 30 deg, +9 N m at 60 deg. It opens by itself past a few degrees, so it needs latches when closed and a chain stop at 60 deg

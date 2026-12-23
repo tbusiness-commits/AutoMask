@@ -1,8 +1,10 @@
 """Preview scenes as GLB (open in any glTF viewer, or Windows 3D Viewer).
 
-    python render.py   -> out/preview/*.glb
+    python render.py             -> out/preview/*.glb
+    python render.py --section   -> out/section.png, two slices through the model (needs matplotlib)
+    python render.py --viewer    -> model files for viewer/index.html
 
-tools/shot.mjs turns them into the PNGs in out/ (needs Node, three and Playwright).
+tools/shot.mjs turns the previews into the PNGs in out/ (needs Node, three and Playwright).
 """
 import os
 import sys
@@ -11,11 +13,11 @@ import cadquery as cq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts as pt  # noqa: E402
-from build import COL, OUT, corner_set, covers, fixed_items, flip_items, unit  # noqa: E402
+from build import COL, OUT, box_items, corner_set, covers, fixed_items, flip_items, unit  # noqa: E402
 from params import P  # noqa: E402
 
 
-def scene_corner(p: P, travel=0.0):
+def scene_corner(p: P, travel=0.0, with_box=False):
     a = cq.Assembly(name="corner")
     clip = pt.box(-140, 80, -70, 60, -150, 340)
     moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes"}
@@ -28,6 +30,22 @@ def scene_corner(p: P, travel=0.0):
     a.add(pt.roller_tube(p).intersect(clip).val(), name="roller_tube", color=COL["alu"])
     fab = pt.fabric_roll(p).intersect(clip)
     a.add(fab.val(), name="fabric", color=COL["fabric"])
+    if with_box:                                    # printed box with its lids off, on the tube ring
+        near = pt.box(-140, 400, -90, 60, -150, 490).val()
+        for n, s, c in box_items(p):
+            bb = s.BoundingBox()
+            if bb.xmin < 390 and bb.zmin < 480:
+                s = s.intersect(near)
+                a.add(s, name=n, color=cq.Color(0.42, 0.47, 0.55) if c == "printed" else COL[c])
+    return a
+
+
+def scene_shell(p: P):
+    """The structure alone: printed box, tube ring, hinge arms, no fronts and no masks."""
+    a = cq.Assembly(name="shell")
+    for i, (n, s, c) in enumerate(flip_items(p) + fixed_items(p)):
+        k = 0.36 if sum(map(ord, n)) % 2 else 0.46   # two shades, so the sections read
+        a.add(s, name=n, color=cq.Color(k, k + 0.04, k + 0.11) if c == "printed" else COL[c])
     return a
 
 
@@ -54,10 +72,113 @@ def main():
     scene_corner(p, p.travel).export(os.path.join(d, "corner_scope.glb"), tolerance=0.1, angularTolerance=0.2)
     scene_full(p).export(os.path.join(d, "full.glb"), tolerance=0.5, angularTolerance=0.3)
     scene_full(p, True).export(os.path.join(d, "full_covered.glb"), tolerance=0.5, angularTolerance=0.3)
+    if p.printed:
+        scene_corner(p, 60.0, True).export(os.path.join(d, "corner_box.glb"), tolerance=0.1, angularTolerance=0.2)
+        scene_shell(p).export(os.path.join(d, "shell.glb"), tolerance=0.5, angularTolerance=0.3)
 
 
-if __name__ == "__main__" and "--viewer" not in sys.argv:
+if __name__ == "__main__" and not {"--viewer", "--section"} & set(sys.argv):
     main()
+
+
+# ---------------------------------------------------------------- section drawing
+def outline(wire):
+    """Points (y, z) along a closed wire, corner to corner."""
+    segs = []
+    for e in wire:                                          # edges in order
+        n = 1 if e.geomType() == "LINE" else 48
+        segs.append([e.positionAt(k / n) for k in range(n + 1)])
+    if len(segs) > 1 and min((segs[0][0] - q).Length for q in (segs[1][0], segs[1][-1])) < 1e-3:
+        segs[0].reverse()
+    pts = list(segs[0])
+    for s in segs[1:]:
+        if (s[0] - pts[-1]).Length > (s[-1] - pts[-1]).Length:
+            s.reverse()
+        pts += s[1:]
+    return [(v.y, v.z) for v in pts]
+
+
+def turned(pts, left):
+    """The same outline running counterclockwise (left) or clockwise, so holes stay open when filled."""
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:]))
+    return pts if (area > 0) == left else pts[::-1]
+
+
+def slice_x(shape, x):
+    """Faces of a solid cut at x, each as a list of outlines (outer first, then holes)."""
+    cut = shape.intersect(pt.box(x, x + 1.0, -400, 400, -400, 4000).val())
+    return [[turned(outline(f.outerWire()), True)] + [turned(outline(w), False) for w in f.innerWires()] for f in cut.Faces()
+            if f.normalAt().x < -0.99 and abs(f.Center().x - x) < 0.01]
+
+
+def section(p: P, path):
+    """Two slices straight through the model, at a hinge arm: top edge and bottom edge."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import PathPatch, Rectangle
+    from matplotlib.path import Path
+    ink, dim = "#1d2126", "#5b636d"
+    look = [("shell", "#e8543a"), ("lid", "#a83320"), ("tube_", "#8fa3b5"), ("hinge", "#3d4650"), ("wall_ledger", "#cfa56b"),
+            ("frame", "#ead7ba"), ("screen", ink), ("fabric", ink)]
+    every = [(n, s) for n, s, _ in flip_items(p) + fixed_items(p) + covers(p) + unit(p, False) + unit(p, True)]
+    every += [("frame", pt.screen_frame(p).val()), ("screen", pt.screen_surface(p).val())]
+    arm = next(s for n, s in every if n.startswith("hinge_arm")).BoundingBox()
+    x = (arm.xmin + arm.xmax) / 2
+    fig, axs = plt.subplots(1, 2, figsize=(13, 8.6), facecolor="white")
+    for ax, z0 in zip(axs, (p.H - 72.0, -122.0)):
+        z1 = z0 + 262.0
+        ax.add_patch(Rectangle((p.y_real_wall - 9, z0), 9, z1 - z0, fc="#eceff2", ec="#aab2bb", hatch="///", lw=0.6))
+        for n, s in every:
+            bb = s.BoundingBox()
+            if not (bb.xmin < x < bb.xmax and bb.zmin < z1 and bb.zmax > z0):
+                continue
+            col = next((c for k, c in look if n.startswith(k)), "#d9dde2")
+            for rings in slice_x(s, x):
+                verts, codes = [], []
+                for r in rings:
+                    verts += r
+                    codes += [Path.MOVETO] + [Path.LINETO] * (len(r) - 2) + [Path.CLOSEPOLY]
+                ax.add_patch(PathPatch(Path(verts, codes), fc=col, ec=ink, lw=0.5))
+        ax.set_xlim(-100, 118)
+        ax.set_ylim(z0, z1)
+        ax.set_aspect("equal")
+        ax.axis("off")
+
+    def lab(ax, at, to, text, c=ink):
+        ax.annotate(text, at, to, fontsize=11.5, color=c, va="center", arrowprops=dict(arrowstyle="-", color=dim, lw=0.8, shrinkB=0))
+
+    def size(ax, a, b, z, text):
+        ax.annotate("", (a, z), (b, z), arrowprops=dict(arrowstyle="<->", color=ink, lw=1.1, shrinkA=0, shrinkB=0))
+        ax.text((a + b) / 2, z - 6, text, ha="center", va="center", fontsize=12, color=ink, weight="bold")
+
+    def name(ax, y, z, text, c=dim, fs=10.5):
+        ax.text(y, z, text, ha="center", va="center", fontsize=fs, color=c)
+
+    top, bot, H, front = axs[0], axs[1], p.H, p.cover_back_y + p.cover_t
+    for ax, zz in ((top, lambda z: H - z), (bot, lambda z: z)):
+        name(ax, p.y_roller, zz(p.z_roller), "roller")
+        name(ax, p.y_t, zz(p.z_bar_c), "mask\nbar")
+    lab(top, (p.y_real_wall + 10, H + 140), (2, H + 150), "wall ledger, 1x4, lagged to the studs")
+    lab(top, (p.y_pivot, p.z_hinge), (2, H + 118), "30 in piano hinge (two)")
+    lab(top, (p.y_shell - 1.5, H + 62), (-34, H + 74), "steel hinge arm", "#3d4650")
+    lab(top, (front - 1.5, H + 45), (54, H + 45), "printed front lid,\nscrews off (velvet)", "#a83320")
+    lab(top, (-9, H - 42), (54, H - 42), "screen's 1x3 frame")
+    name(bot, -8, -73, "printed box, 3 mm:\nback and outer edge", "#c8402a", 11.5)
+    name(bot, p.y_shell + 19, 54, "1 x 1.5 in\naluminum tube,\nall the way\nround", ink)
+    lab(bot, (0, 95), (54, 95), "screen face")
+    lab(bot, (front - 1.5, -45), (54, -45), "printed front lid,\nvelvet wrapped", "#a83320")
+    size(bot, p.y_real_wall, front, p.z_out - 14, f"{front - p.y_real_wall:.0f} mm off the wall")
+    top.set_title("Top edge, through a hinge arm", fontsize=15, color=ink, weight="bold", loc="left")
+    bot.set_title("Bottom edge", fontsize=15, color=ink, weight="bold", loc="left")
+    fig.text(0.5, 0.02, "Slices through the CAD model, seen from the side. Wall on the left, seats on the right. Same scale.",
+             ha="center", fontsize=11, color=dim)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.94, bottom=0.05, wspace=0.02)
+    fig.savefig(path, dpi=130)
+
+
+if __name__ == "__main__" and "--section" in sys.argv:
+    section(P(), os.path.join(OUT, "section.png"))
 
 
 # ---------------------------------------------------------------- web viewer models
@@ -85,12 +206,13 @@ def viewer_models(p: P, d):
     for n, s, c in covers(p):
         groups["covers"].add(s, name=n, color=COL[c])
     for k, a in groups.items():
-        a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=0.2)
+        fine = 0.2 if k.startswith("move") else 0.6      # the box has hundreds of small holes: keep the download small
+        a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=fine)
         glb_to_json(os.path.join(d, f"{k}.glb"))
     pa = cq.Assembly(name="parts")
     for name, (shape, qty, mat, note) in printed_parts(p).items():
         pa.add(shape, name=name, color=cq.Color(0.85, 0.45, 0.2) if "TPU" in mat else cq.Color(0.3, 0.42, 0.6))
-    pa.export(os.path.join(d, "parts.glb"), tolerance=0.05, angularTolerance=0.15)
+    pa.export(os.path.join(d, "parts.glb"), tolerance=0.08, angularTolerance=0.3)
     glb_to_json(os.path.join(d, "parts.glb"))
 
 

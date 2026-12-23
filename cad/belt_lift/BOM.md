@@ -10,7 +10,7 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | 4 | GT2 20T pulley, 5 mm bore, 6 mm belt | ServoCity [GT2 pinion 20T 5 mm](https://www.servocity.com/2mm-pitch-gt2-pinion-timing-pulley-5mm-bore-20-tooth) or OpenBuilds [GT2 20 tooth](https://openbuildspartstore.com/gt2-2m-timing-pulley-20-tooth/) | ~$5 to $8 | Model is 16 OD x 16 long (Adafruit 1251 size). Slide it on the shaft until the belt lines up with the slot |
 | 4 | GT2 20T toothed idler, 5 mm bore, 6 mm belt | Rat Rig [toothed idler 2GT 20T 5 mm](https://us.ratrig.com/3d-printers/v-minion-category/v-minion-parts-accessories/idler-pulley-toothed-for-2gt-20t-5mm-bore-multiple-sizes-and-types.html) | ~$3 to $5 | EST 18 OD x 9 wide; the block slot takes up to 10.2 wide |
 | 1 | GT2 6 mm open belt, 5 m (rubber with fiberglass cords, not steel core) | ServoCity [GT2 6 mm, 5 m](https://www.servocity.com/2mm-pitch-gt2-timing-belt-6mm-width-5-meter-cut-length/) | ~$15 | 4 pieces cut to 876 mm (3.50 m total) |
-| 4 | 2020 V-slot, **black anodized**, 400 mm precut (no cutting) | eBay [2020 V-slot 400 mm, 10 pack](https://www.ebay.com/itm/226473552904), or OpenBuilds [V-slot 20x20](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) cut to 400 | ~$4 to $8 each | Black, so nothing shows past the trim edge |
+| 4 | 2020 V-slot, **black anodized**, 400 mm precut (no cutting) | eBay [2020 V-slot 400 mm, 10 pack](https://www.ebay.com/itm/226473552904), or OpenBuilds [V-slot 20x20](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) cut to 400 | ~$4 to $8 each | Black, so nothing shows past the lid edge |
 | 1 spool (optional) | Slide shoe filament: igus [iglide I180-PF](https://igus.com/product/700), 1.75 mm, 700 g, black (part I180-BL-PF-0175-0700) | igus | check listing | Best wear life; needs an enclosed printer (P2S / H2S are). Black PETG works too, see the README wear table |
 | 8 | Back shoe spring, 302 stainless, 10.5 mm long, 5.4 OD, 0.4 wire, 0.49 N/mm | McMaster [2006N203](https://www.mcmaster.com/products/springs/length~10-5-mm/), pack of 5 (buy 2) | check listing | 2 per carriage, squeezed to about 5 mm. Any spring close to this size and rate works |
 | 1 | Dry PTFE spray lubricant for the slot lips | any hardware store | ~$8 | Light coat, wipe off excess |
@@ -28,33 +28,40 @@ Prices are what the listings showed in Dec 2026 and change often. Check each lis
 | 4 | Dowel pin, 8 mm x 30 mm, steel | Zoro [8 x 30 mm dowel pin, 10 pack](https://www.zoro.com/zoro-select-standard-dowel-pin-8-mm-nominal-dia-30-mm-l-steel-10-pk-m390700800030/i/G3424009/) | ~$10 pack | Roller stub axle, slides in from outside; the M3 x 20 locks it |
 | 1 | Matte black flocking sheet or paint for the bar ends | Protostar flock sheet or flat black paint | ~$15 | The fabric is W + 40; the last 40 mm of each bar end is bare |
 
-## Velvet surround (hides the whole mechanism)
+## Printed box, tube ring and lids (replaces the wood backing and the MDF fronts)
 
-The surround reads as one black frame 87 mm wide top and bottom and 115 mm at the sides (the 1x3 wrapped screen has no border of its own). Its back face sits 36.5 mm in front of the screen face, just clear of the carriage arms and the block sockets, and its front face 55.5 mm in front. Its inner edges stay 5 mm outside the image, so the projector can't cast a shadow onto the image.
-
-| Qty | Part | Seller and listing | Approx. price | Notes |
-|---|---|---|---|---|
-| 2 | 1 x 6 primed MDF, 16 ft (actual 19 x 140 mm): from each board one box front, ripped to 82 mm and cut to 2529 mm, and one side trim, ripped to 110 mm and cut to 1592 mm | Home Depot [1 in. x 6 in. x 16 ft. Primed MDF Board](https://homedepot.com/p/1-in-x-6-in-x-16-ft-Primed-MDF-E2E-Board-F36010616/206697946) | ~$25 each | One table saw rip per piece. 4877 mm board = 2529 + 1592 + kerf. At 135 in the box fronts grow to 3147 mm and need their own boards |
-| 3 yd | Black velvet or the same 12 oz duvetyne, to wrap the boards (six 220 mm strips across the 54 in width, each long enough for a box front with no seam) | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | Staple on the back face. Velvet looks deepest beside the image |
-| 2 (optional) | 1/8 in hardboard returns, 102 x 1592 mm | Home Depot, any 4 x 8 sheet, ripped | ~$15 | Close the outer sides against side views; wrap or paint flat black |
-| 12 + 4 | Printed `box_bracket` (6 per box) and `trim_standoff` (2 per trim) | print | | |
-| 48 + 8 | #6 x 3/4 in wood screws (brackets and standoffs into the MDF) | any | | |
-| 48 + 8 | #8 x 3/4 in pan head screws (brackets and standoffs into the carrier) | any | | 1.25 in with anchors if you mount straight to a wall |
-
-## Flip-up carrier (whole system swings up on top hinges)
+The box and lids read as one black frame 88 mm wide top and bottom and 115 mm at the sides, 39.5 mm deep in front of the screen face and 102 mm off the wall. Exact cut lengths and fastener counts for the current settings are in `out/parts_list.md`.
 
 | Qty | Part | Seller and listing | Approx. price | Notes |
 |---|---|---|---|---|
-| about 8.7 m | 1 x 6 poplar or pine (actual 19 x 140 mm): 2 rails cut to 2749 mm (W + 230) and 2 stiles cut to 1592 mm, half-lapped at the corners | Home Depot or any lumber yard | ~$4 to $6 per ft | Straight boards matter: sight down each one |
-| about 8 m | 1 x 2 pine (actual 19 x 38 mm), on edge all the way round: 2 at 2513 mm and 2 at 1373 mm | Home Depot or any lumber yard, 1 in. x 2 in. | ~$1 per ft | Glued and screwed to the carrier. The screen frame sits on it |
-| 1 | 1 x 4 poplar or pine (actual 19 x 89 mm), wall ledger, 2749 mm | Home Depot or any lumber yard | ~$3 to $5 per ft | |
-| 1 | Steel continuous (piano) hinge, 1-1/2 in open width x 72 in | Home Depot [Everbilt 1-1/2 x 72 in](https://homedepot.com/p/Everbilt-1-1-2-in-x-72-in-Bright-Nickel-Continuous-Hinge-16115/202034032) | check listing | EST: knuckle radius 3 mm in the model. Spreads the strut load over the whole rail |
-| 1 pair | Gas struts, 20 in open, 12 in closed, 120 lb, 10 mm ball sockets | RecPro [20 in 120 lb, pair](https://recpro.com/gas-strut-20-and-120lb-for-rv-automotive-and-agricultural-uses-2-or-4-pack/) | $31.95 | Ball studs and brackets not included. EST for a 40 kg swing: weigh the finished screen first |
-| 2 | Latches or turn buttons at the bottom of the carrier, plus a chain stop | any | ~$10 | The struts push it open past a few degrees |
-| 1 | Felt strip, self adhesive, between the carrier and the wall | any | ~$5 | Stops it buzzing on the wall |
-| 40 + 26 | #8 x 1-1/2 in wood screws (carrier to rib, every 200 mm) and #8 x 2-1/2 in (through carrier and rib into the screen frame, every 300 mm, 6 mm counterbores) | any | ~$15 | All from behind. Don't go longer: 3 in would reach the screen fabric |
-| 16 | #8 x 3/4 in wood screws + wood glue (half-lap corners) | any | | |
-| 1 set | Lag screws for the ledger into studs | any | | |
+| 12 to 13 kg | Black PETG: 11 kg for 30 box sections and 36 lid pieces, the rest for the mechanism | GigaParts [Bambu PETG HF black, 1 kg](https://www.gigaparts.com/bambu-lab-petg-hf-black-3d-printer-filament-1-75mm-1kg-spool.html), or any black PETG | ~$22 per kg (out of stock in Dec 2026) | EST at 100% infill. Use one brand and color for the whole box, so it all shrinks the same |
+| 3 | Aluminum rectangle tube, 1 x 1.5 x 0.062 in 6063-T52, 144 in: 2 cut to 2513 mm, and 2 at 1361 mm from the third | OnlineMetals [aluminum rectangle tube](https://www.onlinemetals.com/en/buy/aluminum-rectangle-tube), part 23220 | $75.88 each (Dec 2026) | Same stock as the hem bars, so 5 lengths in one order. 1/8 in wall cuts the droop from about 20 to 14 mm and adds about 3.6 kg |
+| 4 (2 packs) | 4 in steel corner brace | Home Depot [Everbilt 4 in heavy duty corner brace, 2-pack](https://www.homedepot.com/p/Everbilt-2-Pack-4-in-Zinc-Plated-Heavy-Duty-Corner-Brace-24376/327600345) | check listing | Inside corners of the ring |
+| 16 | #10 x 3/4 in self-drilling screw, hex washer or pan head | any | | Corner braces to the ring |
+| 64 | #8 x 1/2 in flat head self-drilling screw | any | | Box sections to the ring, from behind. The heads sink into the back |
+| 30 | #8 x 2 in pan head wood screw | any | | Through the ring into the screen's 1x3. Don't go longer: 2-1/2 in would reach the fabric |
+| 104 | M4 x 16 socket head, nut and 2 washers | any | | Section to section. Buy a few extra washers as shims |
+| 52 | M3 x 10 socket head and nut | any | | Lid piece to lid piece |
+| 60 | M3 x 8 flat head, black | any | | Lids, from the outer edge. Drill 2.5 mm into the lid flange |
+| 12 | Squares of reclosable fastener, about 10 mm | any | | Hold the inner edge of the side lids on their rests |
+| 3 yd | Black velvet or the same 12 oz duvetyne, to wrap the lids (four strips along the length: two 110 mm wide for top and bottom, two 140 mm for the sides) | SK Theatrical [54 in duvetyne 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | ~$9.10/yd | No seams. Glue it on with spray adhesive. Velvet looks deepest beside the image |
+| 1 | Superglue for the lid butt joints | any | | |
+
+## Hinge and struts (whole system swings up)
+
+| Qty | Part | Seller and listing | Approx. price | Notes |
+|---|---|---|---|---|
+| 3 | Steel flat bar, 1/8 x 1-1/2 x 36 in | Home Depot [Everbilt 1-1/2 in x 3 ft x 1/8 in](https://homedepot.com/p/Everbilt-1-1-2-in-x-3-ft-1-8-in-Thick-Plain-Steel-Flat-Bar-0713/332734034) | check listing | One makes the 6 hinge arms: about 132 mm each, bent 90 deg into 120 and 17 mm legs (outside sizes), 4 countersunk #10 holes and 2 holes of 4.4 mm (`out/step/hinge_arm.step`). The other two are the wall plates for the struts |
+| 2 | Steel continuous (piano) hinge, 1-1/2 in open width x 30 in | Home Depot [Everbilt 1-1/2 x 30 in](https://www.homedepot.com/p/Everbilt-1-1-2-in-x-30-in-Bright-Nickel-Continuous-Hinge-15175/202034057) | check listing | EST: knuckle radius 3 mm in the model |
+| 24 | #10 x 3/4 in flat head self-drilling screw | any | | Hinge arms to the top tube |
+| 12 | M4 x 16 flat head and lock nut | any | | Hinge leaf, arm and box |
+| 1 | 1 x 4 poplar or pine (actual 19 x 89 mm), wall ledger, 2749 mm | Home Depot or any lumber yard | ~$3 to $5 per ft | The only wood left. It shows above the screen: paint it black or the wall color |
+| 1 set | 1/4 x 2-1/2 in lag screws and washers: ledger and strut wall plates into every stud they cross | any | | |
+| 1 pair | Gas struts, 20 in open, 12 in closed, 120 lb, 10 mm ball sockets | RecPro [20 in 120 lb, pair](https://recpro.com/gas-strut-20-and-120lb-for-rv-automotive-and-agricultural-uses-2-or-4-pack/) | $31.95 | EST for a 32 kg swing: weigh the finished screen first. At 135 in about 155 lb |
+| 2 | Flat bracket with 10 mm ball stud, 1.45 x 2.25 in plate | McMaster [9512K91](https://www.mcmaster.com/product/9512K91/) | check listing | On the inside face of each side tube, with #10-32 x 1-1/2 in screws and nuts |
+| 2 | 90 deg bracket with 10 mm ball stud, 1.5 x 2 in | McMaster [9512K92](https://www.mcmaster.com/products/90-gas-spring-mounts) | check listing | On the wall plates |
+| 2 | Latches or turn buttons at the bottom edge, plus a chain stop at 60 deg | any | ~$10 | The struts push it open past a few degrees |
+| 1 | Felt pads, 2 mm, self adhesive | any | ~$5 | On the back of the box, so it can't buzz on the wall |
 
 ## Hardware (all four corners)
 
@@ -69,7 +76,8 @@ The surround reads as one black frame 87 mm wide top and bottom and 115 mm at th
 | 16 | M3 x 8 (motor) | any |
 | 8 | M3 x 12 + 8 M3 nuts (bar shoe to carriage) | any |
 | 4 + 4 | M3 x 6 and M3 x 20 (spring ends to drums; the M3 x 20 also locks the dowel) | any |
-| 28 | #8 x 3/4 in pan head (corner and motor blocks to the 19 mm carrier) | any; 4 per corner block, 3 per motor block. 1.25 in with anchors if you mount straight to a wall |
+| 16 | M4 x 10 flat head + nut (corner blocks to the box, nuts trapped in the block) | any |
+| 12 | M4 x 16 flat head + washer + nut (motor blocks to the box) | any |
 
 ## Homing, soft stops and electronics
 
@@ -86,4 +94,4 @@ The surround reads as one black frame 87 mm wide top and bottom and 115 mm at th
 
 ## Printed parts
 
-See `out/parts_list.md` (generated). All black PETG except the TPU bumpers. About 2 kg of PETG for a full set including the surround brackets.
+See `out/parts_list.md` (generated). All black PETG except the TPU bumpers. The 305 mm box sections need an H2S size bed; everything else fits a P2S.

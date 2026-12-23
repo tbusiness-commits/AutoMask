@@ -16,6 +16,8 @@ const shots = [
   ['corner_park.png', 'out/preview/corner_park.glb', '-0.9,0.5,-1.4', 'y', 1.15],
   ['corner_scope.png', 'out/preview/corner_scope.glb', '-0.9,0.5,-1.4', 'y', 1.15],
   ['corner_back.png', 'out/preview/corner_park.glb', '-1.0,0.4,0.9', 'y', 1.15],
+  ['corner_box.png', 'out/preview/corner_box.glb', '-0.6,0.45,-1.4', 'y', 1.05],
+  ['shell_back.png', 'out/preview/shell.glb', '0.35,0.25,1.0', 'y', 1.0],
   ['full_covered.png', 'out/preview/full_covered.glb', '0.35,0.3,-1.0', 'y', 1.05],
   ['full_system.png', 'out/preview/full.glb', '0.35,0.3,-1.0', 'y', 1.05],
 ];

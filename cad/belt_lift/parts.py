@@ -47,7 +47,8 @@ def slot_y(xc, yc, zc, half_len, r, x0, x1):
 
 
 M3, M4, M5 = 3.4, 4.5, 5.5          # clearance hole diameters
-M3_NUT, M5_NUT = 5.7, 8.2            # across flats, with clearance
+M3_NUT, M4_NUT, M5_NUT = 5.7, 7.2, 8.2   # across flats, with clearance
+M4_TRAP = 3.4                        # M4 nut trap depth in the corner block's wall plate
 # idler axle: head sink, web behind the idler slot, nylock trap depth
 IDLER_SINK, IDLER_WEB, IDLER_NUT = 5.4, 6.0, 5.6
 
@@ -106,8 +107,13 @@ def corner_block(p: P):
     body = body.cut(cyl("x", (p.y_roller, p.z_roller), p.bearing_od / 2 + 0.05, xc1 - p.bearing_w, xc1 + 1))
     body = body.cut(cyl("x", (p.y_roller, p.z_roller), 5.5, xc0 - 1, xc1))
     body = body.cut(cyl("x", (p.y_roller, p.z_spool), 5.3 / 2, xc0 - 1, xc1 + 1))
-    # wall screws (#8 or M4), counterbored from the front; drive them before fitting the carriage
+    # printed box: M4 x 10 flat heads from behind into nuts trapped in the wall plate.
+    # wood or wall: #8 screws, counterbored from the front; drive them before fitting the carriage
     for (x, z) in wall_screws(p):
+        if p.printed:
+            body = body.cut(cyl("y", (x, z), 2.2, yw0 - 1, yw0 + 6))
+            body = body.cut(hexprism("y", (x, z), M4_NUT, yw0 + 5 - M4_TRAP, yw0 + 30))
+            continue
         body = body.cut(cyl("y", (x, z), 4.6 / 2, yw0 - 1, yw0 + 6))
         body = body.cut(cyl("y", (x, z), 4.8, yw0 + 3, yw0 + 30))
     return body
@@ -164,11 +170,18 @@ def motor_block(p: P):
             body = body.cut(cyl("y", (xt + dx, p.z_p + dz), 3.2, y_mw[1], yt + so + 1))
     body = body.cut(box(xt - m - 0.5, xt + m + 0.5, yw0 - 1, yw0 + 6, p.z_p - m - 0.5, p.z_p + m + 0.5))   # motor window
     # wall screws in vertical slots (+/- 4 mm): pull the block up to tension the belt, then tighten
-    for (x, z) in ((xt - 18, zw0 + 9), (xt + 18, zw0 + 9), (x_rib_i[1] + 6, p.z_p)):
-        for r, y0, y1 in ((4.6 / 2, yw0 - 1, yw0 + 6), (4.8, yw0 + 3, yw0 + 30)):
+    # (printed box: M4 x 16 flat heads from behind, washer and nut on the front of the plate)
+    for (x, z) in motor_screws(p):
+        for r, y0, y1 in ((4.6 / 2, yw0 - 1, yw0 + 6), (5.2 if p.printed else 4.8, yw0 + (5 if p.printed else 3), yw0 + 30)):
             body = body.cut(cyl("y", (x, z - 4), r, y0, y1)).cut(cyl("y", (x, z + 4), r, y0, y1))
             body = body.cut(box(x - r, x + r, y0, y1, z - 4, z + 4))
     return body
+
+
+def motor_screws(p: P):
+    """Slot centers in the motor block's wall plate."""
+    zw0 = p.z_te - 44.0
+    return ((p.x_t - 18, zw0 + 9), (p.x_t + 18, zw0 + 9), (p.x_t + p.motor_w / 2 + 0.6 + 4.0 + 6, p.z_p))
 
 
 def tnut_zs(p: P):
@@ -545,7 +558,277 @@ def frame_and_wall(p: P):
     return fr, wall
 
 
-# ---------------------------------------------------------------- flip-up carrier
+# ---------------------------------------------------------------- printed box (structure = "printed")
+# The box wraps the mechanism on three sides: back, outer edge and front. Back and outer edge are one
+# printed section (it prints back down, no supports); the front is a separate lid, so the roller can come
+# out. The sections screw to a ring of aluminum tube that carries the screen frame, the hinge and the struts.
+# As with the units, everything is built for the bottom and the right side and turned for the top and left.
+def csk(axis, c, a0, sign, d=4.4, head=8.4, t=None):
+    """Clearance hole with a 90 deg countersink in the face at a0; sign = direction into the part."""
+    t = t or 12.0
+    h = (head - d) / 2
+    v = {"x": (sign, 0, 0), "y": (0, sign, 0), "z": (0, 0, sign)}[axis]
+    pnt = {"x": (a0, c[0], c[1]), "y": (c[0], a0, c[1]), "z": (c[0], c[1], a0)}[axis]
+    cone = cq.Solid.makeCone(head / 2, d / 2, h, cq.Vector(*pnt), cq.Vector(*v))
+    lo, hi = sorted((a0, a0 + sign * t))
+    return cyl(axis, c, d / 2, lo, hi).union(cq.Workplane(obj=cone))
+
+
+def shell_y(p: P):
+    """Back face, inside of the back, front edge (= back of the lid)."""
+    return p.y_shell - p.shell_t, p.y_shell, p.cover_back_y
+
+
+RAIL_BOLTS_Y = (10.0, 45.0, 72.0)      # joint bolts, from the inside of the back
+SIDE_BOLTS = ((7.5, 27.0), (7.5, 65.0), (42.0, 10.0), (88.0, 10.0))     # (off the outer wall, off the back)
+
+
+def rail_flange(p: P, x0):
+    """End flange of a top or bottom section: low enough to pass under the roller and the parked bar."""
+    ys, yi, yf = shell_y(p)
+    zi, t = p.z_out + p.shell_t, p.joint_t
+    f = box(x0, x0 + t, yi - 0.01, yf - p.lid_flange_d - 0.5, zi - 0.01, zi + p.joint_h)
+    f = f.union(box(x0, x0 + t, yi - 0.01, yi + 5.0, zi, 0.5))
+    for dy in RAIL_BOLTS_Y:
+        f = f.cut(cyl("x", (yi + dy, zi + p.joint_h / 2), 2.2, x0 - 1, x0 + t + 1))
+    return f.cut(cyl("x", (yi + 27.5, zi + p.joint_h / 2), 7.0, x0 - 1, x0 + t + 1))      # wires
+
+
+def side_flange(p: P, z0):
+    """End flange of a side section: stays outboard of the track and behind the carriage."""
+    ys, yi, yf = shell_y(p)
+    xi, t = p.x_out + p.shell_t, p.joint_t
+    f = box(xi - 0.01, xi + 15.0, yi - 0.01, yf - p.lid_flange_d - 0.5, z0, z0 + t)
+    f = f.union(box(xi, 0.5, yi - 0.01, yi + 20.0, z0, z0 + t))
+    for dx, dy in SIDE_BOLTS:
+        f = f.cut(cyl("z", (xi + dx, yi + dy), 2.2, z0 - 1, z0 + t + 1))
+    return f.cut(cyl("z", (xi + 65.0, yi + 10.0), 7.0, z0 - 1, z0 + t + 1))               # wires
+
+
+def rail_holes(p: P, i):
+    """Holes behind the tube in top or bottom section i: (screws into the tube, screen frame screw)."""
+    x0, x1 = rail_x(p, i)
+    if i == 0:                                              # corner: starts at the end of the tube
+        return (p.rib_inset + p.ring_w / 2, 100.0, x1 - 30.0), 65.0
+    return (x0 + 30.0, x1 - 30.0), x0 + 0.3 * (x1 - x0)
+
+
+def side_holes(p: P, j):
+    z0, z1 = side_z(p, j)
+    return (z0 + 30.0, z1 - 30.0), (z0 + z1) / 2
+
+
+def lid_holes(a0, a1):
+    """Lid screws along one section, through the outer wall."""
+    return tuple(a0 + f * (a1 - a0) for f in (0.25, 0.75))
+
+
+def wire_zs(p: P):
+    """Where the cables cross the side tubes to the space behind the screen: 12 mm holes, one box joint past
+    the motors, so the top ones stay clear of the gas struts and their brackets."""
+    z = side_z(p, p.motor_seg)[1] + 60.0
+    return z, p.H - z
+
+
+def rail_body(p: P, i, windows=True):
+    ys, yi, yf = shell_y(p)
+    x0, x1 = rail_x(p, i)
+    zo, zi, zt = p.z_out, p.z_out + p.shell_t, p.rib_inset + p.ring_w / 2
+    b = box(x0, x1, ys, yi, zo, p.ring_in).union(box(x0, x1, ys, yf, zo, zi))
+    b = b.union(box(max(x0, 0.0), x1, yi - 0.01, yi + 8.0, 0.0, p.rib_inset - 0.2))        # ridge that hooks the tube
+    if windows:                                                                             # hidden behind the roller: save filament
+        w0, w1 = max(x0, 0.0) + 22.0, x1 - 22.0
+        n = 2 if w1 - w0 > 160 else 1
+        w = (w1 - w0 - (n - 1) * 18.0) / n
+        for k in range(n):
+            a = w0 + k * (w + 18.0)
+            b = b.cut(box(a, a + w, ys - 1, yi + 0.5, zi + p.joint_h + 2, -14.0).edges("|Y").fillet(8.0))
+    fix, scr = rail_holes(p, i)
+    for x in fix:
+        b = b.cut(csk("y", (x, zt), ys, 1))
+    b = b.cut(cyl("y", (scr, zt), 5.0, ys - 1, yi + 1))                                     # its head sits on the tube
+    for x in lid_holes(x0, x1):                                                             # lid screws, from outside
+        if x > 5.0:
+            b = b.cut(csk("z", (x, yf - p.lid_flange_d / 2), zo, 1, 3.4, 6.4, 5.0))
+    return b
+
+
+def rail_x(p: P, i):
+    return p.x_out + i * p.seg_rail, p.x_out + (i + 1) * p.seg_rail
+
+
+def shell_rail(p: P, i=1, hinge=False):
+    """Plain top or bottom section. With hinge, its middle is slotted for a steel hinge arm."""
+    x0, x1 = rail_x(p, i)
+    b = rail_body(p, i, windows=not hinge)
+    b = b.union(rail_flange(p, x0)).union(rail_flange(p, x1 - p.joint_t))
+    if hinge:
+        ys, yi, yf = shell_y(p)
+        xm, w = (x0 + x1) / 2, p.hinge_arm_w / 2 + 0.5
+        b = b.cut(box(xm - w, xm + w, ys - 1, yi, p.z_out - 1, p.ring_in + 1))
+        b = b.cut(cq.Workplane("YZ").polyline([(yi - 0.5, p.z_out - 0.1), (yi + 3.5, p.z_out - 0.1), (yi - 0.5, p.z_out + 3.9)]).close()
+                  .extrude(2 * w).translate((xm - w, 0, 0)))                                # room for the bend in the arm
+        for dx in (-10.0, 10.0):                                                            # M4 through the leaf, the arm and the box
+            b = b.cut(cyl("z", (xm + dx, hinge_bolt_y(p)), 2.2, p.z_out - 1, p.z_out + p.shell_t + 1))
+    return b
+
+
+def shell_corner(p: P):
+    """Bottom-right corner section: a tray that holds the corner block in the right place."""
+    ys, yi, yf = shell_y(p)
+    x0, x1 = rail_x(p, 0)
+    zo, zi, xi = p.z_out, p.z_out + p.shell_t, p.x_out + p.shell_t
+    b = rail_body(p, 0)
+    b = b.union(box(x0, xi, ys, yf, zo, p.ring_in))                                         # side wall
+    b = b.union(box(0.0, p.rib_inset - 0.2, yi - 0.01, yi + 8.0, 0.0, p.ring_in))
+    b = b.union(rail_flange(p, x1 - p.joint_t)).union(side_flange(p, p.ring_in - p.joint_t))
+    # the side lid's flange runs to the end: notch the bottom wall for it (the lid covers the notch)
+    b = b.cut(box(xi, xi + p.lid_flange_d + 0.5, yf - p.lid_flange_d - 0.5, yf + 1, zo - 1, zi + 0.01))
+    # rest for the free edge of the side lid (a square of reclosable fastener goes on top)
+    b = b.union(box(-18.0, -8.0, yi - 0.01, yf - 2.5, zi - 0.01, zi + 16.0))
+    if p.module_pad > 0:
+        b = b.union(box(p.x_corner_out, p.x_cheek_in, yi - 0.01, p.y_wall, p.z_unit_bottom, p.z_roller + 14.0))
+    for (x, z) in wall_screws(p):
+        b = b.cut(csk("y", (x, z), ys, 1))
+    b = b.cut(csk("x", (yf - p.lid_flange_d / 2, -20.0), x0, 1, 3.4, 6.4, 5.0))
+    return b
+
+
+def side_z(p: P, j):
+    return p.ring_in + j * p.seg_side, p.ring_in + (j + 1) * p.seg_side
+
+
+def shell_side(p: P, j=0, kind="plain"):
+    """Side section. kind: "plain", "post" (with a rest for the lid's free edge, only where the bar never
+    goes) or "motor" (holes that place the motor block, a window behind the motor and T-nut access)."""
+    ys, yi, yf = shell_y(p)
+    z0, z1 = side_z(p, j)
+    xo, xi, xt = p.x_out, p.x_out + p.shell_t, p.rib_inset + p.ring_w / 2
+    fix, scr = side_holes(p, j)
+    b = box(xo, p.ring_in, ys, yi, z0, z1).union(box(xo, xi, ys, yf, z0, z1))
+    b = b.union(box(0.0, p.rib_inset - 0.2, yi - 0.01, yi + 8.0, z0, z1))
+    b = b.union(side_flange(p, z0)).union(side_flange(p, z1 - p.joint_t))
+    zm = (z0 + z1) / 2
+    if kind == "motor":
+        m = p.motor_w / 2 + 0.5
+        if p.module_pad > 0:
+            zw0 = p.z_te - 44.0
+            b = b.union(box(p.x_t - m - 4.0, p.x_t + m + 16.1, yi - 0.01, p.y_wall, zw0 - 6, p.z_p + m + 10))
+        b = b.cut(box(p.x_t - m, p.x_t + m, ys - 1, yi + 5, p.z_p - m, p.z_p + m))
+        for z in tnut_zs(p):
+            b = b.cut(cyl("y", (p.x_t, z), 5.0, ys - 1, yi + 5))
+        for (x, z) in motor_screws(p):
+            b = b.cut(csk("y", (x, z), ys, 1))
+    # no weight-saving windows here: from the side seats you can look past the lid's edge at this wall
+    if kind in ("post", "motor"):
+        zp = zm if kind == "post" else z1 - 25.0
+        b = b.union(box(-20.0, -10.0, yi - 0.01, yf - 2.5, zp - 5.0, zp + 5.0))
+    for z in fix:
+        b = b.cut(csk("y", (xt, z), ys, 1))
+    b = b.cut(cyl("y", (xt, scr), 5.0, ys - 1, yi + 1))
+    for z in lid_holes(z0, z1):
+        b = b.cut(csk("x", (yf - p.lid_flange_d / 2, z), xo, 1, 3.4, 6.4, 5.0))
+    return b
+
+
+def side_kind(p: P, j):
+    """Kind of side section j, counted from the bottom; "motor2" is the top unit's (turned) motor section."""
+    n, m = p.n_side, p.motor_seg
+    if j == m:
+        return "motor"
+    if j == n - 1 - m:
+        return "motor2"
+    return "post" if m < j < n - 1 - m else "plain"
+
+
+# ---- front lids: printed face down, bolted end to end into one strip, then wrapped in velvet
+def lid_rail_x(p: P):
+    x0, x1 = p.velvet_gap - p.trim_inner, p.W + p.trim_inner - p.velvet_gap
+    n = math.ceil((x1 - x0) / p.lid_max)
+    return [(x0 + i * (x1 - x0) / n, x0 + (i + 1) * (x1 - x0) / n) for i in range(n)]
+
+
+def lid_side_z(p: P):
+    z0, z1 = p.z_out, p.H - p.z_out
+    n = math.ceil((z1 - z0) / p.lid_max)
+    return [(z0 + i * (z1 - z0) / n, z0 + (i + 1) * (z1 - z0) / n) for i in range(n)]
+
+
+def lid_rail(p: P, x0, x1):
+    """Bottom (or top) lid piece: plate, a flange that tucks inside the outer wall, and a gusset at each
+    end that stiffens the plate and bolts to the next piece."""
+    yf, t = p.cover_back_y, p.cover_t
+    zi = p.z_out + p.shell_t + 0.2
+    d = p.lid_flange_d
+    b = box(x0, x1, yf, yf + t, p.z_out, -p.cover_edge_gap)
+    b = b.union(box(x0, x1, yf - d, yf + 0.01, zi, zi + p.lid_flange_t))
+    for x in (x0, x1 - 3.0):
+        g = (cq.Workplane("YZ").polyline([(yf + 0.01, zi), (yf - d, zi), (yf - d, -64.0), (yf - 1.0, -52.0), (yf + 0.01, -52.0)])
+             .close().extrude(3.0).translate((x, 0, 0)))
+        for z in lid_rail_bolts(p):
+            g = g.cut(cyl("x", (yf - 6.0, z), 1.7, x - 1, x + 4))
+        b = b.union(g)
+    return b
+
+
+def lid_rail_bolts(p: P):
+    return (p.z_out + p.shell_t + p.lid_flange_t + 4.0, -65.5)
+
+
+def lid_side(p: P, z0, z1):
+    """Side lid piece. Its gussets are short: the track runs right behind them."""
+    yf, t = p.cover_back_y, p.cover_t
+    xi = p.x_out + p.shell_t + 0.2
+    d = p.lid_flange_d
+    b = box(p.x_out, -p.trim_inner, yf, yf + t, z0, z1)
+    b = b.union(box(xi, xi + p.lid_flange_t, yf - d, yf + 0.01, z0, z1))
+    for z in (z0, z1 - 3.0):
+        g = box(xi, xi + 11.8, yf - d, yf + 0.01, z, z + 3.0)
+        b = b.union(g.cut(cyl("z", (xi + 8.1, yf - 6.0), 1.7, z - 1, z + 4)))
+    return b
+
+
+# ---- aluminum tube ring and steel hinge arms
+def ring_parts(p: P):
+    """The four tubes, as (name, solid): top and bottom run through, the sides fit between them."""
+    i, w, t = p.rib_inset, p.ring_w, p.ring_wall
+    y0, y1 = p.y_shell, -p.frame_depth
+    L, H = p.W - 2 * i, p.H - 2 * i
+    rail = box(0, L, y0, y1, 0, w).cut(box(-1, L + 1, y0 + t, y1 - t, t, w - t))
+    side = box(0, w, y0, y1, 0, H - 2 * w).cut(box(t, w - t, y0 + t, y1 - t, -1, H))
+    for z in wire_zs(p):
+        side = side.cut(cyl("x", ((y0 + y1) / 2, z - i - w), 6.0, -1, w + 1))
+    return [("tube_bottom", rail.translate((i, 0, i))), ("tube_top", rail.translate((i, 0, p.H - i - w))),
+            ("tube_right", side.translate((i, 0, i + w))), ("tube_left", side.translate((p.W - i - w, 0, i + w)))]
+
+
+def ring_braces(p: P):
+    """4 in steel corner braces in the inside corners of the ring, drawn at the bottom right."""
+    r, y = p.ring_in, (p.y_shell - p.frame_depth) / 2
+    return box(r, r + 102, y - 12.7, y + 12.7, r, r + 3).union(box(r, r + 3, y - 12.7, y + 12.7, r, r + 102))
+
+
+def hinge_bolt_y(p: P):
+    return p.y_pivot - p.knuckle_r - 8.0
+
+
+def hinge_arm(p: P, i):
+    """1/8 x 1-1/2 in steel bar with one bend, drawn on the bottom unit (build.py turns it to the top): the
+    long leg lies flush in the back of the box and screws to the tube, the short one sits on the box under
+    the hinge leaf."""
+    x0, x1 = rail_x(p, i)
+    xm, w, t = (x0 + x1) / 2, p.hinge_arm_w / 2, p.hinge_arm_t
+    y1 = p.y_shell
+    a = box(xm - w, xm + w, y1 - t, y1, p.z_out - t, p.ring_in)
+    a = a.union(box(xm - w, xm + w, y1 - t, p.y_pivot - p.knuckle_r, p.z_out - t, p.z_out))
+    for dx in (-10.0, 10.0):
+        a = a.cut(cyl("z", (xm + dx, hinge_bolt_y(p)), 2.2, p.z_out - t - 1, p.z_out + 1))
+        for dz in (-6.0, 6.0):
+            a = a.cut(csk("y", (xm + dx, p.rib_inset + p.ring_w / 2 + dz), y1 - t, 1, 5.0, 9.4))
+    return a
+
+
+# ---------------------------------------------------------------- flip-up carrier (structure = "wood")
 def carrier(p: P):
     """Light wooden frame behind everything, perimeter only: 1x6 rails and stiles laid flat, half-lapped
     at the corners. The corner blocks, motor blocks, box brackets and trim standoffs screw to it instead
@@ -569,25 +852,25 @@ def rib(p: P):
             .cut(box(i + t, p.W - i - t, y0 - 1, y1 + 1, i + t, p.H - i - t)))
 
 
-def hinge_len(p: P):
-    return 1829.0                                                   # 72 in
-
-
 def hinge_leaves(p: P, moving: bool):
-    """1-1/2 in x 72 in steel piano hinge, one leaf on the carrier's top edge (moving) and one under the
-    wall ledger, knuckle in front, clear of the roller and the box brackets."""
-    x0, x1 = (p.W - hinge_len(p)) / 2, (p.W + hinge_len(p)) / 2
-    y0 = p.y_wall - p.carrier_t + 0.5
-    if moving:
-        return box(x0, x1, y0, p.y_wall, p.z_pivot, p.z_pivot + 1.2)
-    b = box(x0, x1, y0, p.y_wall, p.z_pivot + p.hinge_gap - 1.2, p.z_pivot + p.hinge_gap)
-    return b.union(cyl("x", (p.y_pivot, p.z_hinge), p.knuckle_r, x0, x1))
+    """1-1/2 in steel piano hinges (two 30 in; wood: one 72 in), one leaf on the hinge arms (wood: the
+    carrier's top edge) and one under the wall ledger, knuckle in front."""
+    y0, y1 = p.y_real_wall + 0.5, p.y_real_wall + p.carrier_t
+    out = None
+    for x0, x1 in p.hinge_spans:
+        if moving:
+            b = box(x0, x1, y0, y1, p.z_pivot, p.z_pivot + 1.2)
+        else:
+            b = box(x0, x1, y0, y1, p.z_pivot + p.hinge_gap - 1.2, p.z_pivot + p.hinge_gap)
+            b = b.union(cyl("x", (p.y_pivot, p.z_hinge), p.knuckle_r, x0, x1))
+        out = b if out is None else out.union(b)
+    return out
 
 
 def ledger(p: P):
-    """Wall ledger above the carrier (1x4 on the wall); the hinge joins it to the carrier top rail."""
+    """Wall ledger above the box (1x4 on the wall), 19 mm thick like the carrier."""
     xo = cover_x_out(p)
-    return box(xo, p.W - xo, p.y_real_wall, p.y_wall, p.z_pivot + p.hinge_gap, p.z_pivot + p.hinge_gap + p.ledger_w)
+    return box(xo, p.W - xo, p.y_real_wall, p.y_real_wall + p.carrier_t, p.z_pivot + p.hinge_gap, p.z_pivot + p.hinge_gap + p.ledger_w)
 
 
 # ---------------------------------------------------------------- screws, axles and tool paths (checks only)
@@ -626,14 +909,74 @@ def fastener_checks(p: P):
     out.append(("  nylock in its trap", hexprism("y", c, 8.0, y_nut - 5.2, y_nut - 0.1), ["corner_block"]))
     out.append(("  nylock slides in from the end", box(xt - 4.0, xt + 4.0, y_nut - 5.2, y_nut - 0.1, p.z_unit_bottom - 20, p.z_i), ["corner_block"]))
     # roller dowel, slid in from outside; spring spool post
-    out.append(("roller dowel path from outside", cyl("x", (p.y_roller, p.z_roller), 4.0, p.x_cheek_in - 10 - p.dowel_len, p.x_cheek_in - p.bearing_w), ["corner_block", "extrusion_2020x400", "belt"]))
+    out.append(("roller dowel path from outside", cyl("x", (p.y_roller, p.z_roller), 4.0, p.x_cheek_in - 10 - p.dowel_len, p.x_cheek_in - p.bearing_w), ["corner_block", "extrusion_2020x400", "belt", "shell_corner"]))
     out.append(("spool post M5 x 50 head and washer", cyl("x", (p.y_roller, p.z_spool), 5.0, p.x_cheek_in - p.cheek_t - 6, p.x_cheek_in - p.cheek_t - 0.01), ["corner_block"]))
     # back shoe screws with their springs (travel with the carriage)
     if p.guide == "slides":
         y0 = yt - p.ext / 2 - p.arm_gap_back - p.arm_t_back + p.shoe_spring_seat - p.shoe_spring_set
         for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):
             out.append((f"back shoe spring and screw, z {dz:+.0f}", cyl("y", (xt, p.z_c0 + dz), 2.75, y0 - 3, y0 + p.shoe_spring_set - 0.01), ["carriage", "corner_block", "motor_block", "frame", "roller_plug", "*travel"]))
+    if p.printed:
+        return out + box_fasteners(p)
     # wall screws, #8 pan head
     for (x, z) in wall_screws(p):
         out.append((f"corner block wall screw ({x:.0f}, {z:.0f}) driver path", cyl("y", (x, z), 3.5, p.y_wall + 5, p.y_wall + 160), ["corner_block", "extrusion_2020x400"]))
+    return out
+
+
+def box_fasteners(p: P):
+    """Bolts that hold the printed box together and the blocks to it."""
+    out = []
+    ys, yi, yf = shell_y(p)
+    yw = p.y_wall
+    near = ["corner_block", "motor_block", "extrusion_2020x400", "motor_17HS16", "belt", "fabric", "roller_plug", "spool",
+            "tube_ring", "ring_brace", "frame", "shell_corner", "shell_rail", "shell_side", "shell_side_motor", "box_front", "side_trim"]
+    for (x, z) in wall_screws(p):
+        out.append((f"corner block nut M4 ({x:.0f}, {z:.0f})", hexprism("y", (x, z), 7.0, yw + 5 - M4_TRAP + 0.05, yw + 5 - 0.15), ["corner_block"]))
+        out.append(("  M4 x 10 end", cyl("y", (x, z), 2.0, ys, ys + 10.0), near + ["wall"]))
+    for (x, z) in motor_screws(p):
+        out.append((f"motor block nut and driver ({x:.0f}, {z:.0f})", cyl("y", (x, z), 5.0, yw + 5.01, yw + 90), ["motor_block", "extrusion_2020x400", "carriage", "motor_17HS16", "shell_side_motor"]))
+        out.append(("  M4 x 16", cyl("y", (x, z), 2.0, ys, ys + 16.0), near))
+    # joint bolts M4 x 16: head one side, nut the other, 60 mm of hex key
+    zc = p.z_out + p.shell_t + p.joint_h / 2
+    xj = rail_x(p, 0)[1]
+    for dy in RAIL_BOLTS_Y:
+        c = (yi + dy, zc)
+        out.append((f"bottom joint bolt, y {c[0]:.0f}", cyl("x", c, 3.6, xj - p.joint_t - 4.2, xj - p.joint_t - 0.01), near + ["hem_bar"]))
+        out.append(("  nut and washer", cyl("x", c, 4.5, xj + p.joint_t + 0.01, xj + p.joint_t + 8), near + ["hem_bar"]))
+        out.append(("  hex key", cyl("x", c, 1.8, xj - p.joint_t - 24, xj - p.joint_t - 4.2), near + ["hem_bar"]))
+    for zj in (side_z(p, 0)[0], side_z(p, 0)[1]):
+        for dx, dy in SIDE_BOLTS:
+            c = (p.x_out + p.shell_t + dx, yi + dy)
+            mv = near + ["carriage", "slide_shoes", "bar_shoe", "hem_bar", "*travel_of_moving"]
+            out.append((f"side joint bolt ({c[0]:.0f}, {c[1]:.0f}) at z {zj:.0f}", cyl("z", c, 3.6, zj - p.joint_t - 4.2, zj - p.joint_t - 0.01), mv))
+            out.append(("  nut and washer", cyl("z", c, 4.5, zj + p.joint_t + 0.01, zj + p.joint_t + 8), mv))
+            out.append(("  hex key", cyl("z", c, 1.8, zj + p.joint_t + 0.01, zj + p.joint_t + 24) if zj < 100 else
+                        cyl("z", c, 1.8, zj - p.joint_t - 24, zj - p.joint_t - 4.2), mv))
+    # lid screws M3 x 8 through the outer wall, and the M3 bolts between lid pieces
+    yl = yf - p.lid_flange_d / 2
+    x0, x1 = rail_x(p, 0)
+    for x in [x for x in lid_holes(x0, x1) if x > 5.0]:
+        out.append((f"lid screw M3 x 8, x {x:.0f}", cyl("z", (x, yl), 1.5, p.z_out + 0.1, p.z_out + 8.1), [n for n in near if n != "box_front"] + ["hem_bar"]))
+    zs = [-20.0] + [z for j in (0, 1) for z in lid_holes(*side_z(p, j))]
+    for z in zs:
+        out.append((f"side lid screw M3 x 8, z {z:.0f}", cyl("x", (yl, z), 1.5, p.x_out + 0.1, p.x_out + 8.1), [n for n in near if n != "side_trim"] + ["carriage", "*travel_of_moving"]))
+    xl = lid_rail_x(p)[0][1]
+    for z in lid_rail_bolts(p):
+        out.append((f"lid joint bolt M3 x 10, z {z:.0f}", cyl("x", (yf - 6.0, z), 3.0, xl - 3 - 5, xl - 3.01), near + ["hem_bar"]))
+    for zl in (lid_side_z(p)[0][1], lid_side_z(p)[1][1]):
+        c = (p.x_out + p.shell_t + 0.2 + 8.1, yf - 6.0)
+        out.append((f"side lid joint bolt M3 x 10, z {zl:.0f}", cyl("z", c, 2.9, zl - 3 - 5, zl - 3.01).union(cyl("z", c, 2.9, zl + 3.01, zl + 8)), near + ["carriage", "slide_shoes", "*travel_of_moving"]))
+    return out
+
+
+def hinge_fasteners(p: P, i):
+    """Hinge arm bolts at mid span: M4 nuts inside the box, over the roller."""
+    xm = sum(rail_x(p, i)) / 2
+    out = []
+    for dx in (-10.0, 10.0):
+        c = (xm + dx, hinge_bolt_y(p))
+        zi = p.z_out + p.shell_t
+        out.append((f"hinge arm nut M4 ({dx:+.0f})", cyl("z", c, 4.1, zi + 0.01, zi + 5.0), ["shell_rail_hinge", "fabric", "hem_bar", "tube_ring", "box_front"]))
+        out.append(("  wrench from the front", box(xm + dx - 6.0, xm + dx + 6.0, c[1] - 6.0, p.cover_back_y + 60, zi + 0.6, zi + 4.0), ["shell_rail_hinge", "fabric", "hem_bar"]))
     return out

@@ -25,7 +25,25 @@ class P:
     frame_border: float = 0.0       # visible border outside the image, each side (0 = wrapped frame)
     frame_board_w: float = 63.5     # 1x3 actual width (behind the fabric)
     frame_depth: float = 19.05      # 1x3 actual thickness: wall side of the frame to the screen face
-    screen_standoff: float = 38.1   # 1x2 on edge (rib) between the screen frame and the carrier
+    screen_standoff: float = 38.1   # aluminum tube (or the 1x2 rib) between the screen frame and the back of the box
+    # ---------------- structure ----------------
+    # "printed": 3D printed box around the mechanism (back, outer edge, screw-on front lid) on a ring of
+    # aluminum tube. "wood": the earlier 1x6 backing frame with MDF fronts.
+    structure: str = "printed"
+    shell_t: float = 3.0            # printed box walls
+    shell_max: float = 320.0        # longest box section: H2S bed (340 x 320). Use 250 to print all of it on a P2S
+    lid_max: float = 250.0          # longest lid piece: fits a P2S (256 x 256)
+    joint_t: float = 4.0            # end flanges, bolted together with M4
+    joint_h: float = 21.0           # flange height off the outer wall (stays 5 mm under the roller)
+    lid_flange_d: float = 12.0      # lid flange depth, tucked inside the outer wall
+    lid_flange_t: float = 4.5
+    wall_gap: float = 2.0           # felt pads between the box and the wall
+    ring_w: float = 25.4            # 1 x 1.5 x 0.062 in 6063 tube (same stock as the hem bars), 1.5 in deep
+    ring_wall: float = 1.575
+    hinge_arm_w: float = 38.1       # steel flat bar, 1/8 x 1-1/2 in: from the top tube up to the hinge
+    hinge_arm_t: float = 3.175
+    hinge_len: float = 762.0        # two 1-1/2 x 30 in steel piano hinges
+    module_pad: float = 0.0         # raises the corner and motor blocks off the back of the box (2 mm at 135 in)
     # ---------------- flip-up carrier (whole screen + masking swings up on a top hinge) ----------------
     flip: bool = True               # False: corner blocks screw straight to the wall
     carrier_t: float = 19.05        # 1x6 poplar or pine laid flat (actual 0.75 x 5.5 in)
@@ -36,24 +54,25 @@ class P:
     ledger_w: float = 88.9          # wall ledger (1x4)
     hinge_gap: float = 3.0          # rail top edge to ledger: two leaves of a 1-1/2 in piano hinge
     knuckle_r: float = 3.0          # EST piano hinge knuckle radius; the pivot sits this far in front of the carrier face
-    # gas struts, hidden behind the screen inside the stiles (RecPro 20 in, 120 lb: 508 mm open, 305 mm closed)
+    # gas struts, hidden behind the screen inside the side tubes (RecPro 20 in, 120 lb: 508 mm open, 305 mm closed)
     strut_n: float = 534.0          # N each
     strut_open: float = 508.0
     strut_closed: float = 305.0
-    strut_wall: float = 262.0       # wall pivot, below the hinge line
-    strut_stile: float = 577.0      # stile pivot, below the hinge line
+    strut_wall: float = 205.0       # wall pivot, below the hinge line
+    strut_stile: float = 525.0      # pivot on the side tube, below the hinge line
     strut_stop: float = 60.0        # deg, open position the struts and the chain are set for
     swing_max: float = 90.0         # deg, swing the clearance check covers
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
     image_overlap: float = 3.5      # bar overlaps the image edge by this at a preset (covers the bar sag, 3.4 mm worst case at 135 in)
 
     # ---------------- velvet covers (stealth) ----------------
-    # 1x6 primed MDF (actual 0.75 x 5.5 in) ripped to width, wrapped in black velvet
-    cover_t: float = 19.05
-    box_h: float = 82.0             # top/bottom boards: 1x6 ripped to 82 mm
-    trim_w: float = 110.0           # side boards: 1x6 ripped to 110 mm
+    # front lids, wrapped in black velvet
+    cover_t: float = 3.0            # printed lid (wood version: 19.05)
+    box_h: float = 83.0             # top/bottom fronts (wood version: 1x6 ripped to 82 mm)
+    trim_w: float = 110.0           # side fronts
     cover_edge_gap: float = 5.0     # cover edge stays this far outside the image (projector shadow)
     trim_inner: float = 5.0         # side trim inner edge, from the image edge (no screen border to hide behind)
+    velvet_gap: float = 1.5         # printed top and bottom lids stop this short of the side lids: room for the wrapped velvet
 
     # ---------------- 2020 V-slot track ----------------
     track_len: float = 400.0        # buy 400 mm precut: no cutting
@@ -172,7 +191,16 @@ class P:
     # ---------------- general ----------------
     clr: float = 0.2                # printed fit clearance per side
 
+    def __post_init__(self):
+        if self.structure == "wood":
+            self.cover_t, self.box_h, self.module_pad = 19.05, 82.0, 0.0
+            self.strut_wall, self.strut_stile = 262.0, 577.0        # 8 kg heavier: needs the longer lever
+
     # ================= derived =================
+    @property
+    def printed(self):
+        return self.structure == "printed"
+
     @property
     def W(self):
         return self.diag_in * 25.4 * 0.8716
@@ -301,20 +329,23 @@ class P:
 
     @property
     def z_pivot(self):
-        """Hinge line: top edge of the carrier, level with the top of the velvet surround."""
-        return self.H + self.cover_edge_gap + self.box_h
+        """Where the moving hinge leaf sits: on the steel arms over the box (wood: the carrier's top edge)."""
+        return self.H + self.cover_edge_gap + self.box_h + (self.hinge_arm_t if self.printed else 0.0)
 
     @property
     def y_pivot(self):
-        return self.y_wall + self.knuckle_r
+        """Just in front of the ledger face, so nothing that swings can reach the ledger."""
+        return self.y_real_wall + self.carrier_t + self.knuckle_r
 
     @property
     def z_hinge(self):
-        """Hinge axis: midway between the rail top edge and the ledger."""
+        """Hinge axis: midway between the two leaves."""
         return self.z_pivot + self.hinge_gap / 2
 
     @property
     def y_real_wall(self):
+        if self.printed:
+            return self.y_shell - self.shell_t - self.wall_gap
         return self.y_wall - (self.carrier_t if self.flip else 0.0)
 
     @property
@@ -368,8 +399,76 @@ class P:
         return self.frame_depth + self.screen_standoff
 
     @property
-    def y_wall(self):
+    def y_shell(self):
+        """Inside face of the printed back (wood: the carrier's front face). The tube sits on it."""
         return -self.frame_face_to_wall
+
+    @property
+    def y_wall(self):
+        """Face the corner and motor blocks sit on."""
+        return self.y_shell + self.module_pad
+
+    # ---- printed box and tube ring ----
+    @property
+    def z_out(self):
+        """Outer face of the bottom box."""
+        return -(self.cover_edge_gap + self.box_h)
+
+    @property
+    def x_out(self):
+        """Outer face of the right side box."""
+        return -(self.trim_inner + self.trim_w)
+
+    @property
+    def ring_in(self):
+        """Inner face of the tube ring, from the image edge; the printed back ends here."""
+        return self.rib_inset + self.ring_w
+
+    @property
+    def n_rail(self):
+        """Box sections along the top (or bottom), corners included."""
+        return math.ceil((self.W - 2 * self.x_out) / self.shell_max)
+
+    @property
+    def seg_rail(self):
+        return (self.W - 2 * self.x_out) / self.n_rail
+
+    @property
+    def n_side(self):
+        """Box sections along a side, between the corners. No joint may land behind a motor block."""
+        span = self.H - 2 * self.ring_in
+        lo, hi = self.z_te - 44.0 - 8.0, self.z_p + self.motor_w / 2 + 14.0
+        n = max(4, math.ceil(span / self.shell_max))
+        while any(lo < self.ring_in + j * span / n < hi for j in range(1, n)):
+            n += 1
+        return n
+
+    @property
+    def seg_side(self):
+        return (self.H - 2 * self.ring_in) / self.n_side
+
+    @property
+    def motor_seg(self):
+        """Which side section (counted from the corner) carries the motor block."""
+        return int((self.z_p - self.ring_in) // self.seg_side)
+
+    @property
+    def hinge_segs(self):
+        """Top sections that carry a steel hinge arm at their middle. Two 30 in hinges, each starting at the
+        section next to a corner: hinges near the ends halve the droop compared with one in the middle."""
+        k = int((self.hinge_len - self.hinge_arm_w - 5) // self.seg_rail)
+        n = self.n_rail
+        return sorted(set(range(1, 2 + k)) | set(range(n - 2 - k, n - 1)))
+
+    @property
+    def hinge_spans(self):
+        """x ranges of the piano hinges."""
+        if not self.printed:
+            return [((self.W - 1829.0) / 2, (self.W + 1829.0) / 2)]         # one 72 in hinge
+        k = int((self.hinge_len - self.hinge_arm_w - 5) // self.seg_rail)
+        c = self.x_out + (1.5 + k / 2) * self.seg_rail
+        a, b = c - self.hinge_len / 2, c + self.hinge_len / 2
+        return [(a, b), (self.W - b, self.W - a)]
 
     @property
     def z_unit_bottom(self):
@@ -502,18 +601,24 @@ def checks(p: P):
                 f"loop {p.belt_loop:.0f}, 4 corners = {4 * p.belt_cut / 1000:.2f} m"))
     unit_h = -p.z_unit_bottom
     cov_tb = p.cover_edge_gap + p.box_h
-    out.append(("Mechanism below the image edge (mm)", f"{unit_h:.0f}", unit_h <= cov_tb - 2,
+    wt = p.shell_t + 0.4 if p.printed else 2.0
+    out.append(("Mechanism below the image edge (mm)", f"{unit_h:.1f}", unit_h <= cov_tb - wt - 1,
                 f"velvet border {cov_tb:.0f} mm top and bottom"))
     side_w = -p.x_corner_out
     cov_s = p.trim_inner + p.trim_w
-    out.append(("Mechanism outside the side image edge (mm)", f"{side_w:.0f}", side_w <= cov_s - 2,
+    out.append(("Mechanism outside the side image edge (mm)", f"{side_w:.1f}", side_w <= cov_s - wt - 1,
                 f"velvet border {cov_s:.0f} mm at the sides"))
     roll_back = p.y_roller - p.roll_max_d / 2 - 1.0
     out.append(("Roller back to wall (mm)", f"{roll_back - p.y_wall:.1f}", roll_back - p.y_wall >= 3,
                 "roller sits behind the parked bar, partly behind the screen face"))
     motor_back = p.y_motor_face - p.motor_len
     out.append(("Motor back to wall (mm)", f"{motor_back - p.y_wall:.1f}", motor_back - p.y_wall >= 5,
-                f"{'carrier face' if p.flip else 'wall'} {p.frame_face_to_wall:.1f} mm behind the screen face: 1x3 frame + 1x2 rib"))
+                f"mounting face {-p.y_wall:.1f} mm behind the screen face"))
+    out.append(("Front of the surround, off the wall (mm)", f"{p.cover_back_y + p.cover_t - p.y_real_wall:.0f}", True,
+                "printed box on aluminum tube" if p.printed else "wood backing and MDF fronts: 132"))
+    if p.printed:
+        out.append(("Longest box section (mm)", f"{max(p.seg_rail, p.seg_side):.0f}", max(p.seg_rail, p.seg_side) <= 330,
+                    f"{2 * p.n_rail + 2 * p.n_side} sections: {2 * p.n_rail} of {p.seg_rail:.0f} mm (H2S), {2 * p.n_side} of {p.seg_side:.0f} mm"))
     return out
 
 

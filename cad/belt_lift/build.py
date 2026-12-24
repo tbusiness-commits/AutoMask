@@ -97,6 +97,9 @@ def printed_parts(p: P):
         "roller_plug": (flat(pt.roller_plug(p), neg_x_down), 4, "PETG", "tube end with its bearing and the spring's cone, same part at all four roller ends"),
         "spring_anchor": (flat(pt.spring_anchor(p), plate_down), 2, "PETG", "holds the inner end of the spring on the axle"),
         "axle_ring": (flat(pt.axle_ring(p), neg_x_down), 2, "PETG", "carries the inner end of the axle in the tube"),
+        # belt pulleys stand on their flat side, so the teeth are drawn by the outer wall and nothing needs support
+        "pulley_20T": (flat(pt.pulley(p), [("x", -90)]), 4, "PETG", "GT2 drive pulley on the motor shaft, same part at all four corners"),
+        "idler_20T": (flat(pt.idler(p), [("x", -90)]), 4, "PETG", "GT2 idler for two 693ZZ bearings, same part at all four corners"),
         "bumper": (flat(pt.bumper(), []), 8, "TPU 95A", "soft end stops, 2 per track"),
         **shell_print_parts(p),
         "slot_fit_test": (flat(fit, []), 1, "PETG", "print first, test in your V-slot"),
@@ -237,7 +240,8 @@ def corner_set(p: P):
         ("corner_block", pt.corner_block(p), "printed"), ("motor_block", pt.motor_block(p), "printed"),
         ("carriage", pt.carriage(p), "printed"), ("bar_shoe", pt.bar_shoe(p), "printed"),
         ("extrusion_2020x400", pt.extrusion(p), "anod"), ("motor_17HS16", pt.motor(p), "motor"),
-        ("pulley_20T", pt.pulley(p), "alu"), ("idler_20T", pt.idler(p), "alu"),
+        ("pulley_20T", pt.pulley(p), "printed"), ("pulley_screw", pt.pulley_screw(p), "steel"), ("idler_20T", pt.idler(p), "printed"),
+        ("idler_bearings", pt.idler_axle(p)[0], "steel"), ("idler_screw", pt.idler_axle(p)[1], "steel"),
         ("slide_shoes", pt.slide_shoes(p), "shoe"), ("wire_block", pt.wire_block(p), "printed"), ("wire_bolt", pt.bar_wire(p)[0], "steel"),
         ("belt", pt.belt(p), "belt"),
     ]
@@ -344,7 +348,7 @@ def roller_end_check(p: P):
 def module_check(p: P, base):
     """Each corner module is put together on the bench and dropped into the box from the front: move it out step by step
     and look for anything in its way. Returns the clashes."""
-    module = ["corner_block", "motor_block", "extrusion_2020x400", "motor_17HS16", "pulley_20T", "idler_20T", "belt", "carriage", "slide_shoes"]
+    module = ["corner_block", "motor_block", "extrusion_2020x400", "motor_17HS16", "pulley_20T", "pulley_screw", "idler_20T", "idler_screw", "belt", "carriage", "slide_shoes"]
     box = ["shell_corner", "shell_rail", "shell_side", "shell_side_motor", "tube_ring", "ring_brace", "frame", "screen"]
     out = []
     for dy in (1, 3, 6, 10, 15, 20, 27, 34, 42, 50, 60, 70, 80, 95):
@@ -406,7 +410,7 @@ def clearance_check(p: P, base):
     # contacts that are meant to be there (stand-ins are simplified: plain slots, belt strips)
     ok = {frozenset(x) for x in [
         ("carriage", "extrusion_2020x400"), ("carriage", "belt"), ("slide_shoes", "extrusion_2020x400"), ("slide_shoes", "carriage"),
-        ("motor_17HS16", "pulley_20T"), ("pulley_20T", "belt"), ("idler_20T", "belt"),
+        ("pulley_20T", "belt"), ("idler_20T", "belt"), ("idler_bearings", "idler_screw"),
         ("hem_bar", "bar_shoe"), ("wire_bolt", "wire_block"), ("wire_bolt", "bar_wire"), ("fabric", "roller_tube"),
         ("roller_plug", "roller_spring"), ("screen", "frame")]}
     clashes = []

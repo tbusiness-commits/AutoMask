@@ -40,6 +40,11 @@ def hexprism(axis, c, af, a0, a1):
     return cq.Workplane("XY").polygon(6, d).extrude(h).translate((c[0], c[1], a0))
 
 
+def hexprism_up(c, af, y0, y1):
+    """Hex along y with a corner up: the way a nut comes to rest in a slot it slid up in."""
+    return hexprism("y", (0, 0), af, y0, y1).rotate((0, 0, 0), (0, 1, 0), 90).translate((c[0], 0, c[1]))
+
+
 def slot_y(xc, yc, zc, half_len, r, x0, x1):
     """Obround hole along x, elongated in y."""
     w = cq.Workplane("YZ").slot2D(2 * half_len + 2 * r, 2 * r, 0).extrude(x1 - x0)
@@ -49,8 +54,9 @@ def slot_y(xc, yc, zc, half_len, r, x0, x1):
 M3, M4, M5 = 3.4, 4.5, 5.5          # clearance hole diameters
 M3_NUT, M4_NUT, M5_NUT = 5.7, 7.2, 8.2   # across flats, with clearance
 M4_TRAP = 3.4                        # M4 nut trap depth in the corner block's wall plate
-# idler axle: head sink, web behind the idler slot, nylock trap depth
-IDLER_SINK, IDLER_WEB, IDLER_NUT = 5.4, 6.0, 5.6
+# idler axle M3 x 20: hole for its head, web behind the idler slot, M3 lock nut trap depth
+IDLER_HEAD, IDLER_WEB, IDLER_NUT = 6.0, 5.5, 4.4
+IDLER_IN = 0.6                       # more room in front, to get the idler past the boss from the side
 
 
 # ---------------------------------------------------------------- corner block
@@ -80,15 +86,17 @@ def corner_block(p: P):
     # rest for the free edge of the side lid, under the parked bar (a square of reclosable fastener goes on it)
     body = body.union(box(xc0, xc1, ys, shell_y(p)[2] - 2.5, zb, p.z_bar_c - p.bar_h / 2 - 2.0))
     body = body.cut(box(xt - s, xt + s, yt - s, yt + s, p.z_tb, ztop + 1))
-    # idler slot through the block (belt band); idler axle M5 x 30 from the front, head sunk flush so it
-    # clears the velvet lids, nylock dropped into a trap from the block's outer end
+    # idler slot through the block (belt band). The idler's axle is an M3 x 20 from the front: its head goes through the
+    # front wall and holds the inner rings of the two bearings on a small boss at the back of the slot, so nothing else
+    # touches. Lock nut dropped into a trap from the block's outer end
     iw = p.idler_w / 2 + 0.6
-    body = body.cut(box(xt - so - 1, xt + so + 1, yt - iw, yt + iw, p.z_i - p.idler_od / 2 - 1.0, p.z_tb + 0.01))
-    body = body.cut(cyl("y", (xt, p.z_i), M5 / 2, yw0 - 1, yt + so + 1))
-    body = body.cut(cyl("y", (xt, p.z_i), 4.6, yt + so - IDLER_SINK, yt + so + 1))
+    body = body.cut(box(xt - so - 1, xt + so + 1, yt - iw, yt + iw + IDLER_IN, p.z_i - p.idler_room / 2 - 1.0, p.z_tb + 0.01))
+    body = body.union(cyl("y", (xt, p.z_i), 2.6, yt - iw - 0.5, yt - p.brg_w))
+    body = body.cut(cyl("y", (xt, p.z_i), M3 / 2, yw0 - 1, yt + so + 1))
+    body = body.cut(cyl("y", (xt, p.z_i), IDLER_HEAD / 2, yt + iw - 1, yt + so + 1))
     y_nut = yt - iw - IDLER_WEB
-    body = body.cut(hexprism("y", (xt, p.z_i), M5_NUT, y_nut - IDLER_NUT, y_nut))
-    body = body.cut(box(xt - M5_NUT / 2, xt + M5_NUT / 2, y_nut - IDLER_NUT, y_nut, zb - 1, p.z_i))
+    body = body.cut(hexprism_up((xt, p.z_i), M3_NUT, y_nut - IDLER_NUT, y_nut))
+    body = body.cut(box(xt - M3_NUT / 2, xt + M3_NUT / 2, y_nut - IDLER_NUT, y_nut, zb - 1, p.z_i))
     body = body.cut(cyl("z", bumper_xy(p), 4.1, p.z_bumper_bot_top - 10.0, ztop))     # TPU soft stop, under the carriage's back arm
 
     # slot for the roller's dead axle, open to the front: the M8 nut (or bolt head) at the end of the axle drops in
@@ -96,7 +104,7 @@ def corner_block(p: P):
     body = body.cut(box(xc1 - p.nut_slot, xc1 + 1, yr - p.nut_af / math.sqrt(3) - 0.3, yt + 60, zr - half, zr + half))
     zn = zr - half - 3.5
     body = body.cut(cyl("z", (xs, ys), M4 / 2, zn - 8.0, z_lip + 1))
-    body = body.cut(box(xs - M4_NUT / 2, xc1 + 1, ys - M4_NUT / 2, ys + M4_NUT / 2, zn - M4_TRAP, zn))
+    body = body.cut(box(xs - M4_NUT / math.sqrt(3) - 0.1, xc1 + 1, ys - M4_NUT / 2, ys + M4_NUT / 2, zn - M4_TRAP, zn))   # to the nut's corner
     # hall sensor (TO-92, flat side forward) in the front of the upper lip: the magnet slides past it. Leads go up and back
     xh, zh, yh = x_magnet(p), p.z_hall, p.carriage_back - p.hall_gap
     body = body.cut(box(xh - 2.3, xh + 2.3, yh - 1.7, yh + 1, zh - 1.8, zh + 1.8))
@@ -460,6 +468,100 @@ def roller_spring(p: P, coils=True, hand=1):
     return cq.Workplane(obj=cq.Compound.makeCompound(out))
 
 
+def turned(pts):
+    """Solid of revolution about z from (radius, z) points."""
+    return cq.Workplane("XZ").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0))
+
+
+def gt2_teeth(p: P, z0, z1):
+    """Solid toothed cylinder for the 2 mm GT2 belt, standing on z. The grooves follow the belt's own tooth (0.75 high,
+    tip R0.555, flanks R1.0 centered 0.4 off the middle) with tooth_gap of room all round."""
+    r_land = p.pitch_d / 2 - p.belt_pld
+    h, tip, flank, off, edge = p.belt_tooth_h, 0.555, 1.0, 0.4, 0.15
+    c_tip = (0.0, r_land - (h - tip))
+    c_fl = (-off, c_tip[1] + math.sqrt((flank - tip) ** 2 - off ** 2))
+    r_tip, r_fl = tip + p.tooth_gap, flank + p.tooth_gap
+    # rounded edge of the land: inside the land circle, touching the flank circle from outside
+    a, b, d = r_land - edge, r_fl + edge, math.hypot(*c_fl)
+    k = (a * a - b * b + d * d) / (2 * d)
+    q = math.sqrt(a * a - k * k)
+    c_ed = max(((k * c_fl[0] - s * q * c_fl[1]) / d, (k * c_fl[1] + s * q * c_fl[0]) / d) for s in (1, -1))
+    at = lambda c, r, t: (c[0] + r * math.cos(t), c[1] + r * math.sin(t))
+    ang = lambda c, u: math.atan2(u[1] - c[1], u[0] - c[0])
+    t0, t1, t2 = ang((0, 0), c_ed), ang(c_fl, c_ed), ang(c_fl, c_tip)
+    # right half of a groove at 12 o'clock: corner points from the land to the bottom, and a point on each arc between
+    pts = [at((0, 0), r_land, t0), at(c_fl, r_fl, t1), at(c_fl, r_fl, t2), (0.0, c_tip[1] - r_tip)]
+    mids = [at(c_ed, edge, (t0 + t1 + math.pi) / 2), at(c_fl, r_fl, (t1 + t2) / 2), at(c_tip, r_tip, (t2 - math.pi / 2) / 2)]
+    left = lambda u: (-u[0], u[1])
+    step = 2 * math.pi / p.teeth
+    turn = lambda u, i: (u[0] * math.cos(i * step) + u[1] * math.sin(i * step), u[1] * math.cos(i * step) - u[0] * math.sin(i * step))
+    w = cq.Workplane("XY").moveTo(*left(pts[0]))
+    for i in range(p.teeth):
+        for j in (0, 1, 2):
+            w = w.threePointArc(turn(left(mids[j]), i), turn(left(pts[j + 1]), i))
+        for j in (2, 1, 0):
+            w = w.threePointArc(turn(mids[j], i), turn(pts[j], i))
+        w = w.threePointArc(turn((0.0, r_land), i + 0.5), turn(left(pts[0]), (i + 1) % p.teeth))
+    return w.close().extrude(z1 - z0).translate((0, 0, z0))
+
+
+def belt_wheel(p: P, top):
+    """Toothed ring with a flat flange on the bed; top = (radius, z) points of what sits on the teeth. The second flange
+    is a 45 deg cone, so it prints without support. Returns the solid and the height where the teeth end."""
+    r, z0 = p.pitch_d / 2 - p.belt_pld, p.pulley_belt_from_outer - p.belt_zone / 2
+    z1 = z0 + p.belt_zone
+    rf = p.flange_od / 2
+    w = gt2_teeth(p, z0 - 0.5, z1 + 0.01).union(turned([(0, 0), (rf, 0), (rf, z0 - 0.45), (r, z0), (0, z0)]))
+    return w.union(turned([(0, z1), (r, z1)] + top(r, z1)))
+
+
+def on_shaft(p: P, w, z):
+    """From standing on the bed to its place: flat side toward the room, belt in line with the track."""
+    return w.rotate((0, 0, 0), (1, 0, 0), 90).translate((p.x_t, p.y_t + p.pulley_belt_from_outer, z))
+
+
+def pulley(p: P):
+    """Printed 20T drive pulley, same part at all four corners. D bore; an M3 x 6 set screw in a trapped nut presses on
+    the flat, so there is no play in it."""
+    L, rh, zs = p.pulley_len, p.hub_od / 2, p.pulley_len - p.set_screw_up
+    w = belt_wheel(p, lambda r, z: [(rh, z + rh - r), (rh, L - 0.6), (rh - 0.6, L), (0, L)])
+    flat = p.shaft_flat - 2.5 + p.shaft_fit / 2
+    bore = cyl("z", (0, 0), 2.5 + p.shaft_fit / 2, -1, L + 1).cut(box(-5, 5, flat, 10, -2, L + 2))
+    w = w.cut(bore).cut(cyl("y", (0, zs), M3 / 2, 0, rh + 1))
+    w = w.cut(box(-M3_NUT / 2, M3_NUT / 2, 3.9, 6.6, zs - 3.3, L + 1))                  # nut goes in from the motor end
+    return on_shaft(p, w, p.z_p)
+
+
+def idler(p: P):
+    """Printed 20T idler, same part at all four corners. Two 693ZZ bearings press in from the cone side against a lip that
+    only meets their outer rings."""
+    W, r_b = p.idler_w, (p.brg_od + p.brg_fit) / 2
+    lip = W / 2 - p.brg_w
+    w = belt_wheel(p, lambda r, z: [(r + W - z, W), (0, W)])
+    return on_shaft(p, w.cut(cyl("z", (0, 0), 3.5, -1, W + 1)).cut(cyl("z", (0, 0), r_b, lip, W + 1)), p.z_i)
+
+
+def idler_axle(p: P):
+    """What the idler turns on: (the two bearings, the M3 x 20 with its lock nut)."""
+    c, y0 = (p.x_t, p.z_i), p.y_t + p.brg_w
+    pair = None
+    for y in (p.y_t - p.brg_w, p.y_t):
+        b = cyl("y", c, p.brg_od / 2, y + 0.02, y + p.brg_w - 0.02).cut(cyl("y", c, 1.5, y - 1, y + p.brg_w + 1))
+        pair = b if pair is None else pair.union(b)
+    y_nut = p.y_t - p.idler_w / 2 - 0.6 - IDLER_WEB
+    screw = cyl("y", c, 1.5, y0 - 20.0, y0 + 0.01).union(cyl("y", c, 2.75, y0, y0 + 3.0).cut(hexprism("y", c, 2.5, y0 + 1.5, y0 + 4)))
+    return pair, screw.union(hexprism_up(c, 5.5, y_nut - 4.0, y_nut).cut(cyl("y", c, 1.4, y_nut - 5, y_nut + 1)))
+
+
+def pulley_screw(p: P):
+    """M3 x 6 set screw on the flat of the motor shaft, and its nut in the pulley."""
+    ys = p.y_t + p.pulley_belt_from_outer - p.pulley_len + p.set_screw_up
+    z0 = p.z_p + p.shaft_flat - 2.5
+    s = cyl("z", (p.x_t, ys), 1.5, z0, z0 + 6.0).cut(hexprism("z", (p.x_t, ys), 1.5, z0 + 4.0, z0 + 7))
+    nut = hexprism("z", (0, 0), 5.5, p.z_p + 4.1, p.z_p + 6.5).cut(cyl("z", (0, 0), 1.4, p.z_p, p.z_p + 10))
+    return s.union(nut.rotate((0, 0, 0), (0, 0, 1), 90).translate((p.x_t, ys, 0)))
+
+
 def bumper():
     """TPU 95A soft stop, press fit in an 8.2 mm pocket."""
     return cyl("z", (0, 0), 4.0, 0, 10).cut(cyl("z", (0, 0), 1.8, 1.5, 11))
@@ -483,17 +585,8 @@ def motor(p: P):
     b = box(p.x_t - m, p.x_t + m, y0 - p.motor_len, y0, p.z_p - m, p.z_p + m)
     b = b.edges("|Y").chamfer(3.0)
     b = b.union(cyl("y", (p.x_t, p.z_p), p.motor_boss_d / 2, y0, y0 + p.motor_boss_h))
-    b = b.union(cyl("y", (p.x_t, p.z_p), 2.5, y0, y0 + p.motor_shaft_len))
-    return b
-
-
-def pulley(p: P):
-    y1 = p.y_t + p.pulley_belt_from_outer
-    return cyl("y", (p.x_t, p.z_p), p.pulley_od / 2, y1 - p.pulley_len, y1)
-
-
-def idler(p: P):
-    return cyl("y", (p.x_t, p.z_i), p.idler_od / 2, p.y_t - p.idler_w / 2, p.y_t + p.idler_w / 2)
+    shaft = cyl("y", (p.x_t, p.z_p), 2.5, y0, y0 + p.motor_shaft_len)
+    return b.union(shaft.cut(box(p.x_t - 5, p.x_t + 5, y0 + p.motor_boss_h, y0 + 50, p.z_p + p.shaft_flat - 2.5, p.z_p + 5)))
 
 
 def hem_bar(p: P):
@@ -536,14 +629,18 @@ def fabric_roll(p: P):
 
 
 def belt(p: P):
-    """Belt runs (pitch line) as thin strips, for the picture and the clearance check."""
+    """Belt runs (pitch line) as thin strips, and the turns round the pulley and the idler, for the picture and the
+    clearance check."""
     xt, yt = p.x_t, p.y_t
-    r = p.pitch_d / 2
+    r, y0, y1 = p.pitch_d / 2, yt - p.belt_w / 2, yt + p.belt_w / 2
     out = None
     for sx in (1, -1):
         x = xt + sx * r
-        s = box(x - 0.6, x + 0.6, yt - p.belt_w / 2, yt + p.belt_w / 2, min(p.z_i, p.z_p), max(p.z_i, p.z_p))
+        s = box(x - 0.6, x + 0.6, y0, y1, min(p.z_i, p.z_p), max(p.z_i, p.z_p))
         out = s if out is None else out.union(s)
+    for z, far in ((p.z_p, 1), (p.z_i, -1)):
+        ring = cyl("y", (xt, z), r + 0.6, y0, y1).cut(cyl("y", (xt, z), r - p.belt_pld, y0 - 1, y1 + 1))
+        out = out.union(ring.intersect(box(xt - 20, xt + 20, y0 - 1, y1 + 1, *sorted((z, z + 20 * far)))))
     return out
 
 
@@ -897,15 +994,22 @@ def fastener_checks(p: P):
     zw = p.z_bar_c - p.wire_e
     out.append(("wire bolt M4 x 40 head and washer", cyl("x", (yt, zw), 4.5, p.x_plate_out - 3.8, p.x_plate_out - 0.01), ["bar_shoe", "carriage", "corner_block", "motor_block", "extrusion_2020x400", "belt", "*travel"]))
     out.append(("  7 mm wrench from the front, mask 60 mm in", box(p.x_plate_out - 5.0, p.x_plate_out - 1.0, yt - 8, yt + 100, zw + 52, zw + 68), ["corner_block", "motor_block", "extrusion_2020x400", "belt", "shell_corner", "shell_side"]))
-    # idler axle
-    iw = p.idler_w / 2 + 0.6
-    y_seat = yt + p.ext / 2 + p.clr + 4.0 - IDLER_SINK
-    y_nut = yt - iw - IDLER_WEB
+    # idler axle M3 x 20, on the bench from the front
+    y_seat, y_nut = yt + p.brg_w, yt - p.idler_w / 2 - 0.6 - IDLER_WEB
     c = (xt, p.z_i)
-    out.append(("idler axle M5 x 30 shank", cyl("y", c, 2.5, y_seat - 30, y_seat), ["corner_block"]))
-    out.append(("  head, flush", cyl("y", c, 4.25, y_seat + 0.01, y_seat + 5), ["corner_block", "side_trim", "box_front"]))
-    out.append(("  nylock in its trap", hexprism("y", c, 8.0, y_nut - 5.2, y_nut - 0.1), ["corner_block"]))
-    out.append(("  nylock slides in from the end", box(xt - 4.0, xt + 4.0, y_nut - 5.2, y_nut - 0.1, p.z_unit_bottom - 20, p.z_i), ["corner_block"]))
+    out.append(("idler axle M3 x 20 shank", cyl("y", c, 1.5, y_seat - 20, y_seat), ["corner_block", "idler_20T"]))
+    out.append(("  head on the bearing", cyl("y", c, 2.75, y_seat + 0.01, y_seat + 3), ["corner_block", "idler_20T"]))
+    out.append(("  hex key from the front", cyl("y", c, 1.5, y_seat + 3, y_seat + 60), ["corner_block"]))
+    out.append(("  lock nut in its trap", hexprism_up(c, 5.5, y_nut - 4.1, y_nut - 0.1), ["corner_block"]))
+    out.append(("  lock nut slides in from the end", box(xt - 2.75, xt + 2.75, y_nut - 4.1, y_nut - 0.1, p.z_unit_bottom - 20, p.z_i), ["corner_block"]))
+    y_in = yt - p.idler_w / 2 + 0.85                        # held forward, past the boss
+    out.append(("idler in from the side", box(xt - 60, xt, y_in, y_in + p.idler_w, p.z_i - p.flange_od / 2, p.z_i + p.flange_od / 2), ["corner_block"]))
+    # pulley on the motor shaft: goes on before or after the motor, set screw turned with the pulley in place
+    ys = yt + p.pulley_belt_from_outer - p.pulley_len + p.set_screw_up
+    out.append(("pulley set screw M3 x 6 on its way in", cyl("z", (xt, ys), 1.5, p.z_p + p.shaft_flat - 2.5, p.z_p + 20), ["pulley_20T", "motor_block", "motor_17HS16", "shell_side_motor"]))
+    out.append(("  1.5 mm hex key", cyl("z", (xt, ys), 0.9, p.z_p + 20, p.z_p + 75), ["motor_block", "shell_side_motor", "side_trim"]))
+    out.append(("  its nut slides in from the motor end", box(xt - 2.75, xt + 2.75, ys - 40, ys + 2.75, p.z_p + 4.1, p.z_p + 6.5), ["pulley_20T"]))
+    out.append(("pulley on the shaft from the front", cyl("y", (xt, p.z_p), p.hub_od / 2, p.y_motor_face + p.motor_boss_h + 0.1, yt + 60), ["motor_block", "extrusion_2020x400"]))
     # the whole roller goes in and out through the front, lids off and bar lifted: straight back at its own height
     x_in, yr, zr, n = p.x_cheek_in, p.y_roller, p.z_roller, p.nut_af / 2
     still = ["corner_block", "extrusion_2020x400", "belt", "frame", "tube_ring", "ring_brace", "shell_corner", "shell_rail"]
@@ -917,7 +1021,8 @@ def fastener_checks(p: P):
     out.append(("axle screw M4 x 30 shank", cyl("z", (xs, ys), 2.0, z_lip - 30, z_lip), near))
     out.append(("  head", cyl("z", (xs, ys), 3.5, z_lip + 0.01, z_lip + 4), near))
     out.append(("  hex key from above", cyl("z", (xs, ys), 1.8, z_lip + 4, z_lip + 70), near))
-    out.append(("  nut, slides in from the roller side", box(xs - 3.5, x_in + 12, ys - 3.5, ys + 3.5, zn - 3.3, zn - 0.05), ["corner_block"]))
+    out.append(("  nut, slides in from the roller side", box(xs, x_in + 12, ys - 3.5, ys + 3.5, zn - 3.3, zn - 0.05)
+                .union(hexprism("z", (xs, ys), 7.0, zn - 3.3, zn - 0.05)), ["corner_block"]))
     # back shoe screws with their springs (travel with the carriage)
     y0 = yt - p.ext / 2 - p.arm_gap_back - p.arm_t_back + p.shoe_spring_seat - p.shoe_spring_set
     for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):

@@ -110,6 +110,33 @@ def inside_scenes(p: P, d):
     a.export(os.path.join(d, "inside_bar.glb"), tolerance=0.05, angularTolerance=0.15)
 
 
+def pulley_scenes(p: P, d):
+    """For tools/pulleys.html: the drive pulley on its motor and the idler in its corner block, cut down the middle, and
+    the two printed parts with what goes into them pulled apart. All from the bottom-right corner."""
+    names = {n: (w, COL[c]) for n, w, c in corner_set(p)}
+    inner = pt.box(-400, p.x_t, -400, 400, -400, 4000)                        # the half away from the image stays
+
+    def scene(name, z0, z1, whole, opened):
+        a, clip = cq.Assembly(name=name), pt.box(-400, 400, -400, 400, z0, z1)
+        for n in whole + opened:
+            w = names[n][0].intersect(clip)
+            a.add((w.intersect(inner) if n in opened else w).val(), name=n, color=names[n][1])
+        a.export(os.path.join(d, f"{name}.glb"), tolerance=0.02, angularTolerance=0.12)
+
+    scene("cut_pulley", p.z_te - 16, p.z_p + 40, ["motor_17HS16", "pulley_screw"], ["pulley_20T", "belt", "motor_block", "extrusion_2020x400"])
+    scene("cut_idler", p.z_unit_bottom - 5, p.z_tb + 16, ["idler_screw"], ["idler_20T", "idler_bearings", "belt", "corner_block", "extrusion_2020x400"])
+    a = cq.Assembly(name="apart")
+    stand = lambda w, z, x, up=0.0: w.translate((-p.x_t, -p.y_t, -z)).rotate((0, 0, 0), (1, 0, 0), -90).translate((x, 0, up))   # hub or cone up
+    bearings, screw = pt.idler_axle(p)
+    b0, b1 = bearings.solids().vals()
+    for n, w, c in [("pulley_20T", stand(pt.pulley(p), p.z_p, -18), "printed"), ("idler_20T", stand(pt.idler(p), p.z_i, 18), "printed"),
+                    ("bearing_1", stand(cq.Workplane(obj=b0), p.z_i, 18, 13), "steel"), ("bearing_2", stand(cq.Workplane(obj=b1), p.z_i, 18, 24), "steel")]:
+        a.add(w.val(), name=n, color=COL[c])
+    ps = pt.pulley_screw(p).solids().vals()
+    a.add(stand(cq.Workplane(obj=cq.Compound.makeCompound(ps)), p.z_p, -18).val(), name="pulley_screw", color=COL["steel"])
+    a.export(os.path.join(d, "apart.glb"), tolerance=0.02, angularTolerance=0.12)
+
+
 def main():
     p = P()
     d = os.path.join(OUT, "preview")
@@ -121,6 +148,7 @@ def main():
     scene_corner(p, 60.0, True).export(os.path.join(d, "corner_box.glb"), tolerance=0.1, angularTolerance=0.2)
     scene_shell(p).export(os.path.join(d, "shell.glb"), tolerance=0.5, angularTolerance=0.3)
     inside_scenes(p, d)
+    pulley_scenes(p, d)
 
 
 if __name__ == "__main__" and not {"--viewer", "--section"} & set(sys.argv):

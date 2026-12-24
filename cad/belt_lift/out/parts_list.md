@@ -1,7 +1,7 @@
 | Part | Qty | Material | Print size (mm) | Volume each (cm3) | Note |
 |---|---|---|---|---|---|
-| corner_block_L | 2 | PETG | 60 x 57 x 92 | 100.0 | bottom-left and top-right |
-| corner_block_R | 2 | PETG | 60 x 57 x 92 | 100.0 | bottom-right and top-left |
+| corner_block_L | 2 | PETG | 60 x 57 x 92 | 101.2 | bottom-left and top-right |
+| corner_block_R | 2 | PETG | 60 x 57 x 92 | 101.2 | bottom-right and top-left |
 | motor_block_L | 2 | PETG | 63 x 81 x 92 | 69.5 | bottom-left and top-right |
 | motor_block_R | 2 | PETG | 63 x 81 x 92 | 69.5 | bottom-right and top-left |
 | carriage_L | 2 | PETG | 27 x 29 x 54 | 20.8 | bottom-left and top-right |
@@ -11,6 +11,8 @@
 | roller_plug | 4 | PETG | 51 x 51 x 47 | 25.0 | tube end with its bearing and the spring's cone, same part at all four roller ends |
 | spring_anchor | 2 | PETG | 22 x 22 x 38 | 6.5 | holds the inner end of the spring on the axle |
 | axle_ring | 2 | PETG | 47 x 47 x 10 | 9.6 | carries the inner end of the axle in the tube |
+| pulley_20T | 4 | PETG | 17 x 17 x 19 | 2.6 | GT2 drive pulley on the motor shaft, same part at all four corners |
+| idler_20T | 4 | PETG | 16 x 16 x 9 | 0.6 | GT2 idler for two 693ZZ bearings, same part at all four corners |
 | bumper | 8 | TPU 95A | 8 x 8 x 10 | 0.4 | soft end stops, 2 per track |
 | shell_corner_L | 2 | PETG | 297 x 93 x 97 | 193.2 | bottom-left and top-right, holds a corner block |
 | shell_corner_R | 2 | PETG | 297 x 93 x 97 | 193.2 | bottom-right and top-left, holds a corner block |

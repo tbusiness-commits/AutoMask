@@ -86,11 +86,23 @@ class P:
     belt_tooth_h: float = 0.75
     belt_pld: float = 0.254         # pitch line to tooth land
     belt_inset: float = 3.6         # belt pitch line inside the slot face
-    pulley_od: float = 16.0         # Adafruit 1251 / generic 20T 5 mm bore: 16 OD x 16 long
-    pulley_len: float = 16.0
-    pulley_belt_from_outer: float = 4.5  # EST: belt center from the pulley's outer (flange) end
-    idler_od: float = 18.0          # generic 20T toothed idler, 5 mm bore, 6 mm belt (EST 18 x 9)
+    # printed 20T pulley and idler, both flat side toward the room and flat side down on the bed
+    tooth_gap: float = 0.10         # extra room beside and under each belt tooth: a 0.4 mm nozzle fills in about 0.05 of it
+    flange_od: float = 15.6         # flat side; the belt's back runs at 13.5 mm across
+    belt_zone: float = 6.5          # between the flanges, at the foot of the belt
+    pulley_belt_from_outer: float = 4.5  # belt center from the flat side
+    hub_od: float = 17.0            # room for an M3 nut and 2 mm outside it
+    pulley_len: float = 18.5
+    hub_in_wall: float = 1.5        # the hub reaches this far into the 23 mm hole of the motor wall
+    set_screw_up: float = 5.9       # M3 x 6 set screw, above the hub's end
+    shaft_flat: float = 4.5         # motor shaft across its flat (EST: the listing says D-cut, not how deep)
+    shaft_fit: float = 0.15         # bore over shaft
     idler_w: float = 9.0
+    idler_room: float = 18.0        # what the corner block keeps free for the idler (it is flange_od across)
+    # idler bearings: 2 x 693ZZ (3 x 8 x 4) on an M3 x 20
+    brg_od: float = 8.0
+    brg_w: float = 4.0
+    brg_fit: float = 0.1            # bore over bearing: thumb press; a drop of superglue if it comes out loose
 
     # ---------------- motor (StepperOnline 17HS16-2004S1) ----------------
     motor_w: float = 42.3
@@ -246,17 +258,17 @@ class P:
     @property
     def z_p(self):
         """Motor and pulley at the inner (top) end of the bottom track, beside the image."""
-        return self.z_te + 2.0 + self.pulley_od / 2
+        return self.z_te + 10.0                             # 1.5 mm between the pulley's hub and the track
 
     @property
     def z_i(self):
         """Idler at the outer (bottom) end of the track."""
-        return self.z_tb - 1.0 - self.idler_od / 2
+        return self.z_tb - 1.0 - self.idler_room / 2
 
     @property
     def y_motor_face(self):
-        # pulley hub toward the motor, 1 mm clear of the motor wall
-        return self.y_t - (self.pulley_len - self.pulley_belt_from_outer) - 1.0 - self.motor_wall_t
+        # the pulley's hub points toward the motor and ends inside the hole in the motor wall
+        return self.y_t - (self.pulley_len - self.pulley_belt_from_outer - self.hub_in_wall) - self.motor_wall_t
 
     @property
     def z_bar_top_park(self):
@@ -485,7 +497,7 @@ class P:
 
     @property
     def z_unit_bottom(self):
-        return self.z_i - self.idler_od / 2 - 4.0
+        return self.z_i - self.idler_room / 2 - 4.0
 
     @property
     def belt_loop(self):
@@ -608,6 +620,17 @@ def checks(p: P):
         m = p.motor_hold_nm * 0.6 * cur / ((load + p.friction) * r)
         out.append((f"{name}, {cur * 100:.0f}% current: torque margin", f"{m:.2f}x", m >= 1.5,
                     f"worst load {load:.1f} N + {p.friction} N friction on {p.teeth}T"))
+    # printed pulley, with the bottom motor pulling as hard as it can at its running current
+    cur = max(p.current_bot, p.current_top)
+    torque = p.motor_hold_nm * cur
+    land, tooth = 2 * math.pi * (p.pitch_d / 2 - p.belt_pld - 0.2) / p.teeth - 1.16 - 2 * p.tooth_gap, torque / r / 5
+    bend = 6 * tooth * p.belt_tooth_h / 2 / (p.belt_w * land ** 2)
+    out.append(("Printed pulley teeth, motor stalled (N/mm2)", f"{bend:.0f}", bend < 22,
+                f"{torque / r:.0f} N of belt pull at {cur * 100:.0f}% current on 5 of the 10 teeth the belt wraps, each {land:.2f} mm wide; PETG yields near 45"))
+    half = math.sqrt(2.5 ** 2 - (p.shaft_flat - 2.5) ** 2)
+    press = 3 * torque * 1000 / (p.pulley_len * half ** 2)
+    out.append(("Shaft flat in the printed bore, motor stalled (N/mm2, peak)", f"{press:.0f}", press < 30,
+                f"without the set screw's help; {press * load_b * r / torque:.0f} while it holds the mask"))
     # hem bars and the wire inside them
     wire = {top: bar_wire(p, top) for top in (False, True)}
     b, t = wire[False], wire[True]

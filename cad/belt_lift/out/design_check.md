@@ -16,6 +16,8 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Axle nut on the slot walls (N/mm2, peak) | 12 | yes | PETG yields near 45; the cross screw ties the slot together |
 | Bottom corner, 65% current: torque margin | 1.60x | yes | worst load 12.7 N + 4.5 N friction on 20T |
 | Top corner, 40% current: torque margin | 1.75x | yes | worst load 5.2 N + 4.5 N friction on 20T |
+| Printed pulley teeth, motor stalled (N/mm2) | 14 | yes | 46 N of belt pull at 65% current on 5 of the 10 teeth the belt wraps, each 0.50 mm wide; PETG yields near 45 |
+| Shaft flat in the printed bore, motor stalled (N/mm2, peak) | 21 | yes | without the set screw's help; 6 while it holds the mask |
 | Hem bar bend at mid span with no wire, bottom / top (mm) | 1.7 / 0.9 | yes | toward the roller, even fabric pull |
 | Wire pull that takes it out, bottom / top (N) | 420 / 232 | yes | 20% of the 480 lb breaking load. About 14 and 8 turns of the M4 past snug |
 | Bend left over as the pull changes over the travel (+/- mm) | 0.26 | yes | 1 part in 10,042 of the bar's length; the wire is set for the middle of the travel |
@@ -39,7 +41,7 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 
 Clearance check, both kinds of roller end, corner module on its way into the box, and the bottom-right corner at park and at full travel (293 mm): no clashes.
 
-Fastener check, 88 screw heads, nuts, tool paths and the way in and out for the roller: all clear.
+Fastener check, 94 screw heads, nuts, tool paths and the way in and out for the roller: all clear.
 
 Mid-span check (hinge arm, box, tube and lid; roller sagging 2 mm and bar 3.5 mm either way), 4 bolts: all clear.
 

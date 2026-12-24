@@ -1,17 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>loading</title>
 <!-- Labeled picture of what is inside the rollers and the mask bars, from the GLBs that render.py writes. tools/shot.mjs saves it as out/springs.png. -->
-<style>
-html,body{margin:0;background:#fff;color:#1d2126;font-family:"DejaVu Sans",Arial,sans-serif}
-#page{width:1400px;height:900px;position:relative;overflow:hidden}
-h1{position:absolute;left:28px;top:14px;margin:0;font-size:31px}
-#sub{position:absolute;left:28px;top:56px;font-size:17.5px;color:#444b54}
-h2{position:absolute;margin:0;font-size:20px}
-.v{position:absolute;height:350px;border:1px solid #d5d9de;background:#f4f5f6;overflow:hidden}
-.v canvas,.v svg{position:absolute;left:0;top:0;width:100%;height:100%}
-.t{position:absolute;font-size:18px;line-height:23px;white-space:pre;background:rgba(255,255,255,.93);border:1px solid #c3c9d0;border-radius:5px;padding:3px 8px}
-.t.k{font-weight:700;color:#0a6b30;border:2px solid #12a04a}
-.t.w{font-weight:700;color:#a84300;border:2px solid #e2660a}
-</style>
+<link rel="stylesheet" href="labeled.css">
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
 <body><div id="page">
 <h1>Inside the rollers and the mask bars</h1>
@@ -22,67 +11,26 @@ h2{position:absolute;margin:0;font-size:20px}
 <text x="158" y="29">roller spring</text><text x="158" y="53">wire in the bar</text></svg>
 </div>
 <script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-const g = (x, y, z) => new THREE.Vector3(x, z, -y);               // model (x to the room's left, y to the seats, z up) to glTF
+import {g, panel, view, persp} from './labeled.js';
 const tint = {roller_plug_L: 0xd9903f, spring_anchor: 0xd9903f, axle_ring: 0xd9903f, wire_block: 0xd9903f, bar_shoe: 0x8a95a1, corner_block_L: 0x6b7683, corner_block: 0x6b7683,
   carriage: 0x59626d, roller_axle_L: 0x9aa1a9, wire_bolt: 0x8f969e, hem_bar: 0xc9ced4, fabric: 0x15171a, fabric_drop: 0x15171a, roller_tube: 0xc3c9cf, roller_spring: 0x19b356, bar_wire: 0xf26a0a};
-const page = document.getElementById('page'), load = new GLTFLoader();
-
-function panel(x, y, w, title) {
-  const h = document.createElement('h2'); h.textContent = title; h.style.left = x + 'px'; h.style.top = y + 'px'; page.append(h);
-  const v = document.createElement('div'); v.className = 'v'; v.style.cssText = `left:${x}px;top:${y + 34}px;width:${w}px`; page.append(v);
-  return v;
-}
-// labels: [anchor in model mm or null, [left, top] in px, text, style]
-async function view(box, file, cam, labels) {
-  const w = box.clientWidth, h = box.clientHeight;
-  const r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
-  r.setPixelRatio(devicePixelRatio); r.setSize(w, h, false); box.append(r.domElement);
-  const s = new THREE.Scene(); s.background = new THREE.Color(0xf4f5f6);
-  const c = cam(w / h), sun = new THREE.DirectionalLight(0xffffff, 1.9);
-  sun.position.copy(c.position).add(new THREE.Vector3(-200, 500, 0)); s.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.0), sun);
-  const m = (await load.loadAsync(file)).scene;
-  m.traverse(o => {
-    if (!o.isMesh) return;
-    let n = o; while (n.parent && !(n.name in tint)) n = n.parent;
-    o.material = Object.assign(o.material.clone(), {side: THREE.DoubleSide, metalness: 0, roughness: 0.8});
-    if (n.name in tint) o.material.color.setHex(tint[n.name]);
-  });
-  s.add(m); r.render(s, c);
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.append(svg);
-  let lines = '';
-  for (const [at, to, text, cls] of labels) {
-    const t = document.createElement('div'); t.className = 't ' + (cls || ''); t.textContent = text; box.append(t);
-    if (to[0] < 0) t.style.right = -to[0] + 'px'; else t.style.left = to[0] + 'px';
-    if (to[1] < 0) t.style.bottom = -to[1] + 'px'; else t.style.top = to[1] + 'px';
-    if (!at) continue;
-    const q = g(...at).project(c), x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h, k = {k: '#0a6b30', w: '#a84300'}[cls] || '#2b3138';
-    const l = t.offsetLeft, u = t.offsetTop, tw = t.offsetWidth, th = t.offsetHeight;      // line from the nearest edge of the label
-    const x2 = Math.min(Math.max(x, l + 12), l + tw - 12), y2 = y < u ? u : y > u + th ? u + th : u + th / 2, side = y >= u && y <= u + th;
-    lines += `<line x1="${x}" y1="${y}" x2="${side ? (x < l ? l : l + tw) : x2}" y2="${y2}" stroke="${k}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="${k}" stroke="#fff"/>`;
-  }
-  svg.innerHTML = lines;
-}
-const place = (c, at, dir, dist) => { c.position.copy(at).add(dir.normalize().multiplyScalar(dist)); c.lookAt(at); c.updateMatrixWorld(); c.updateProjectionMatrix(); return c; };
-const persp = (at, dir, dist) => a => place(new THREE.PerspectiveCamera(24, a, 5, 5000), at, dir, dist);
 
 await view(panel(28, 92, 850, 'Top roller, right end, cut open'), '/out/preview/inside_end.glb', persp(g(31, -10, 22), g(-0.12, 1, 0.22), 400), [
   [[92, -11, 38], [40, 244], 'spring: winds up as the mask comes in,\nand that pulls the fabric tight', 'k'],
   [[14, -14, 41], [330, 18], 'printed end plug: the\nspring grips its cone'],
   [[-13, -15, 40], [560, 18], 'bearing: only\nthe roller turns'],
   [[-28, -10, 32], [500, 244], 'the axle\u2019s nut sits in a slot\nin the corner block, so\nthe axle can\u2019t turn'],
-]);
+], tint);
 await view(panel(896, 92, 476, 'The spring\u2019s other end, 3 ft in'), '/out/preview/inside_anchor.glb', persp(g(921, -10, 32), g(0.1, 1, 0.22), 400), [
   [[922, -11, 36], [196, 14], 'printed cone, held on the\naxle by two nuts'],
   [[940, -21, 16], [16, 262], 'second bearing in a printed ring\ncarries the axle\u2019s end'],
-]);
+], tint);
 await view(panel(28, 510, 850, 'End of a mask bar, cut open'), '/out/preview/inside_bar.glb', persp(g(28, 10, 28), g(-0.1, 1, 0.22), 420), [
   [[96, 20, 26], [40, 18], 'steel wire, about 95 lb of pull\nat the bottom, 52 lb at the top', 'w'],
   [[26, 26, 26], [396, 14], 'pin through\nthe wire\u2019s loop'],
   [[-29.5, 24, 26], [560, 262], 'tighten here: M4 bolt,\n7 mm wrench, side lid off'],
   [null, [330, 250], 'fabric roller'],
-]);
+], tint);
 const why = panel(896, 510, 476, 'What the wire does');
 const bend = d => `M40 ${-15}Q238 ${2 * d - 15} 436 ${-15}V15Q238 ${2 * d + 15} 40 15Z`, down = [80, 159, 238, 317, 396].map(x => `<path d="M${x} -42V-24" marker-end="url(#a)"/>`).join('');
 why.innerHTML = `<svg viewBox="0 0 476 350" font-size="17" fill="#1d2126" style="font-family:inherit">

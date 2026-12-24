@@ -1,6 +1,6 @@
 // node tools/shot.mjs  (run from cad/belt_lift; needs: npm i three playwright)
 // glTF from CadQuery is Y-up: model (x, y, z) shows as (x, z, -y).
-// Renders out/preview/*.glb to out/*.png in headless Chromium, and the labeled springs picture (tools/springs.html).
+// Renders out/preview/*.glb to out/*.png in headless Chromium, and the labeled pictures (tools/springs.html, tools/pulleys.html).
 import { chromium } from 'playwright';
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const root = process.cwd();
@@ -9,7 +9,7 @@ const srv = http.createServer((q, s) => {
   let u = decodeURIComponent(q.url.split('?')[0]);
   let f = u.startsWith('/three/') ? path.join(three, u.slice(7)) : path.join(root, u);
   if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); }
-  const t = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'application/octet-stream';
+  const t = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : f.endsWith('.css') ? 'text/css' : 'application/octet-stream';
   s.writeHead(200, { 'content-type': t }); fs.createReadStream(f).pipe(s);
 }).listen(8765);
 const shots = [
@@ -30,8 +30,10 @@ for (const [png, f, dir, up, k] of shots) {
   console.log('wrote', png);
 }
 const sp = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
-await sp.goto('http://localhost:8765/tools/springs.html');
-await sp.waitForFunction(() => document.title === 'done', null, { timeout: 120000 });
-await sp.screenshot({ path: path.join('out', 'springs.png') });
-console.log('wrote springs.png');
+for (const n of ['springs', 'pulleys']) {
+  await sp.goto(`http://localhost:8765/tools/${n}.html`);
+  await sp.waitForFunction(() => document.title === 'done', null, { timeout: 120000 });
+  await sp.screenshot({ path: path.join('out', `${n}.png`) });
+  console.log(`wrote ${n}.png`);
+}
 await b.close(); srv.close();

@@ -1,14 +1,13 @@
 # Belt-lift BOM (both units, 4 corners, 113.8 in screen on a 1x3 wrapped frame)
 
-The bought parts come to about $1,490 before tax and shipping. About $170 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts of the box for other settings are in `out/parts_list.md` (generated).
+The bought parts come to about $1,460 before tax and shipping. About $170 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts of the box for other settings are in `out/parts_list.md` (generated).
 
 ## Drive
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
 | 4 | NEMA 17 stepper motor | [StepperOnline 17HS16-2004S1](https://www.omc-stepperonline.com/nema-17-bipolar-45ncm-64ozin-2a-42x40mm-4wires-w-1m-cable-and-connector-17hs16-2004s1) | 4 | $9.13 each | 0.45 Nm, 2 A, 42 x 42 x 40 mm, 5 mm D shaft. One at each corner. The US warehouse had 18; shipping was $3.50. Shaft 23 mm long, M3 holes on a 31 mm square. |
-| 4 | GT2 pulley, 20 tooth | [ServoCity 3422-0005-0020](https://www.servocity.com/2mm-pitch-gt2-pinion-timing-pulley-5mm-bore-20-tooth) | 4 | $7.99 each | 5 mm bore, 6 mm belt. On the motor shafts. The listing gives no outside size: the model has room for 16 mm across and 16 mm long. Hub toward the motor; slide it until the belt lines up with the slot. |
-| 4 | GT2 idler, 20 tooth, toothed | [Printed Solid, LDO 20T idler](https://www.printedsolid.com/products/ldo-2gt-20t-idler-with-5mm-bore-for-6mm-belt) | 4 | $3.90 each | 5 mm bore, 6 mm belt. In the corner blocks. The listing gives no outside size: the slot takes up to 10 mm wide and 19 mm across. It was marked last chance. Modelled 18 OD x 9 wide (EST). Rat Rig has [another](https://us.ratrig.com/3d-printers/v-minion-category/v-minion-parts-accessories/idler-pulley-toothed-for-2gt-20t-5mm-bore-multiple-sizes-and-types.html). |
+| 8 | 693ZZ bearing | [Walmart 20102303656 (Uxcell)](https://www.walmart.com/ip/Uxcell-10-Pack-693ZZ-Deep-Groove-Ball-Bearings-3-x-8-x-4mm-Silent-Chrome-Steel-Double-Shield-Bearing-Electric-Motor-Home-Appliances-Industrial-Machin/20102303656) | 1 pack of 10 | $7.99 | 3 x 8 x 4 mm. 2 in each printed idler. The pulleys and idlers themselves are printed. Shields, not rubber seals, turn easier. See "Printed belt pulleys" in the README. |
 | 3.5 m | GT2 belt, 6 mm wide | [ServoCity 3426-0006-0005](https://www.servocity.com/2mm-pitch-gt2-timing-belt-6mm-width-5-meter-cut-length/) | 1 x 5 m | $14.99 | Rubber with glass cords. Cut 4 pieces of 876 mm. One per corner. No steel core belt. |
 | 4 | 2020 V-slot, black, 400 mm | [eBay 226473552904](https://www.ebay.com/itm/226473552904) | 1 pack of 10 | $42.99 | 20 x 20 x 400 mm, black anodized, no cutting. The track at each corner. 4 packs were left. [OpenBuilds](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) sells V-slot too if this one is gone. Black, so nothing shows past the lid edge. |
 | 8 | Spring for the back slide shoes | [McMaster 2006N203](https://www.mcmaster.com/products/springs/length~10-5-mm/) | 2 packs of 5 | EST $8 each | 302 stainless, 10.5 mm long, 5.4 mm OD, 0.4 mm wire, 0.49 N/mm. 2 per carriage, under the screw heads. Any spring close to this works. They end up squeezed to about 5 mm. |
@@ -69,9 +68,12 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 16 | M3 x 8 socket head screw | [Bolt Depot 13635](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 20 | $0.11 each | Black. Motors to the motor blocks. |
 | 32 | M3 x 10 socket head screw | [Bolt Depot 13636](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 40 | $0.11 each | Black. Lid piece to lid piece. |
 | 16 | M3 x 12 socket head screw | [Bolt Depot 13637](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 20 | $0.12 each | Black. 8 for the back slide shoes, 8 for the bars to the carriages. |
+| 4 | M3 x 20 socket head screw | [Bolt Depot 13639](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 5 | $0.13 each | Black. Axles of the printed idlers. |
+| 4 | M3 x 6 set screw | [Bolt Depot 8828](https://boltdepot.com/Metric_set_screws_Allen_Cup_point_Alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 5 | $0.13 each | Black, cup point, 1.5 mm key. Printed pulleys to the motor shafts. |
 | 64 | M3 x 8 flat head screw | [Bolt Depot 13250](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 1 bag of 100 | $8.48 | Black. 60 for the lids, 4 for the roller end plugs. |
 | 8 | M3 x 10 flat head screw | [Bolt Depot 13251](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_3mm_x_0.5mm) | 10 | $0.17 each | Black. Front slide shoes. |
-| 40 | M3 nut | [Bolt Depot 4783](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 1 bag of 100 | $2.30 | Zinc. 32 for the lids, 8 for the carriages. |
+| 44 | M3 nut | [Bolt Depot 4783](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 1 bag of 100 | $2.30 | Zinc. 32 for the lids, 8 for the carriages, 4 in the printed pulleys. |
+| 4 | M3 nylon lock nut | [Bolt Depot 4370](https://boltdepot.com/Product-Details?product=4370) | 5 | $0.06 each | Zinc. Axles of the printed idlers. |
 | 88 | M4 x 16 socket head screw | [Bolt Depot 6509](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 1 bag of 100 | $8.88 | Black. Box section to box section. |
 | 4 | M4 x 30 socket head screw | [Bolt Depot 6512](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 5 | $0.16 each | Black. Lock the roller axles in their slots. |
 | 16 | M4 x 10 flat head screw | [Bolt Depot 13258](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 20 | $0.17 each | Black. Corner blocks to the box. |
@@ -81,8 +83,6 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 136 | M4 nut | [Bolt Depot 4784](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 2 bags of 100 | $2.54 each | Zinc. 88 box joints, 16 corner blocks, 12 motor blocks, 12 hinge, 4 axle locks, 4 wire bolts. |
 | 192 | M4 washer | [Bolt Depot 4525](https://boltdepot.com/Metric_flat_washers_Zinc_plated_steel) | 3 bags of 100 | $1.28 each | Zinc. 176 box joints, 12 motor blocks, 4 wire bolts. The rest are shims for the box strips. |
 | 8 | M5 x 10 socket head screw | [Bolt Depot 6519](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 10 | $0.13 each | Black. Tracks to the motor blocks, into the T-nuts. |
-| 4 | M5 x 30 socket head screw | [Bolt Depot 6525](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 5 | $0.19 each | Black. Idler axles. |
-| 4 | M5 nylon lock nut | [Bolt Depot 4803](https://boltdepot.com/Product-Details?product=4803) | 5 | $0.09 each | Zinc. Idler axles. |
 | 8 | M5 drop-in T-nut for 2020 V-slot | [3D Printing USA, M5 drop-in](https://3dprintingusa.com/a/p/products/m5-drop-in-t-nuts-for-v-slot-20-series-10-pack) | 1 pack of 10 | $4.95 | 2 per motor block, in the back slot of the track. |
 | 12 | M8 nut | [Bolt Depot 4788](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 15 | $0.06 each | Zinc, 13 mm. 6 per roller, on the axles. |
 | 2 | M8 x 40 hex bolt, full thread | [Bolt Depot 6092](https://boltdepot.com/Product-Details?product=6092) | 2 | $0.39 each | Zinc, 13 mm head. Plain end of each roller. The thread has to run all the way to the head. |
@@ -128,11 +128,11 @@ These are not in the total:
 
 ## What to order first
 
-1. The 3 in roller tube sample, one roller spring and the V-slot. Print `roller_plug`, `spring_anchor` and `slot_fit_test` and try them on the real parts.
+1. The 3 in roller tube sample, one roller spring and the V-slot. Print `roller_plug`, `spring_anchor` and `slot_fit_test` and try them on the real parts. When the belt, a motor and the 693ZZ bearings are there, try one `pulley_20T` and one `idler_20T` before you print the others.
 2. Filament for one `shell_rail`. It should come out 297.0 mm long: set the shrinkage from that one.
 3. The rest. Ask OnlineMetals and AV Outlet what shipping costs first, because lengths over 8 ft often go as freight.
 4. The gas struts last, once the finished screen has been weighed.
 
 ## Printed parts
 
-See `out/parts_list.md` (generated): 24 parts, 121 pieces, about 10.2 kg if printed solid. All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.
+See `out/parts_list.md` (generated): 26 parts, 129 pieces, about 10.2 kg if printed solid. All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.

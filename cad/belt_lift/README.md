@@ -22,6 +22,8 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `params.py` | Every dimension and the engineering checks. Change things here |
 | `parts.py` | The printed parts and simple stand-ins for bought parts |
 | `build.py` | Writes all outputs and fails if parts collide, or if a screw, nut, axle or driver can't get to its place |
+| `drawings.py`, `drawing_kit.py` | Assembly drawings, 11 sheets at 11 x 17 in: `python drawings.py` (also needs `pip install reportlab scipy pillow`) |
+| `out/belt_lift_drawings.pdf` | The drawings: general arrangement, sections, exploded corner, roller, bar, hinge and a numbered parts list |
 | `render.py`, `tools/` | Preview scenes (GLB), the section drawing and the PNGs in this file |
 | `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). `python render.py --viewer` writes its model files |
 | `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |

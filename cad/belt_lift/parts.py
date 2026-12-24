@@ -56,6 +56,7 @@ M3_NUT, M4_NUT, M5_NUT = 5.7, 7.2, 8.2   # across flats, with clearance
 M4_TRAP = 3.4                        # M4 nut trap depth in the corner block's wall plate
 # idler axle M3 x 20: hole for its head, web behind the idler slot, M3 lock nut trap depth
 IDLER_HEAD, IDLER_WEB, IDLER_NUT = 6.0, 5.5, 4.4
+FRONT_SHOE_SCREW = 8.0               # M3 x 8 flat head
 IDLER_IN = 0.6                       # more room in front, to get the idler past the boss from the side
 
 
@@ -221,7 +222,7 @@ def carriage(p: P, with_head=True, half_z=None, zc=None):
     yb = p.ext / 2 + p.arm_gap_back                        # back arm inner face
     c = box(x0, x1, yt - yb - p.arm_t_back, yt + yf + p.arm_t, zc - hz, zc + hz)
     if with_head:
-        # front arm: countersunk M3 x 10 pull the shoes tight against it (fixed side)
+        # front arm: countersunk M3 x 8 pull the shoes tight against it (fixed side)
         c = c.union(box(xt - 7.0, x1, yt + yf, yt + yf + p.arm_t, zc - hz, zc + hz))
         # back arm: M3 x 12 with a spring under each head pull the back shoes against the slot lips,
         # which holds the carriage snug and takes up wear by itself
@@ -1023,6 +1024,10 @@ def fastener_checks(p: P):
     out.append(("  hex key from above", cyl("z", (xs, ys), 1.8, z_lip + 4, z_lip + 70), near))
     out.append(("  nut, slides in from the roller side", box(xs, x_in + 12, ys - 3.5, ys + 3.5, zn - 3.3, zn - 0.05)
                 .union(hexprism("z", (xs, ys), 7.0, zn - 3.3, zn - 0.05)), ["corner_block"]))
+    # front shoe screws: flat heads, flush. The tip has to stay off the track's core, or the shoe can't be pulled tight
+    for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):
+        out.append((f"front shoe screw M3 x 8, z {dz:+.0f}", cyl("y", (xt, p.z_c0 + dz), 1.5, p.carriage_front - FRONT_SHOE_SCREW, p.carriage_front),
+                    ["extrusion_2020x400", "corner_block", "motor_block", "side_trim", "*travel"]))
     # back shoe screws with their springs (travel with the carriage)
     y0 = yt - p.ext / 2 - p.arm_gap_back - p.arm_t_back + p.shoe_spring_seat - p.shoe_spring_set
     for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):

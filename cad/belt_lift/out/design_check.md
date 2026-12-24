@@ -41,7 +41,7 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 
 Clearance check, both kinds of roller end, corner module on its way into the box, and the bottom-right corner at park and at full travel (293 mm): no clashes.
 
-Fastener check, 94 screw heads, nuts, tool paths and the way in and out for the roller: all clear.
+Fastener check, 96 screw heads, nuts, tool paths and the way in and out for the roller: all clear.
 
 Mid-span check (hinge arm, box, tube and lid; roller sagging 2 mm and bar 3.5 mm either way), 4 bolts: all clear.
 

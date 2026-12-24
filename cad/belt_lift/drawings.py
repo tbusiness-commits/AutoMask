@@ -86,7 +86,6 @@ SCREWS = {
     54: ("M3 x 20", "socket head", "M3 x 20 socket head screw"),
     55: ("M3 x 6", "set screw", "M3 x 6 set screw"),
     56: ("M3 x 8", "flat head", "M3 x 8 flat head screw"),
-    57: ("M3 x 10", "flat head", "M3 x 10 flat head screw"),
     58: ("M3 nut", "", "M3 nut"),
     59: ("M3 lock nut", "", "M3 nylon lock nut"),
     60: ("M4 x 16", "socket head", "M4 x 16 socket head screw"),
@@ -160,7 +159,7 @@ def corner_screws(p):
         add("bar_nuts", 58, pt.hexprism("x", c, 5.5, p.x_plate_in + 0.55, p.x_plate_in + 2.95).cut(pt.cyl("x", c, 1.5, p.x_plate_in - 1, p.x_plate_in + 4)))
     for dz in (-p.shoe_pitch / 2, p.shoe_pitch / 2):
         c = (xt, zc + dz)
-        add("front_shoe_screws", 57, screw("y", c, yt + p.ext / 2 + p.arm_gap + p.arm_t, -1, 3, 10, "flat"))
+        add("front_shoe_screws", 56, screw("y", c, p.carriage_front, -1, 3, pt.FRONT_SHOE_SCREW, "flat"))
         seat = yt - p.ext / 2 - p.arm_gap_back - p.arm_t_back + p.shoe_spring_seat
         add("back_shoe_screws", 53, screw("y", c, seat - p.shoe_spring_set, 1, 3, 12))
         add("shoe_springs", 26, pt.cyl("y", c, p.shoe_spring_od / 2, seat - p.shoe_spring_set, seat).cut(pt.cyl("y", c, p.shoe_spring_od / 2 - 0.5, seat - 20, seat + 1)))
@@ -410,7 +409,7 @@ def sheet_general(s, m):
     s.title(147, 96, "Lids on, masked to 2.39:1", "scale 1:25")
     bt = p.z_bar_top_park + t
     v2.dim((W * 0.72, 0, bt), (W * 0.72, 0, H - bt), 14.0, pre="opening ")
-    v2.dim((0, 0, 0), (0, 0, bt), 57, slide=0)
+    v2.dim((0, 0, 0), (0, 0, bt), 56, slide=0)
     rows = [("Screen", f"{p.diag_in} in, image {W:.0f} x {H:.0f}"), ("Border, top and bottom / sides", f"{-p.z_out:.0f} / {-p.x_out:.0f}"),
             ("Front of the lids, off the wall", f"{yf - p.y_real_wall:.0f}"), ("Front of the lids, ahead of the screen", f"{yf:.1f}"),
             ("Travel per mask, 16:9 to 2.39", f"{t:.1f}"), ("Travel the track allows", f"{p.travel_max:.0f}"),
@@ -564,7 +563,7 @@ def sheet_edges(s, m):
     y_front = p.cover_back_y + p.cover_t
     # A
     a.balloons([44, 43, 42, 63, 66, 15, 19, 34, 32, 38, 27, 28, 29, 33, 75], 165, 40, 246, "R")
-    a.dim((x, 0, H), (x, 0, H - p.z_out), 57, pre="border ")
+    a.dim((x, 0, H), (x, 0, H - p.z_out), 56, pre="border ")
     a.dim((x, p.y_real_wall, H), (x, y_front, H), -58 + 0, post=" off the wall")
     a.dim((x, p.y_real_wall, H), (x, 0, H), -51)
     a.dim((x, p.y_real_wall, p.z_pivot + p.hinge_gap), (x, p.y_real_wall, p.z_pivot + p.hinge_gap + p.ledger_w), -73, dec=1)
@@ -589,7 +588,7 @@ def sheet_edges(s, m):
     s.note((378, 208), b.to((x, 0, 58)), "screen face")
     s.note((378, 198), b.to((x, -10, 48)), "screen's 1x3, laid flat")
     b.balloons([33, 38, 27, 32, 34, 19, 14], 381, 84, 184, "R")
-    s.text(226, 57, "Clearances that matter here (from out/design_check.md)", 3.0, "B")
+    s.text(226, 56, "Clearances that matter here (from out/design_check.md)", 3.0, "B")
     s.table(226, 54.5, (92, 92), [("Fabric to the screen face: 6.0", "it can bow about 5.3 toward the screen (EST)"),
                                  ("Top roll to the screen frame: 5.0", "3.1 left after the roller sags (EST)"),
                                  ("Bottom roll to the box: 3.0", "2.2 left after the roller sags (EST)")], row_h=4.4)
@@ -626,7 +625,7 @@ def sheet_corner(s, m):
         s.seg((x, y - 3), (x, y + 3), 0.35)
     c = View(s, parts, SIDE, k, mid, (207, 140), cut=(p.x_t, 0, 0))
     s.title(150, 262, "C-C", "through the middle of the track, seats on the right")
-    c.balloons([22, 2, 10, 68, 69, 21, 23, 4, 57, 26, 53, 12, 1, 11, 24, 54], 246, 30, 250, "R")
+    c.balloons([22, 2, 10, 68, 69, 21, 23, 4, 56, 26, 53, 12, 1, 11, 24, 54], 246, 30, 250, "R")
     c.dim((0, p.y_wall, p.z_unit_bottom), (0, 0, p.z_unit_bottom), -121, dec=1)
     c.dim((0, 0, p.z_unit_bottom), (0, p.y_t, p.z_unit_bottom), -121, dec=1)
     y0 = c.to((0, 0, 0))[0]
@@ -658,7 +657,7 @@ def sheet_corner_exploded(s, m):
     s.title(22, 262, "Corner module, exploded", "bottom right, from the seats and the image side. 4 of these: 2 as drawn, 2 mirrored")
     v.balloons([22, 64, 2, 68, 69, 53, 26, 39, 5, 3, 6, 36, 35, 66, 62, 1], 100, 30, 245, "L",
                near={53: v_home(d, mv, "back_shoe_screws"), 66: v_home(d, mv, "wire_nut")})
-    v.balloons([55, 51, 58, 10, 23, 21, 57, 4, 12, 61, 40, 24, 11, 54, 59], 300, 32, 245, "R",
+    v.balloons([55, 51, 58, 10, 23, 21, 56, 4, 12, 61, 40, 24, 11, 54, 59], 300, 32, 245, "R",
                near={12: v_home(d, mv, "bumper_low"), 58: v_home(d, mv, "pulley_nut")})
     s.wrap(330, 60, "Not shown apart: mask bar, wire and foam (sheet 9), roller (sheet 8).", 80, 2.4)
 
@@ -690,16 +689,13 @@ def sheet_drive(s, m):
     b.dim((xt, yt, p.z_i), (xt, yt, p.z_unit_bottom), -67, dec=1)
     # plan slices
     dn, r = (0, 0, 1), (-1, 0, 0)
-    for zz, y, t, sub, left, col in ((p.z_c0 + p.shoe_pitch / 2, 200, "F, carriage on the track", "slice through the upper slide shoes, from above, seats at the bottom", 0, [21, 3, 4, 57, 26, 53, 23, 20]),
+    for zz, y, t, sub, left, col in ((p.z_c0 + p.shoe_pitch / 2, 200, "F, carriage on the track", "slice through the upper slide shoes, from above, seats at the bottom", 0, [21, 3, 4, 56, 26, 53, 23, 20]),
                                      (p.shoe_screw_z, 92, "G, bar to carriage", "slice through the bar screws, from above", 0, [5, 3, 53, 58, 21, 23])):
         w = View(s, parts, dn, k, (xt, yt, zz), (292, y), right=r, cut=(0, 0, zz), clip=(64, 64, 36, 42), line=0.22)
         w.window()
         s.title(228, y + 62 if y > 150 else y + 47, t, sub)
         w.balloons(col, 364, y - 34, y + 40, "R", near={} if y > 150 else {53: (p.x_bar_end + 1, yt + p.shoe_screw_dy, zz)})
         if y > 150:
-            tip, core = p.carriage_front - 10.0, yt + p.ext / 2 - p.slot_core
-            if tip < core:
-                s.wrap(228, y - 41, f"Found while drawing this: the front shoe screw (57) is too long. An M3 x 10 set flush reaches {core - tip:.1f} into the track's core, so it can't pull the shoe tight. An M3 x 8 clears the core by {tip + 2 - core:.1f}.", 178, 2.5, "B", RED)
             w.dim((p.x_plate_out, yt, zz), (xt - 10, yt, zz), 46, dec=1)
             w.dim((xt + 10, yt, zz), (p.x_plate_in, yt, zz), 50, dec=1)
             w.dim((xt, yt - 10, zz), (xt, p.carriage_back + p.arm_t_back, zz), -68, dec=1)
@@ -983,7 +979,7 @@ def main(names):
         sys.exit(f"parts that can't be seen in the view that names them: {bad}")
 
 
-MODEL, DATE = "Model: cad/belt_lift at a6c00d6", "2026-12-23"
+MODEL, DATE = "Model: cad/belt_lift, printed pulleys, M3 x 8 front shoe screws", "2026-12-23"
 
 if __name__ == "__main__":
     main(sys.argv[1:])

@@ -29,7 +29,7 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The roller springs are green (drawn as plain sleeves) and the wires in the bars are orange. The Front view in Fusion is the view from the seats |
 | `out/design_check.md` | Generated check sheet |
 | `out/parts_list.md` | Generated: printed parts with sizes, tube cut list and box fasteners |
-| `BOM.md` | Bought parts with sellers |
+| `BOM.md` | Everything to buy: quantities, part numbers, links and prices, and all screws |
 
 Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`.
 
@@ -131,7 +131,7 @@ The first version set the preload with the screws alone. That could not work: th
 
 ## Assembly
 
-Left and right always mean as seen from the seats. `_L` parts go bottom-left and top-right, `_R` parts bottom-right and top-left. Build the structure first, then the corners, rollers and bars on the bench, then drop them into the box. The springs, the fabric and the wires are set last, with the screen hanging. The full fastener count is in `out/parts_list.md`.
+Left and right always mean as seen from the seats. `_L` parts go bottom-left and top-right, `_R` parts bottom-right and top-left. Build the structure first, then the corners, rollers and bars on the bench, then drop them into the box. The springs, the fabric and the wires are set last, with the screen hanging. The full fastener count is in `BOM.md`.
 
 **Structure**
 
@@ -154,7 +154,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 12. **Axle:** shrink a 3/8 in heat shrink sleeve onto the M8 rod, from 60 to 920 mm from its outer end. Slide the spring anchor on from the inner end, cone first, then thread on an M8 nut until 39 mm of rod sticks out past it. Pull the anchor over the nut, so the nut sits flush in the hex, and lock it with a second nut. Then a small washer, the printed ring with a 608 pressed in (bearing side away from the spring), another small washer and a nut, just snug.
 13. **Spring:** slide it over the rod and twist it 4 coils onto the anchor's cone, turning the way that opens the coils. Press a 608 into the outside of an end plug, slide the plug on, and twist the other end of the spring 4 coils onto its cone. Add a small washer and two nuts, the last one flush with the end of the rod, and lock them against each other. The spring should sit at its natural length, not pulled or squeezed.
-14. **Tube:** cut it to 2558 mm. It has 4 pairs of ribs inside, and the plugs and the ring have a gap for each pair, so nothing can spin in it. Slide the axle in, ring first, until the plug's flange meets the tube. The ring should be snug: wrap tape around its four pads if it isn't, so it can't rattle. In the other plug goes an M8 x 40 bolt: small washer, nut tight against the head, small washer, 608. It only sits loose in the bearing until the roller is in its slots. 10 mm from each end, between two pairs of ribs, drill 2.5 mm through the tube into the plug, open the hole in the tube to 3.2 mm, countersink it and drive an M3 x 8 flat head flush, so the plugs can't slide out.
+14. **Tube:** cut it to 2558 mm. It has 4 pairs of ribs inside, and the plugs and the ring have a gap for each pair, so nothing can spin in it. Slide the axle in, ring first, until the plug's flange meets the tube. The ring should be snug: wrap tape around its four pads if it isn't, so it can't rattle. In the other plug goes an M8 x 40 bolt, threaded all the way to the head: small washer, nut tight against the head, small washer, 608. It only sits loose in the bearing until the roller is in its slots. 10 mm from each end, between two pairs of ribs, drill 2.5 mm through the tube into the plug, open the hole in the tube to 3.2 mm, countersink it and drive an M3 x 8 flat head flush, so the plugs can't slide out.
 15. **Fabric:** cut it 2559 x 560 mm. Stick one long edge along the tube (it comes with double-sided tape on it), roll it up tight and tape the roll shut.
 
 **On the bench, each bar**
@@ -174,7 +174,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 23. Screw one leaf of each hinge to the bottom edge of the ledger, knuckle at the front. Lay the other leaf on the hinge arms, drill it through from the arms (4.5 mm), countersink it, and bolt it with M4 x 12 flat heads from outside into the trapped nuts. The heads have to sit flush: the leaves close to 0.6 mm apart.
 24. With two people, lift it all together (about 31 kg with the ledger, before the lids) and lag the ledger to every stud, 1/4 x 2-1/2 in. Start two lags in the ledger first.
-25. Struts, one at each side behind the screen, thick end up. At the wall, lag a 36 in piece of the 1-1/2 in flat bar flat across two studs with a 90 deg ball bracket on it: ball 135 mm below the top image edge and about 55 mm in from the side image edge, so the strut clears the screws of the corner brace. On the side tube, a flat ball bracket on the inside face, 455 mm below the top image edge, with #10-32 x 1-1/2 in screws right through the tube. Fit the chain stop, the latches and felt pads on the back.
+25. Struts, one at each side behind the screen, thick end up. At the wall, lag a 36 in piece of the 1-1/2 in flat bar flat across two studs with a 90 deg ball bracket on it (three #10-32 x 1/4 in screws into tapped holes; longer ones would touch the wall): ball 135 mm below the top image edge and about 55 mm in from the side image edge, so the strut clears the screws of the corner brace. On the side tube, a flat ball bracket on the inside face, 455 mm below the top image edge, with #10-32 x 1-1/2 in screws right through the tube. Fit the chain stop, the latches and felt pads on the back.
 
 **Set the springs, fabric and wires** (screen hanging, lids off, masks about 100 mm in with the motors holding)
 
@@ -187,7 +187,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 **Lids**
 
 29. Bolt the pieces into four strips (11 each for top and bottom, 7 for each side, M3 x 10), superglue the butt joints and sand them flush. Glue the velvet on the face, wrap it round the inner edge and about 15 mm onto the back, and trim it flush at the outer edge. Keep the back of the side lids clear between 22 and 57 mm from the image edge: the carriage passes 2.3 mm behind them.
-30. Set the lids on, side lids first, with a square of reclosable fastener on each of the 12 lid rests (one on each corner block, four on each side of the box). Through the holes in the outer edge, drill 2.5 mm into the lid flange and drive the M3 x 8 flat heads.
+30. Set the lids on, side lids first, with a piece of thin reclosable fastener (at most 2.5 mm when joined) on each of the 12 lid rests (one on each corner block, four on each side of the box). Through the holes in the outer edge, drill 2.5 mm into the lid flange and drive the M3 x 8 flat heads.
 
 To change the fabric or a spring later: take off that lid (16 screws), move the mask about 100 mm in, hold the roll, peel the fabric off the bar and let the roll turn back slowly. Take out the two M4 x 30 screws and the roller comes out the front. For a motor: take off the side lid, flip the screen up, pull the pulley, and the motor comes out through the window in the back. The corner blocks stay put.
 

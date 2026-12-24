@@ -1,8 +1,10 @@
 """Preview scenes as GLB (open in any glTF viewer, or Windows 3D Viewer).
 
-    python render.py   -> out/preview/*.glb
+    python render.py             -> out/preview/*.glb
+    python render.py --section   -> out/section.png, two slices through the model (needs matplotlib)
+    python render.py --viewer    -> model files for viewer/index.html
 
-tools/shot.mjs turns them into the PNGs in out/ (needs Node, three and Playwright).
+tools/shot.mjs turns the previews into the PNGs in out/ (needs Node, three and Playwright).
 """
 import os
 import sys
@@ -11,23 +13,44 @@ import cadquery as cq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts as pt  # noqa: E402
-from build import COL, OUT, corner_set, covers, fixed_items, flip_items, unit  # noqa: E402
+from build import COL, MOVING, OUT, box_items, corner_set, covers, fixed_items, flip_items, placers, unit  # noqa: E402
 from params import P  # noqa: E402
 
 
-def scene_corner(p: P, travel=0.0):
+def scene_corner(p: P, travel=0.0, with_box=False):
+    """The bottom-right corner as seen from the seats."""
     a = cq.Assembly(name="corner")
-    clip = pt.box(-140, 80, -70, 60, -150, 340)
-    moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes"}
+    x1 = 400 if with_box else 80
+    clip = pt.box(-140, x1, -70, 60, -150, 340)
+
+    def put(n, s, c):
+        a.add(s if isinstance(s, cq.Shape) else s.val(), name=n, color=c)
+
     for n, wp, c in corner_set(p):
-        s = wp.translate((0, 0, travel)) if n in moving else wp
-        a.add(s.val(), name=n, color=COL[c])
-    a.add(pt.roller_plug(p, p.drum_d_bot).val(), name="roller_plug", color=COL["printed"])
-    a.add(pt.spool(p, p.coil_id_bot).val(), name="spool", color=COL["printed"])
-    a.add(pt.hem_bar(p).translate((0, 0, travel)).intersect(clip).val(), name="hem_bar", color=COL["anod"])
-    a.add(pt.roller_tube(p).intersect(clip).val(), name="roller_tube", color=COL["alu"])
-    fab = pt.fabric_roll(p).intersect(clip)
-    a.add(fab.val(), name="fabric", color=COL["fabric"])
+        put(n, wp.translate((0, 0, travel)) if n in MOVING else wp, COL[c])
+    put("roller_plug", pt.roller_plug(p), COL["printed"])
+    put("roller_axle", pt.roller_axle(p, False), COL["steel"])
+    put("hem_bar", pt.hem_bar(p).translate((0, 0, travel)).intersect(clip), COL["anod"])
+    put("bar_wire", pt.bar_wire(p)[1].translate((0, 0, travel)).intersect(clip), COL["wire"])
+    put("roller_tube", pt.roller_tube(p).intersect(clip), COL["alu"])
+    put("fabric", pt.fabric_roll(p).intersect(clip), COL["fabric"])
+    if travel > 0:                                  # fabric from the front of the roll up behind the bar
+        put("fabric_drop", pt.box(1 - p.tube_past_image, x1, p.y_fabric - p.fabric_t, p.y_fabric, p.z_roller, p.z_bar_c + travel), COL["fabric"])
+    if with_box:                                    # printed box with its lids off, on the tube ring
+        near = pt.box(-140, 400, -90, 60, -150, 490).val()
+        for n, s, c in box_items(p):
+            bb = s.BoundingBox()
+            if bb.xmin < 390 and bb.zmin < 480 and bb.zmax > -140:
+                put(n, s.intersect(near), cq.Color(0.42, 0.47, 0.55) if c == "printed" else COL[c])
+    return a
+
+
+def scene_shell(p: P):
+    """The structure alone: printed box, tube ring, hinge arms, no fronts and no masks."""
+    a = cq.Assembly(name="shell")
+    for i, (n, s, c) in enumerate(flip_items(p) + fixed_items(p)):
+        k = 0.36 if sum(map(ord, n)) % 2 else 0.46   # two shades, so the sections read
+        a.add(s, name=n, color=cq.Color(k, k + 0.04, k + 0.11) if c == "printed" else COL[c])
     return a
 
 
@@ -46,6 +69,74 @@ def scene_full(p: P, with_covers=False):
     return a
 
 
+def inside_scenes(p: P, d):
+    """For tools/springs.html: the top-right roller end, the inner end of its spring and a bar end, with the front of the
+    tube, plugs and bar cut away. The top unit is moved down by the image height, so z counts from the image edge."""
+    travel = 65.0
+    top = {n: (s, c) for n, s, c in unit(p, True)}
+    drop = cq.Vector(0, 0, -p.H)
+    rot, mir = placers(p)
+    turns = rot(mir(pt.roller_spring(p, True, -1))).translate(drop).Solids()
+    back = pt.box(-400, 1400, -400, p.y_roller, -400, 400).val()          # what is left of the parts that are cut open
+
+    def scene(name, x0, x1, names, opened, coils=False):
+        a, clip = cq.Assembly(name=name), pt.box(x0, x1, -400, 400, -400, 400).val()
+        for n in names:
+            s, c = top[n]
+            s = s.translate(drop)
+            if n in opened:
+                s = s.intersect(back)
+            a.add(s.intersect(clip), name=n, color=COL[c])
+        if coils:
+            near = [t for t in turns if x0 < t.BoundingBox().xmin and t.BoundingBox().xmax < x1]
+            a.add(cq.Compound.makeCompound(near), name="roller_spring", color=COL["spring"])
+        a.export(os.path.join(d, f"{name}.glb"), tolerance=0.06, angularTolerance=0.25)
+
+    ends = ["roller_tube", "fabric", "roller_plug_L", "roller_axle_L"]    # the left hand set, turned over, is the top right corner
+    scene("inside_end", -90, 150, ends + ["corner_block_L", "extrusion_2020x400_L", "idler_20T_L", "belt_L"], ("roller_tube", "fabric", "roller_plug_L"), True)
+    scene("inside_anchor", 830, 1010, ["roller_tube", "fabric", "roller_axle_L", "spring_anchor", "axle_ring"], ("roller_tube", "fabric", "axle_ring"), True)
+    # bottom bar, right end, partway in; the front half is cut off, the wire and what holds it are whole
+    a = cq.Assembly(name="inside_bar")
+    half, near = pt.box(-400, 400, -400, p.y_t, -400, 400), pt.box(-90, 150, -400, 400, -400, 400)
+    up = lambda w: w.translate((0, 0, travel))
+    for n, w, c in [("hem_bar", pt.hem_bar(p).intersect(half), "alu"), ("bar_shoe", pt.bar_shoe(p).intersect(half), "printed"),
+                    ("wire_block", pt.wire_block(p).intersect(half), "printed"), ("carriage", pt.carriage(p), "printed"),
+                    ("wire_bolt", pt.bar_wire(p)[0], "steel"), ("bar_wire", pt.bar_wire(p)[1], "wire"), ("slide_shoes", pt.slide_shoes(p), "shoe")]:
+        a.add(up(w.intersect(near)).val(), name=n, color=COL[c])
+    for n, w, c in [("extrusion", pt.extrusion(p), "anod"), ("belt", pt.belt(p), "belt"), ("corner_block", pt.corner_block(p), "printed"),
+                    ("fabric", pt.fabric_roll(p).intersect(near), "fabric"),
+                    ("fabric_drop", pt.box(1 - p.tube_past_image, 150, p.y_fabric - p.fabric_t, p.y_fabric, p.z_roller, p.z_bar_c + travel), "fabric")]:
+        a.add(w.val(), name=n, color=COL[c])
+    a.export(os.path.join(d, "inside_bar.glb"), tolerance=0.05, angularTolerance=0.15)
+
+
+def pulley_scenes(p: P, d):
+    """For tools/pulleys.html: the drive pulley on its motor and the idler in its corner block, cut down the middle, and
+    the two printed parts with what goes into them pulled apart. All from the bottom-right corner."""
+    names = {n: (w, COL[c]) for n, w, c in corner_set(p)}
+    inner = pt.box(-400, p.x_t, -400, 400, -400, 4000)                        # the half away from the image stays
+
+    def scene(name, z0, z1, whole, opened):
+        a, clip = cq.Assembly(name=name), pt.box(-400, 400, -400, 400, z0, z1)
+        for n in whole + opened:
+            w = names[n][0].intersect(clip)
+            a.add((w.intersect(inner) if n in opened else w).val(), name=n, color=names[n][1])
+        a.export(os.path.join(d, f"{name}.glb"), tolerance=0.02, angularTolerance=0.12)
+
+    scene("cut_pulley", p.z_te - 16, p.z_p + 40, ["motor_17HS16", "pulley_screw"], ["pulley_20T", "belt", "motor_block", "extrusion_2020x400"])
+    scene("cut_idler", p.z_unit_bottom - 5, p.z_tb + 16, ["idler_screw"], ["idler_20T", "idler_bearings", "belt", "corner_block", "extrusion_2020x400"])
+    a = cq.Assembly(name="apart")
+    stand = lambda w, z, x, up=0.0: w.translate((-p.x_t, -p.y_t, -z)).rotate((0, 0, 0), (1, 0, 0), -90).translate((x, 0, up))   # hub or cone up
+    bearings, screw = pt.idler_axle(p)
+    b0, b1 = bearings.solids().vals()
+    for n, w, c in [("pulley_20T", stand(pt.pulley(p), p.z_p, -18), "printed"), ("idler_20T", stand(pt.idler(p), p.z_i, 18), "printed"),
+                    ("bearing_1", stand(cq.Workplane(obj=b0), p.z_i, 18, 13), "steel"), ("bearing_2", stand(cq.Workplane(obj=b1), p.z_i, 18, 24), "steel")]:
+        a.add(w.val(), name=n, color=COL[c])
+    ps = pt.pulley_screw(p).solids().vals()
+    a.add(stand(cq.Workplane(obj=cq.Compound.makeCompound(ps)), p.z_p, -18).val(), name="pulley_screw", color=COL["steel"])
+    a.export(os.path.join(d, "apart.glb"), tolerance=0.02, angularTolerance=0.12)
+
+
 def main():
     p = P()
     d = os.path.join(OUT, "preview")
@@ -54,25 +145,147 @@ def main():
     scene_corner(p, p.travel).export(os.path.join(d, "corner_scope.glb"), tolerance=0.1, angularTolerance=0.2)
     scene_full(p).export(os.path.join(d, "full.glb"), tolerance=0.5, angularTolerance=0.3)
     scene_full(p, True).export(os.path.join(d, "full_covered.glb"), tolerance=0.5, angularTolerance=0.3)
+    scene_corner(p, 60.0, True).export(os.path.join(d, "corner_box.glb"), tolerance=0.1, angularTolerance=0.2)
+    scene_shell(p).export(os.path.join(d, "shell.glb"), tolerance=0.5, angularTolerance=0.3)
+    inside_scenes(p, d)
+    pulley_scenes(p, d)
 
 
-if __name__ == "__main__" and "--viewer" not in sys.argv:
+if __name__ == "__main__" and not {"--viewer", "--section"} & set(sys.argv):
     main()
+
+
+# ---------------------------------------------------------------- section drawing
+def outline(wire):
+    """Points (y, z) along a closed wire, corner to corner."""
+    segs = []
+    for e in wire:                                          # edges in order
+        n = 1 if e.geomType() == "LINE" else 48
+        segs.append([e.positionAt(k / n) for k in range(n + 1)])
+    if len(segs) > 1 and min((segs[0][0] - q).Length for q in (segs[1][0], segs[1][-1])) < 1e-3:
+        segs[0].reverse()
+    pts = list(segs[0])
+    for s in segs[1:]:
+        if (s[0] - pts[-1]).Length > (s[-1] - pts[-1]).Length:
+            s.reverse()
+        pts += s[1:]
+    return [(v.y, v.z) for v in pts]
+
+
+def turned(pts, left):
+    """The same outline running counterclockwise (left) or clockwise, so holes stay open when filled."""
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:]))
+    return pts if (area > 0) == left else pts[::-1]
+
+
+def slice_x(shape, x):
+    """Faces of a solid cut at x, each as a list of outlines (outer first, then holes)."""
+    cut = shape.intersect(pt.box(x, x + 1.0, -400, 400, -400, 4000).val())
+    return [[turned(outline(f.outerWire()), True)] + [turned(outline(w), False) for w in f.innerWires()] for f in cut.Faces()
+            if f.normalAt().x < -0.99 and abs(f.Center().x - x) < 0.01]
+
+
+def section(p: P, path):
+    """Two slices straight through the printed box at a hinge arm, where the roller has its spring in it: top edge and
+    bottom edge. The bottom one also shows the mask partway in, so it is clear which side of the screen it runs on."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import PathPatch, Rectangle
+    from matplotlib.path import Path
+    assert p.flip, "the drawing is laid out for the flip-up version"
+    ink, dim, green, orange = "#1d2126", "#5b636d", "#12a04a", "#e2660a"
+    red, lid, alu, steel, wood, pine, grey = "#e8543a", "#a83320", "#8fa3b5", "#3d4650", "#cfa56b", "#ead7ba", "#d9dde2"
+    i = p.hinge_segs[0]
+    x = sum(pt.rail_x(p, i)) / 2                            # the top unit is the bottom one turned: x -> W - x, z -> H - z
+    bar = slice_x(pt.hem_bar(p).val(), x)
+    both = [(slice_x(next(pt.lid_rail(p, *r) for r in pt.lid_rail_x(p) if r[0] < x < r[1]).val(), x), lid),
+            (slice_x(pt.ring_parts(p)[0][1].val(), x), alu), (bar, grey), (slice_x(pt.roller_tube(p).val(), x), grey),
+            (slice_x(pt.fabric_roll(p).val(), x), ink), (slice_x(pt.roller_spring(p, False).val(), x), green),
+            (slice_x(pt.roller_axle(p).val(), x), steel), (slice_x(pt.bar_wire(p)[1].val(), x), orange), (slice_x(pt.screen_frame(p).val(), x), pine),
+            (slice_x(pt.screen_surface(p).val(), x), ink)]
+    low = [(slice_x(pt.shell_rail(p, i).val(), x), red)] + both
+    high = [(slice_x(pt.shell_rail(p, i, True).val(), x), red), (slice_x(pt.hinge_arm(p, i).val(), x), steel)] + both
+    flip = lambda faces: [[[(y, p.H - z) for y, z in r] for r in f] for f in faces]
+    high = [(flip(f), c) for f, c in high] + [(slice_x(pt.ledger(p).val(), p.W - x), wood)]
+    high += [(slice_x(pt.hinge_leaves(p, m).val(), p.W - x), steel) for m in (True, False)]
+
+    def draw(ax, faces, fc, **kw):
+        for rings in faces:
+            verts, codes = [], []
+            for r in rings:
+                verts += r
+                codes += [Path.MOVETO] + [Path.LINETO] * (len(r) - 2) + [Path.CLOSEPOLY]
+            ax.add_patch(PathPatch(Path(verts, codes), **{"fc": fc, "ec": ink, "lw": 0.5, **kw}))
+
+    def lab(ax, at, to, text, c=ink):
+        ax.annotate(text, at, to, fontsize=11.5, color=c, va="center", arrowprops=dict(arrowstyle="-", color=dim, lw=0.8, shrinkB=0))
+
+    def name(ax, y, z, text, c=dim, fs=10.5, **kw):
+        ax.text(y, z, text, ha="center", va="center", fontsize=fs, color=c, **kw)
+
+    fig, axs = plt.subplots(1, 2, figsize=(13, 8.6), facecolor="white")
+    top, bot, H, front = axs[0], axs[1], p.H, p.cover_back_y + p.cover_t
+    for ax, z0, items in ((top, H - 82.0, high), (bot, -102.0, low)):
+        z1 = z0 + 250.0
+        ax.add_patch(Rectangle((p.y_real_wall - 9, z0), 9, z1 - z0, fc="#eceff2", ec="#aab2bb", hatch="///", lw=0.6))
+        for faces, c in items:
+            draw(ax, faces, c)
+        ax.set_xlim(-100, 118)
+        ax.set_ylim(z0, z1)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        name(ax, p.y_real_wall - 21, z1 - 8, "WALL", ink, 12, weight="bold")
+        ax.annotate("SEATS", (116, z1 - 8), (74, z1 - 8), fontsize=12, weight="bold", color=ink, va="center",
+                    arrowprops=dict(arrowstyle="->", color=ink, lw=1.4))
+    # the mask partway in: bar moved up, fabric from the roller to the bar
+    t = 92.0
+    bot.plot([p.y_fabric] * 2, [p.z_roller, p.z_bar_top_park + t], color=ink, lw=2.0)
+    draw(bot, [[[(y, z + t) for y, z in r] for r in f] for f in bar], "#eef0f2", ls=(0, (4, 2)), lw=0.9)
+    lab(top, (p.y_real_wall + 10, H + 140), (2, H + 148), "wall ledger, 1x4, lagged to the studs")
+    lab(top, (p.y_pivot, p.z_hinge), (2, H + 122), "30 in piano hinge (two)")
+    top.annotate("steel\nhinge arm", (p.y_shell - 1.5, H - 24), (p.y_shell + 18, H - 52), fontsize=11.5, color=steel, ha="center", va="center",
+                 arrowprops=dict(arrowstyle="-", color=dim, lw=0.8, shrinkB=0))
+    lab(top, (front - 1.5, H + 54), (54, H + 58), "printed front lid,\nscrews off (velvet)", lid)
+    lab(top, (p.y_t + 9, H - p.z_bar_c - 12), (54, H + 14), "mask bar")
+    lab(top, (p.y_t, H - p.z_bar_c + p.wire_e), (54, H + 36), "wire that keeps\nthe bar straight", orange)
+    lab(top, (-9, H - 40), (54, H - 30), "screen's 1x3 frame")
+    lab(bot, (0, 100), (54, 108), "screen face")
+    lab(bot, (p.y_t + 6, p.z_bar_c + t), (54, p.z_bar_c + t), "mask partway in: bar\nand fabric run in front\nof the screen")
+    lab(bot, (p.y_roller + p.spr_od / 2 - 1.0, p.z_roller + 3), (54, -14), "roller spring on an\naxle that never turns", green)
+    lab(bot, (front - 1.5, -50), (54, -44), "printed front lid,\nvelvet wrapped", lid)
+    lab(bot, (20, p.z_out + 1.5), (54, -68), "printed box, 3 mm:\nback and outer edge", "#c8402a")
+    name(bot, p.y_shell + 19, 58, "1 x 1.5 in\naluminum tube,\nall the way\nround", ink)
+    arrow = lambda a, b: bot.annotate("", a, b, arrowprops=dict(arrowstyle="<->", color=ink, lw=1.1, shrinkA=0, shrinkB=0))
+    arrow((p.y_real_wall, p.z_out - 12), (front, p.z_out - 12))
+    name(bot, (p.y_real_wall + front) / 2, p.z_out - 19, f"{front - p.y_real_wall:.0f} mm off the wall", ink, 12, weight="bold")
+    yb = p.y_real_wall - 19
+    arrow((yb, 0), (yb, p.z_out))
+    bot.plot([yb - 4, 0], [0, 0], color=dim, lw=0.7, ls=(0, (6, 4)))
+    bot.text(yb - 3, p.z_out / 2, f"{-p.z_out:.0f} mm border", ha="right", va="center", rotation=90, fontsize=12, color=ink, weight="bold")
+    top.set_title("Top edge, through a hinge arm", fontsize=15, color=ink, weight="bold", loc="left")
+    bot.set_title("Bottom edge", fontsize=15, color=ink, weight="bold", loc="left")
+    fig.text(0.5, 0.02, "Slices through the CAD model, seen from the side. Same scale.", ha="center", fontsize=11, color=dim)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.94, bottom=0.05, wspace=0.02)
+    fig.savefig(path, dpi=130)
+
+
+if __name__ == "__main__" and "--section" in sys.argv:
+    section(P(), os.path.join(OUT, "section.png"))
 
 
 # ---------------------------------------------------------------- web viewer models
 def viewer_models(p: P, d):
-    """GLBs for viewer/index.html: static assembly, the two moving groups, and the printed parts."""
+    """GLBs for viewer/index.html: static assembly, the two moving groups, and the printed parts. The page draws the
+    fabric and the two roller springs itself."""
     from build import printed_parts
-    moving = {"carriage", "bar_shoe", "v_wheels", "slide_shoes", "hem_bar"}
-    groups = {"static": cq.Assembly(name="static"), "move_bottom": cq.Assembly(name="move_bottom"),
-              "move_top": cq.Assembly(name="move_top")}
+    groups = {k: cq.Assembly(name=k) for k in ("static", "move_bottom", "move_top")}
     for top in (False, True):
         for n, s, c in unit(p, top):
             base = n.rsplit("_", 1)[0] if n.endswith(("_L", "_R")) else n
-            if base == "fabric":
-                continue  # the viewer draws the fabric roll and drop itself
-            g = ("move_top" if top else "move_bottom") if base in moving else "static"
+            if base in ("fabric", "roller_spring"):
+                continue
+            g = ("move_top" if top else "move_bottom") if base in MOVING else "static"
             groups[g].add(s, name=("t_" if top else "b_") + n, color=COL[c])
     groups["static"].add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
     groups["static"].add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
@@ -85,12 +298,13 @@ def viewer_models(p: P, d):
     for n, s, c in covers(p):
         groups["covers"].add(s, name=n, color=COL[c])
     for k, a in groups.items():
-        a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=0.2)
+        fine = 0.2 if k.startswith("move") else 0.6                   # the box has hundreds of small holes: keep the download small
+        a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=fine)
         glb_to_json(os.path.join(d, f"{k}.glb"))
     pa = cq.Assembly(name="parts")
     for name, (shape, qty, mat, note) in printed_parts(p).items():
         pa.add(shape, name=name, color=cq.Color(0.85, 0.45, 0.2) if "TPU" in mat else cq.Color(0.3, 0.42, 0.6))
-    pa.export(os.path.join(d, "parts.glb"), tolerance=0.05, angularTolerance=0.15)
+    pa.export(os.path.join(d, "parts.glb"), tolerance=0.08, angularTolerance=0.3)
     glb_to_json(os.path.join(d, "parts.glb"))
 
 
@@ -124,7 +338,8 @@ def viewer_meta(p: P, d):
             "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
             "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
             "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
-            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_pivot, "diag": p.diag_in,
+            "spring": {"x0": pt.spring_ends_x(p)[0], "x1": pt.spring_ends_x(p)[1], "r": p.spr_d / 2, "wire": p.spr_wire / 2, "coils": round(p.spr_coils)},
+            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_hinge, "diag": p.diag_in,
             "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
     with open(os.path.join(d, "model.json"), "w") as f:
         json.dump(meta, f)

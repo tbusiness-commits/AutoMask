@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>loading</title>
+<!-- Labeled picture of the printed belt pulleys, from the GLBs that render.py writes. tools/shot.mjs saves it as out/pulleys.png. -->
+<link rel="stylesheet" href="labeled.css">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><div id="page">
+<h1>Printed belt pulleys</h1>
+<div id="sub">Four drive pulleys and four idlers, black PETG, 0.4 mm nozzle, no supports.</div>
+</div>
+<script type="module">
+import {g, panel, view, persp} from './labeled.js';
+const tint = {pulley_20T: 0xd9903f, idler_20T: 0xd9903f, pulley_screw: 0x3f7fbf, idler_screw: 0x3f7fbf, idler_bearings: 0xb9c0c7, bearing_1: 0xb9c0c7, bearing_2: 0xb9c0c7,
+  motor_17HS16: 0x8a95a1, motor_block: 0x59626d, corner_block: 0x59626d, extrusion_2020x400: 0x2d3238, belt: 0x17191c};
+
+await view(panel(28, 92, 662, 'On the motor, cut down the middle'), '/out/preview/cut_pulley.glb', persp(g(-46, 7, 372), g(1, 0.3, 0.2), 122), [
+  [[-46, 12.6, 379.5], [226, 14], 'M3 set screw on the shaft\u2019s flat,\nin a nut trapped in the hub'],
+  [[-46, 19.5, 367.3], [474, 262], 'printed pulley', 'w'],
+  [[-46, -14, 374], [20, 18], 'motor'],
+  [[-46, 22, 379], [546, 90], 'belt'],
+], tint);
+await view(panel(710, 92, 662, 'At the other end of the track, cut down the middle'), '/out/preview/cut_idler.glb', persp(g(-46, 9, -44), g(1, 0.3, 0.2), 122), [
+  [[-46, 18.6, -44.6], [250, 14], 'two 693ZZ bearings'],
+  [[-46, 24.6, -53.5], [494, 296], 'printed idler', 'w'],
+  [[-46, 26.5, -47.6], [488, 60], 'M3 x 20, goes\nin from the front'],
+  [[-46, 8, -47.6], [20, 270], 'lock nut, slides\nin from the end'],
+], tint);
+await view(panel(28, 510, 662, 'What you print and what goes in'), '/out/preview/apart.glb', persp(g(0, 0, 14.5), g(0.06, 1, 0.5), 112), [
+  [[-25.5, 0, 16], [-16, 90], 'drive pulley', 'w'],
+  [[25, 4, 3], [16, 262], 'idler', 'w'],
+  [[22, 0, 26], [16, 40], 'bearings press in\nfrom the cone side'],
+], tint);
+// the wall lines come from a test slice of pulley_20T: 0.42 mm outer wall, Arachne (PrusaSlicer 2.7.2)
+const teeth = panel(710, 510, 662, 'How the teeth come out with a 0.4 mm nozzle');
+teeth.innerHTML = `<svg viewBox="0 0 662 350" font-size="18" fill="#1d2126" style="font-family:inherit">
+<g transform="translate(331 796) scale(108)"><path d="M-2.750 -5.457L-2.695 -5.480L-2.657 -5.487L-2.616 -5.487L-2.574 -5.478L-2.535 -5.461L-2.503 -5.438L-2.474 -5.409L-2.276 -5.161L-2.027 -5.014L-1.759 -4.986L-1.517 -5.061L-1.302 -5.257L-1.211 -5.422L-1.180 -5.563L-1.172 -5.828L-1.167 -5.869L-1.154 -5.908L-1.134 -5.944L-1.106 -5.975L-1.074 -6.000L-1.037 -6.019L-0.996 -6.030L-0.915 -6.043L-0.873 -6.046L-0.831 -6.041L-0.793 -6.028L-0.757 -6.008L-0.725 -5.980L-0.701 -5.948L-0.683 -5.912L-0.574 -5.618L-0.380 -5.399L-0.212 -5.305L0.026 -5.272L0.304 -5.348L0.344 -5.376L0.364 -5.396L0.494 -5.505L0.696 -5.924L0.719 -5.961L0.746 -5.990L0.762 -6.003L0.779 -6.015L0.816 -6.032L0.856 -6.042L0.898 -6.044L1.004 -6.028L1.043 -6.017L1.079 -6.000L1.112 -5.975L1.140 -5.943L1.161 -5.907L1.174 -5.868L1.179 -5.827L1.189 -5.516L1.277 -5.288L1.436 -5.114L1.687 -5.004L1.950 -4.994L2.167 -5.083L2.177 -5.090L2.487 -5.414L2.519 -5.441L2.554 -5.461L2.593 -5.474L2.634 -5.479L2.676 -5.476L2.715 -5.465L2.750 -5.447L2.750 -4.050L-2.750 -4.050Z" fill="#d9903f" stroke="#8a4b10" stroke-width=".01"/><path d="M-2.750 -6.156L-2.542 -6.245L-2.310 -6.334L-2.076 -6.415L-1.878 -6.475L-1.638 -6.540L-1.437 -6.587L-1.193 -6.636L-0.948 -6.675L-0.702 -6.706L-0.496 -6.724L-0.248 -6.738L-0.041 -6.742L0.165 -6.740L0.413 -6.730L0.661 -6.710L0.866 -6.686L1.112 -6.650L1.356 -6.604L1.598 -6.550L1.838 -6.487L2.076 -6.415L2.310 -6.334L2.542 -6.245L2.750 -6.156L2.750 -5.457L2.493 -5.579L2.457 -5.560L2.432 -5.535L2.343 -5.382L2.308 -5.333L2.257 -5.270L2.192 -5.205L2.151 -5.173L2.107 -5.145L2.061 -5.121L2.013 -5.102L1.963 -5.087L1.912 -5.077L1.861 -5.072L1.783 -5.072L1.732 -5.079L1.681 -5.090L1.632 -5.106L1.561 -5.139L1.517 -5.166L1.475 -5.197L1.419 -5.250L1.386 -5.290L1.356 -5.333L1.320 -5.401L1.301 -5.449L1.287 -5.499L1.272 -5.590L1.267 -5.671L1.268 -5.732L1.286 -5.907L1.280 -5.942L1.263 -5.979L0.971 -6.034L0.822 -6.056L0.647 -6.077L0.619 -6.047L0.602 -6.016L0.565 -5.843L0.540 -5.766L0.509 -5.691L0.476 -5.628L0.447 -5.585L0.414 -5.545L0.378 -5.508L0.338 -5.474L0.273 -5.432L0.227 -5.408L0.154 -5.382L0.103 -5.370L0.026 -5.361L-0.026 -5.361L-0.103 -5.370L-0.154 -5.382L-0.203 -5.398L-0.250 -5.419L-0.295 -5.445L-0.338 -5.474L-0.378 -5.508L-0.414 -5.545L-0.447 -5.585L-0.489 -5.650L-0.526 -5.728L-0.547 -5.785L-0.570 -5.862L-0.602 -6.016L-0.619 -6.047L-0.647 -6.077L-0.822 -6.056L-0.971 -6.034L-1.263 -5.979L-1.280 -5.942L-1.286 -5.907L-1.286 -5.890L-1.272 -5.792L-1.267 -5.711L-1.269 -5.631L-1.277 -5.550L-1.293 -5.474L-1.310 -5.425L-1.343 -5.355L-1.370 -5.311L-1.419 -5.250L-1.475 -5.197L-1.539 -5.152L-1.608 -5.116L-1.681 -5.090L-1.757 -5.075L-1.835 -5.071L-1.912 -5.077L-1.988 -5.094L-2.061 -5.121L-2.129 -5.159L-2.192 -5.205L-2.257 -5.270L-2.320 -5.349L-2.365 -5.416L-2.432 -5.535L-2.457 -5.560L-2.488 -5.578L-2.493 -5.579L-2.545 -5.556L-2.750 -5.457Z" fill="#17191c"/></g>
+<text x="331" y="34" text-anchor="middle">Test slice, 0.42 mm lines. The teeth reach full height and</text>
+<text x="331" y="58" text-anchor="middle">the belt drops in with about 0.07 mm to spare each side.</text>
+<text x="331" y="122" text-anchor="middle" fill="#fff">belt</text><text x="331" y="318" text-anchor="middle">printed pulley</text></svg>`;
+document.title = 'done';
+</script></body></html>

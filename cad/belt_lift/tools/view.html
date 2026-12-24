@@ -10,6 +10,8 @@ const s=new THREE.Scene();s.background=new THREE.Color(0xf4f4f2);
 s.add(new THREE.HemisphereLight(0xffffff,0x666666,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.6);s.add(dl);
 new GLTFLoader().load(q.get('f'),g=>{
   const root=g.scene; root.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide; if("metalness" in o.material){o.material.metalness=0.0;o.material.roughness=0.75;} if(o.material.opacity<1){o.material.transparent=true;o.material.depthWrite=false}}});
+  // the screen frame's inner edges are nearly edge-on to the camera and would show through the thin screen as dashes
+  const fr=root.getObjectByName('frame'); if(fr) fr.traverse(o=>{if(o.isMesh) Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})});
   s.add(root);
   const bb=new THREE.Box3().setFromObject(root);const c=bb.getCenter(new THREE.Vector3());const sz=bb.getSize(new THREE.Vector3()).length();
   const up=(q.get('up')||'y');const dir=new THREE.Vector3(...(q.get('dir')||'1,1,1').split(',').map(Number)).normalize();

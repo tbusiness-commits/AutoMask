@@ -6,6 +6,7 @@ DIY motorized constant-width aspect-ratio masking for Tyler's 135" 16:9 home the
 - `HANDOFF.md`: complete design record (goals, both live designs, every spec, parts with links, open risks, formulas, history, next steps).
 - `docs/project-doc-original.md`: the claude.ai project doc as it stood on Nov 26, 2026 (verbatim source).
 - `cad/belt_lift/`: parametric CadQuery model of the belt-lift design (printable STL/3MF/STEP, BOM, assembly notes). Change `params.py`, run `build.py`.
+- `firmware/`: ESP32 program (ESPHome, web page and Home Assistant) and wiring for the belt-lift. Run `firmware/tests/run.sh` after changing the motion code.
 - `sizers/`: the interactive sizer tools (self-contained HTML + JS engineering models). `sizers/set-aside/` holds tools for dropped designs.
 
 ## Current state in one paragraph

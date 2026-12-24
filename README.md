@@ -11,6 +11,7 @@ Status: design phase. Two designs are live (split-belt units and tape-lift rolle
 | [`HANDOFF.md`](HANDOFF.md) | Full design record: goals, both live designs, specs, parts with links, open risks, formulas, history, next steps |
 | [`CLAUDE.md`](CLAUDE.md) | Short project brief and working conventions |
 | [`docs/project-doc-original.md`](docs/project-doc-original.md) | The original project doc as of Nov 26, 2026 (verbatim source) |
+| [`firmware/`](firmware/README.md) | Masking controller for the belt-lift: ESP32 program with web page and Home Assistant, wiring, set-up steps |
 | [`sizers/tape-lift-roller-mask-sizer.html`](sizers/tape-lift-roller-mask-sizer.html) | Interactive sizer for the tape-lift roller mask design |
 | [`sizers/split-belt-masking-sizer.html`](sizers/split-belt-masking-sizer.html) | Interactive sizer for the split-belt design |
 | [`sizers/set-aside/`](sizers/set-aside/) | Sizers for dropped designs (crank arm, disc crank, belt loop), kept for reference |

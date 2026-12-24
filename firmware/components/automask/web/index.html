@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0d10">
+<title>Screen masking</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0d10;--panel:#17191e;--line:#2b2e36;--ink:#eceae6;--dim:#a09f9c;--hot:#e8483c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:720px;margin:auto;display:grid;gap:18px}
+#top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:650}
+#status{color:var(--dim)}
+#status.bad{color:#ff8a80;font-weight:600}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border:10px solid #000;box-shadow:0 0 0 1px var(--line);overflow:hidden;border-radius:3px}
+.pic{position:absolute;inset:0;background:linear-gradient(#26364f 0,#6d7f95 38%,#d9b48a 60%,#3d3a3c 61%,#1c1d22 100%)}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.mask{position:absolute;left:0;right:0;background:#050506;height:0;transition:height .25s linear}
+#mt{top:0;border-bottom:1px solid #34353b}
+#mb{bottom:0;border-top:1px solid #34353b}
+.now{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(28px,8vw,52px);font-weight:700;text-shadow:0 2px 14px #000a}
+.ratios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;cursor:pointer}
+button[disabled]{opacity:.45}
+button:active{background:#262a32}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #7fb4ff;outline-offset:2px}
+.ratios button{min-height:64px;font-size:20px;font-weight:650}
+.ratios button[aria-pressed=true]{background:var(--ink);color:#101114;border-color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center}
+.stop{flex:1;min-height:56px;background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700;font-size:18px}
+.home{flex:1;min-height:56px}
+.custom{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.custom .row{justify-content:space-between}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+details{border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary::before{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);margin-right:12px;transition:transform .15s}
+details[open] summary::before{transform:rotate(45deg)}
+h2{font-size:16px;margin:18px 0 4px}
+p{margin:0 0 8px;color:var(--dim);font-size:14px;max-width:66ch}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:7px 0;border-top:1px solid var(--line)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;padding:0;font-size:20px}
+.step input{width:76px;font:inherit;text-align:center;color:inherit;background:#0f1013;border:1px solid var(--line);border-radius:8px;height:44px;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jog{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:8px}
+.jog b{display:flex;justify-content:space-between}
+.jog span{color:var(--dim);font-weight:400}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.keys button{padding:0;white-space:nowrap}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.ends>div{display:grid;grid-template-columns:1fr 44px 44px;gap:6px;align-items:center;font-size:14px}
+.ends button{padding:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.two a{display:grid;place-items:center;text-align:center;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+.main{background:var(--ink);color:#101114;border-color:var(--ink);font-weight:650}
+.main:active{background:#c9c6c0}
+#lnote{color:#ff8a80}
+#lnote:empty{display:none}
+[hidden]{display:none!important}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="top"><h1>Screen masking</h1><div id="status" role="status">Connecting</div></div>
+
+  <div class="screen" aria-hidden="true">
+    <div class="pic"><svg viewBox="0 0 160 90" preserveAspectRatio="none"><circle cx="112" cy="46" r="5" fill="#ffe9c4"/><path d="M0 60 28 38l16 13 22-24 30 33z" fill="#38465c"/><path d="M66 27l30 33H74z" fill="#2a3547"/><path d="M0 60h160v5H0z" fill="#2b2b31"/></svg></div>
+    <div class="mask" id="mt"></div><div class="mask" id="mb"></div>
+    <div class="now" id="now"></div>
+  </div>
+
+  <div class="ratios" id="ratios"></div>
+
+  <div class="custom">
+    <label class="row" for="cr"><span>Custom ratio</span><strong id="crv">2.39</strong></label>
+    <input type="range" id="cr" min="1.78" max="2.76" step="0.01" value="2.39">
+  </div>
+
+  <div class="row"><button class="stop" id="stop">Stop</button><button class="home" id="home">Home the masks</button></div>
+
+  <details id="lines">
+    <summary>Set the ratios from the screen</summary>
+    <p>You move the masks to two lines on the screen and save them. Every other ratio is worked out from those two.</p>
+    <p>Picture size now: <span id="size">not known yet</span></p>
+    <p id="lnote" role="alert"></p>
+    <div id="l0">
+      <h2>1. Show the test picture</h2>
+      <p>Show it full screen through the projector, with the picture settings you use for films. The white line has to show on all four sides.</p>
+      <div class="two"><a href="/test.png" target="_blank">Open the picture</a><a href="/test.png" download="masking-test-picture.png">Save the picture</a></div>
+      <h2>2. Start</h2>
+      <p>The masks stop just before the white line. If they already cover it, the picture is bigger than the screen: zoom the projector first.</p>
+      <div class="two"><button class="main" data-l="start">Start</button><button data-l="forget" id="forget">Forget the lines</button></div>
+    </div>
+    <div id="l1" hidden>
+      <h2 id="lhead"></h2>
+      <p>Move each mask until its edge just touches the line, without covering it. Look from your seat. The numbers are mm.</p>
+      <div id="jogs"></div>
+      <div class="two"><button class="main" data-l="save" id="lsave"></button><button data-l="cancel">Cancel</button></div>
+    </div>
+  </details>
+
+  <details id="setup">
+    <summary>Set-up and fine tuning</summary>
+
+    <h2>Fine tuning</h2>
+    <p>Send the masks to the ratio you use most, then adjust while you look at the screen. They follow each change. Overlap is how far both masks go past the edge of the film's picture. Settings are kept when the power is off.</p>
+    <div id="tune"></div>
+
+    <h2>Level the bars</h2>
+    <p>Plus moves that end of the bar further into the picture.</p>
+    <div id="level"></div>
+
+    <h2>Pinch stop</h2>
+    <p>Stops and backs off when a motor meets resistance. 0 is off. Set it with the values in the guide.</p>
+    <div id="pinch"></div>
+
+    <h2>First set-up</h2>
+    <p>Each button moves one motor 5 mm toward the middle of the picture. If it goes the other way, turn <code>inverted</code> round for that motor in the settings file.</p>
+    <div class="four" id="nudge"></div>
+    <label class="check"><input type="checkbox" id="boot"> Home by itself when the power comes on</label>
+  </details>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const RATIOS=['16:9','1.85','2.00','2.20','2.35','2.39'];
+const SET={tune:[['Speed','mm/s'],['Top trim','mm'],['Bottom trim','mm'],['Overlap','mm']],
+ level:[['Level top left','mm'],['Level top right','mm'],['Level bottom left','mm'],['Level bottom right','mm']],
+ pinch:[['Pinch stop level','']]};
+let H=1418;                                         // picture height in mm, comes with "Picture size"
+const st={};                                        // latest value of everything, by "domain/name"
+
+const post=async(id,verb,q='')=>{
+  try{const r=await fetch('/'+id.split('/').map(encodeURIComponent).join('/')+(verb&&'/'+verb)+q,{method:'POST'});if(!r.ok)throw r.status}
+  catch(e){say('Could not reach the masking',true)}
+};
+const say=(t,bad)=>{$('status').textContent=t;$('status').className=bad?'bad':''};
+
+$('ratios').innerHTML=RATIOS.map(r=>`<button data-r="${r}" aria-pressed="false">${r}</button>`).join('');
+$('ratios').onclick=e=>{const r=e.target.dataset.r;if(r)post('select/Aspect ratio','set','?option='+encodeURIComponent(r))};
+$('stop').onclick=()=>post('button/Stop','press');
+$('home').onclick=()=>post('button/Home','press');
+$('cr').oninput=()=>$('crv').textContent=(+$('cr').value).toFixed(2);
+$('cr').onchange=async()=>{await post('number/Custom ratio','set','?value='+$('cr').value);await post('select/Aspect ratio','set','?option=Custom')};
+$('boot').onchange=e=>post('switch/Home at power-up',e.target.checked?'turn_on':'turn_off');
+$('nudge').innerHTML=['Top left','Top right','Bottom left','Bottom right'].map(n=>`<button data-n="Nudge ${n.toLowerCase()}">${n}</button>`).join('');
+$('nudge').onclick=e=>{const n=e.target.dataset.n;if(n)post('button/'+n,'press')};
+
+for(const box in SET)$(box).innerHTML=SET[box].map(([n,u])=>{const i='n-'+n.replace(/ /g,'-');
+  return `<div class="set"><label for="${i}">${n.replace('Level ','').replace(/^./,c=>c.toUpperCase())}${u?` (${u})`:''}</label><div class="step"><button data-d="-1" data-n="${n}" aria-label="${n} down">&minus;</button><input id="${i}" data-n="${n}" type="number" inputmode="decimal"><button data-d="1" data-n="${n}" aria-label="${n} up">+</button></div></div>`}).join('');
+const setNum=(n,v)=>{const s=st['number/'+n]||{},lo=+(s.min_value??-1e9),hi=+(s.max_value??1e9);
+  if(isNaN(v))return show('number/'+n);
+  v=Math.min(hi,Math.max(lo,+v.toFixed(2)));$('n-'+n.replace(/ /g,'-')).value=v;st['number/'+n]={...s,value:v};
+  post('number/'+n,'set','?value='+v)};
+$('setup').addEventListener('click',e=>{const d=e.target.dataset;if(d.d){const s=st['number/'+d.n]||{};setNum(d.n,+(s.value??0)+d.d*(s.step??1))}});
+$('setup').addEventListener('change',e=>{const n=e.target.dataset.n;if(n&&e.target.type==='number')setNum(n,parseFloat(e.target.value))});
+
+// Corner bits: 1 bottom left, 2 bottom right, 4 top left, 8 top right
+const keys=(c,mm,into,out,who)=>[...mm.map(m=>[-m,out]),...[...mm].reverse().map(m=>[m,into])].map(([m,a])=>`<button data-c="${c}" data-mm="${m}" aria-label="${who} ${a==='↑'?'up':'down'} ${Math.abs(m)} mm">${a}${mm.length>1?' '+Math.abs(m):''}</button>`).join('');
+$('jogs').innerHTML=[['Top mask',12,4,8,'↓','↑'],['Bottom mask',3,1,2,'↑','↓']].map(([n,b,l,r,i,o])=>`<div class="jog"><b>${n}<span id="at${b}"></span></b>
+<div class="keys">${keys(b,[5,1,.2],i,o,n)}</div><div class="ends"><div>Left end ${keys(l,[.2],i,o,n+' left end')}</div><div>Right end ${keys(r,[.2],i,o,n+' right end')}</div></div></div>`).join('');
+let poll=0;
+const lines=async()=>{
+  clearTimeout(poll);
+  if(!$('lines').open)return;
+  try{const s=await(await fetch('/lines')).json(),two=s.step===2;
+    $('l0').hidden=s.step>0;$('l1').hidden=!s.step;$('forget').disabled=!s.set;$('lnote').textContent=s.note;
+    $('lhead').textContent=two?'4. Yellow line, 2.39':'3. White line, 16:9';
+    $('lsave').textContent=two?'Save the yellow line':'Save the white line';$('lsave').disabled=!s.still;
+    const [bl,br,tl,tr]=s.at,f=(a,b)=>Math.abs(a-b)<.05?a.toFixed(1):a.toFixed(1)+' left, '+b.toFixed(1)+' right';
+    $('at12').textContent=f(tl,tr);$('at3').textContent=f(bl,br)}catch(e){}
+  clearTimeout(poll);poll=setTimeout(lines,400)};
+$('lines').ontoggle=lines;
+$('lines').addEventListener('click',async e=>{const t=e.target,d=t.dataset,q=d.l?'?do='+d.l:d.c?`?do=jog&corners=${d.c}&mm=${d.mm}`:'';
+  if(!q)return;
+  if(d.l==='forget'&&!d.sure){d.sure=1;t.textContent='Press again to forget';setTimeout(()=>{delete d.sure;t.textContent='Forget the lines'},4000);return}
+  await post('lines','',q);setTimeout(lines,150)});
+
+function show(id){
+  const s=st[id]||{},v=s.value;
+  if(id==='text_sensor/Status'||id==='binary_sensor/Problem')say(st['text_sensor/Status']?.value||'Connecting',st['binary_sensor/Problem']?.value===true);
+  else if(id==='select/Aspect ratio'||id==='number/Custom ratio'){
+    const a=st['select/Aspect ratio']?.value||'',c=+(st['number/Custom ratio']?.value??2.39);
+    for(const b of $('ratios').children)b.setAttribute('aria-pressed',b.dataset.r===a);
+    $('now').textContent=a==='Custom'?c.toFixed(2):a;
+    if(id.startsWith('number')&&document.activeElement!==$('cr')){$('cr').value=c;$('crv').textContent=c.toFixed(2)}
+  }
+  else if(id==='text_sensor/Picture size'){$('size').textContent=v;H=+(/x (\d+) mm/.exec(v)?.[1]??H)}
+  else if(id==='sensor/Top mask')$('mt').style.height=100*(+v||0)/H+'%';
+  else if(id==='sensor/Bottom mask')$('mb').style.height=100*(+v||0)/H+'%';
+  else if(id==='switch/Home at power-up')$('boot').checked=v===true;
+  else if(id.startsWith('number/')){const i=$('n-'+id.slice(7).replace(/ /g,'-'));if(i&&document.activeElement!==i)i.value=v}
+}
+const es=new EventSource('/events');
+es.addEventListener('state',e=>{const d=JSON.parse(e.data);st[d.id]={...st[d.id],...d};show(d.id)});
+es.onerror=()=>say('Lost the connection, trying again',true);
+}
+</script>
+</body>
+</html>

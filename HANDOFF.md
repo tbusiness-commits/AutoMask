@@ -195,7 +195,7 @@ The saved sizer defaults lag the final decisions: it still opens at 22T pulleys 
 - StallGuard for backup homing and pinch stop (stop or reverse on contact).
 - Presets per aspect ratio (1.85, 2.00, 2.20, 2.35, 2.39), with ~2 mm image overlap on the tape-lift design. Spool growth (~2.5%) is calibrated into presets. Approach presets from one direction where hysteresis matters.
 - Tape-lift: left and right pods run independently and re-square the bar at every park.
-- Not decided yet: how presets are triggered (IR, network/Home Assistant, projector trigger or lens-memory link, wall keypad), UI, and firmware framework. Ask Tyler. He has separately explored an ESP32 control panel for the theater, which could be related.
+- Decided Dec 24, 2026: a web page and Home Assistant start the moves, built with ESPHome (see `firmware/`). Tyler also chose that day to set the ratios from a test picture: the user moves the masks to a 16:9 and a 2.39 line, and the controller saves the positions and works out the picture size and every other ratio. Was open before that: how presets are triggered (IR, network/Home Assistant, projector trigger or lens-memory link, wall keypad), UI, and firmware framework. Ask Tyler. He has separately explored an ESP32 control panel for the theater, which could be related.
 - History: the July 2026 design discussed 4 independent closed-loop drivers and a hybrid of linear encoder + motorized stop pin + current sensing + home switch. The current designs use open-loop steppers with homing and StallGuard instead.
 
 ## 8. Sizer tools (source in `sizers/`)

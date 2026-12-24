@@ -1,0 +1,32 @@
+# ESP32-DevKitC-32E with four BTT TMC2209 V1.3 sticks, wired by hand (see wiring/README.md, second option).
+esp32:
+  variant: esp32
+  flash_size: 4MB
+
+uart:
+  tx_pin: 22           # through a 1k resistor to the shared UART wire
+  rx_pin: 21           # straight to the shared UART wire
+  baud_rate: 115200
+
+automask:
+  enable_pin: 25
+  bottom_left:
+    step_pin: 27
+    dir_pin: 26
+    address: 0         # MS1 and MS2 open or to GND
+    sensor_pin: 34
+  bottom_right:
+    step_pin: 33
+    dir_pin: 32
+    address: 1         # MS1 to 3.3 V
+    sensor_pin: 35
+  top_left:
+    step_pin: 14
+    dir_pin: 13
+    address: 2         # MS2 to 3.3 V
+    sensor_pin: 39
+  top_right:
+    step_pin: 16
+    dir_pin: 17
+    address: 3         # MS1 and MS2 to 3.3 V
+    sensor_pin: 36

@@ -1,4 +1,4 @@
-// Panels with a GLB and labels on it, for the pictures that tools/shot.mjs saves (springs.html, pulleys.html).
+// Panels with a GLB and labels on it, for the pictures that tools/shot.mjs saves (springs.html, pulleys.html, joints.html, glueup.html).
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 export const g = (x, y, z) => new THREE.Vector3(x, z, -y);        // model (x to the room's left, y to the seats, z up) to glTF

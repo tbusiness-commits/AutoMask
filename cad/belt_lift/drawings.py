@@ -11,6 +11,7 @@ import math
 import os
 import re
 import sys
+from functools import lru_cache
 
 import cadquery as cq
 import numpy as np
@@ -20,11 +21,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build  # noqa: E402
 import parts as pt  # noqa: E402
 from drawing_kit import DIM, FAINT, INK, MM, RED, SHEET, Part, Sheet, View, fonts  # noqa: E402
-from params import P  # noqa: E402
+from params import P, checks, core_pieces, ring_joints, strip_joints, tube_joint  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONT, BACK, SIDE = (0, 1, 0), (0, -1, 0), (1, 0, 0)          # toward the viewer: from the seats, from the wall, from the image toward the edge
 ISO = (0.62, 0.68, 0.42)                                       # from the seats, from above, from the image side
+
+CORES = list(pt.bar_core_set(P()))                              # print names of the pieces in a mask bar's core
 
 # number: (short name, second line, source name). Source: a printed part (parts_list.md) or the "Part" cell in BOM.md
 PRINTED = {
@@ -33,7 +36,7 @@ PRINTED = {
     3: ("Carriage", "carriage_L / _R", ["carriage_L", "carriage_R"]),
     4: ("Slide shoe", "slide_shoe", ["slide_shoe"]),
     5: ("Bar shoe", "bar_shoe", ["bar_shoe"]),
-    6: ("Wire block", "wire_block", ["wire_block"]),
+    6: ("Bar core", f"bar_core_*, {len(CORES)} kinds", CORES),
     7: ("Roller plug", "roller_plug", ["roller_plug"]),
     8: ("Spring anchor", "spring_anchor", ["spring_anchor"]),
     9: ("Axle ring", "axle_ring", ["axle_ring"]),
@@ -48,6 +51,12 @@ PRINTED = {
     18: ("Side section, lid rest", "shell_side_post", ["shell_side_post"]),
     19: ("Lid, top and bottom", "lid_rail", ["lid_rail"]),
     20: ("Lid, side", "lid_side", ["lid_side"]),
+    49: ("Tube plug", "tube_plug", ["tube_plug"]),
+    50: ("Roller joint", "roller_joint", ["roller_joint"]),
+}
+TOOLS = {
+    77: ("Glue cradle", "glue_cradle_1 to _6", [f"glue_cradle_{k}" for k in range(1, 7)]),
+    78: ("Glue wedge", "glue_wedge", ["glue_wedge"]),
 }
 BOUGHT = {
     21: ("Track", "2020 V-slot, 400 mm", "2020 V-slot, black, 400 mm"),
@@ -56,17 +65,16 @@ BOUGHT = {
     24: ("693ZZ bearing", "3 x 8 x 4", "693ZZ bearing"),
     25: ("608 bearing", "8 x 22 x 7", "608-2RS bearing"),
     26: ("Shoe spring", "2006N203", "Spring for the back slide shoes"),
-    27: ("Roller tube", "2 in, 2558 mm", "Roller tube, 2 in, with fabric tape on it"),
+    27: ("Roller tube, long", "2 in, 1820 mm", "Roller tube, 2 in, with fabric tape on it, 6 ft"),
     28: ("Roller spring", "9662K44, 36 in", "Roller spring"),
     29: ("Axle rod", "M8 x 1 m", "Threaded rod, M8 x 1 m"),
     30: ("Sleeve on the rod", "heat shrink, 860 mm", "Heat shrink, 3/8 in x 4 ft"),
     31: ("Small washer", "8.5 x 12 x 1", "Small washer, 8 mm hole"),
-    32: ("Mask bar", "1 x 1.5 x 0.062 tube", "Aluminum tube, 1 x 1.5 x 0.062 in"),
-    33: ("Ring tube", "1 x 1.5 x 0.062 tube", "Aluminum tube, 1 x 1.5 x 0.062 in"),
-    34: ("Bar wire", "1/16 in, coated", "Wire for the bars, 1/16 in"),
-    35: ("Wire sleeve", "1/16 in, crimped", "Aluminum sleeve for 1/16 in wire"),
-    36: ("Dowel pin", "5 x 16", "Dowel pin, 5 x 16 mm"),
-    37: ("Foam rod", "1-1/4 in, 8 per bar", "Foam backer rod, 1-1/4 in"),
+    32: ("Bar strip", "3/16 x 1/2 flat bar", "Aluminum flat bar, 3/16 x 1/2 x 36 in"),
+    33: ("Ring tube", "1 x 1.5 x 0.062 tube", "Aluminum tube, 1 x 1.5 x 0.062 x 36 in"),
+    34: ("Joint strip", "same flat bar, short", "Aluminum flat bar, 3/16 x 1/2 x 36 in"),
+    35: ("Epoxy", "slow cure, 30 min", "Epoxy, slow cure (30 min)"),
+    36: ("Roller tube, short", "2 in, 738 mm", "Roller tube, 2 in, with fabric tape on it, 3 ft"),
     38: ("Mask fabric", "duvetyne, 2559 x 560", "Black duvetyne, 12 oz FR, 54 in wide"),
     39: ("Magnet", "6 x 3", "Magnet, 6 x 3 mm disc"),
     40: ("Hall switch", "A3144", "Hall switch, A3144"),
@@ -93,7 +101,6 @@ SCREWS = {
     62: ("M4 x 10", "flat head", "M4 x 10 flat head screw"),
     63: ("M4 x 12", "flat head", "M4 x 12 flat head screw"),
     64: ("M4 x 16", "flat head", "M4 x 16 flat head screw"),
-    65: ("M4 x 40", "hex, full thread", "M4 x 40 hex bolt, full thread"),
     66: ("M4 nut", "", "M4 nut"),
     67: ("M4 washer", "", "M4 washer"),
     68: ("M5 x 10", "socket head", "M5 x 10 socket head screw"),
@@ -106,14 +113,16 @@ SCREWS = {
     75: ("#10 x 3/4", "flat, self-drilling", "#10 x 3/4 in flat head self-drilling screw"),
     76: ("Lag screw", "1/4 x 2-1/2", "1/4 x 2-1/2 in lag screw"),
 }
-NAMES = {**PRINTED, **BOUGHT, **SCREWS}
-OWN_QTY = {4: "16 + 2 spare", 32: "2 at 2561 mm", 33: "2 at 2513, 2 at 1361", 42: "6 arms, 2 wall plates"}
+NAMES = {**PRINTED, **BOUGHT, **SCREWS, **TOOLS}
+OWN_QTY = {4: "16 + 2 spare", 32: "8 x 900, 4 x 760 mm", 33: "4 x 811, 2 x 891, 2 x 907, 2 x 454", 34: "8 x 66, 8 x 200 mm", 42: "6 arms, 2 wall plates",
+           77: "11, for gluing only", 78: "11, for gluing only"}
+OWN_FILE = {6: ", ".join([CORES[0]] + [n.replace("bar_core", "") for n in CORES[1:]])}
 
-COLOR = {1: "#e8a95b", 2: "#7fb2d9", 3: "#e2796b", 4: "#7d6bb0", 5: "#8cc27e", 6: "#d9c04e", 7: "#e8a95b", 8: "#e2796b", 9: "#7fb2d9",
+COLOR = {1: "#e8a95b", 2: "#7fb2d9", 3: "#e2796b", 4: "#7d6bb0", 5: "#8cc27e", 6: "#e6cf72", 7: "#e8a95b", 8: "#e2796b", 9: "#7fb2d9",
          10: "#c98bc0", 11: "#c98bc0", 12: "#5a5f66", 13: "#f0c9a4", 14: "#f5dcc3", 15: "#eab98a", 16: "#f5dcc3", 17: "#eab98a", 18: "#f0cfae",
          19: "#b9c3cd", 20: "#a5b2bf", 21: "#aeb7c0", 22: "#8d949c", 23: "#4b4f55", 24: "#c9ced4", 25: "#c9ced4", 26: "#3aa76d", 27: "#d5dade",
-         28: "#3aa76d", 29: "#9aa3ac", 30: "#565b61", 31: "#e4e7ea", 32: "#cfe0ee", 33: "#c2d3df", 34: "#ee7a1c", 35: "#d2d6da", 36: "#8b939b",
-         37: "#6d737a", 38: "#4a4d52", 39: "#d64545", 40: "#444444", 41: "#8f979f", 42: "#7c8791", 43: "#b8bfc6", 44: "#dcb884", 45: "#8f979f"}
+         28: "#3aa76d", 29: "#9aa3ac", 30: "#565b61", 31: "#e4e7ea", 32: "#a9c3d8", 33: "#c2d3df", 34: "#6f93b3", 36: "#c3cad1", 38: "#4a4d52", 39: "#d64545", 40: "#444444", 41: "#8f979f", 42: "#7c8791", 43: "#b8bfc6", 44: "#dcb884", 45: "#8f979f",
+         49: "#a9cf8c", 50: "#a9cf8c", 77: "#b7d3b0", 78: "#e2a08f"}
 WOOD, SCREEN, METAL = "#ecd9b8", "#ffffff", "#b4bbc2"
 
 
@@ -129,7 +138,7 @@ def screw(axis, c, seat, sign, d, L, kind="cap"):
         w, h, key = HEADS[d]
         s = s.union(pt.cyl(axis, c, w / 2, *lohi(seat, seat - sign * h))).cut(pt.hexprism(axis, c, key, *lohi(seat - sign * h * 0.45, seat - sign * (h + 1))))
     elif kind == "flat":
-        hd = {3: 6.0, 4: 8.0, 4.8: 9.0}[d]
+        hd = {3: 6.0, 4: 8.0, 4.2: 8.4, 4.8: 9.0}[d]
         s = s.union(pt.csk(axis, c, seat, sign, d, hd, L)).cut(pt.hexprism(axis, c, d * 0.6, *lohi(seat + sign * d * 0.45, seat - sign)))
     return s
 
@@ -190,22 +199,6 @@ def corner_screws(p):
     return out
 
 
-def wire_hardware(p):
-    """The bought parts of parts.bar_wire, one by one."""
-    yt, zw = p.y_t, p.z_bar_c - p.wire_e
-    x0, xb = p.x_plate_out, p.x_bar_end + pt.WIRE_BLOCK[0]
-    xp = xb + pt.WIRE_BLOCK[2]
-    c = (yt, zw)
-    loop = pt.cyl("y", (xp, zw), p.wire_pin / 2 + p.wire_d, yt - 0.8, yt + 0.8).cut(pt.cyl("y", (xp, zw), p.wire_pin / 2, yt - 1, yt + 1))
-    n = cq.Workplane("YZ").polygon(6, 7.0 / math.cos(math.pi / 6)).extrude(3.2).rotate((0, 0, 0), (1, 0, 0), 30).translate((xb + 5.1, yt, zw))
-    return [("wire_bolt", 65, pt.cyl("x", c, 2.0, x0 - 1.0, x0 + 39.0).union(pt.hexprism("x", c, 7.0, x0 - 3.8, x0 - 1.0))),
-            ("wire_washer", 67, pt.cyl("x", c, 4.5, x0 - 1.0, x0).cut(pt.cyl("x", c, 2.0, x0 - 2, x0 + 1))),
-            ("wire_nut", 66, n.cut(pt.cyl("x", c, 2.0, xb, xb + 12))),
-            ("wire_pin", 36, pt.cyl("y", (xp, zw), p.wire_pin / 2, yt - 8, yt + 8)),
-            ("wire_loop", 34, loop.union(pt.box(xp + 3.0, xp + 12.5, yt - 0.8, yt + 0.8, zw - 2.0, zw + 2.0))),
-            ("wire_sleeve", 35, pt.box(xp + 12.0, xp + 21.5, yt - 2.0, yt + 2.0, zw - 3.2, zw + 3.2))]
-
-
 def axle_hardware(p, spring):
     """The bought parts of parts.roller_axle, one by one."""
     c, xb = (p.y_roller, p.z_roller), pt.plug_bearing_x(p)[0]
@@ -237,7 +230,7 @@ def pulley_hardware(p):
 def check_hardware(p):
     """The bought parts drawn one by one have to add up to the lumps build.py checks for clearance."""
     for name, mine, model in (("axle, spring end", axle_hardware(p, True), pt.roller_axle(p, True)), ("axle, plain end", axle_hardware(p, False), pt.roller_axle(p, False)),
-                              ("bar wire", wire_hardware(p), pt.bar_wire(p)[0]), ("idler axle", pulley_hardware(p)[:2], pt.idler_axle(p)[1]),
+                              ("idler axle", pulley_hardware(p)[:2], pt.idler_axle(p)[1]),
                               ("pulley screw", pulley_hardware(p)[2:], pt.pulley_screw(p))):
         ref = model.val()
         ws = [w.val() for tag, i, w in mine if tag != "sleeve"]
@@ -247,10 +240,10 @@ def check_hardware(p):
 
 
 # ---------------------------------------------------------------- the model, by part number
-ITEM_OF = {"corner_block": 1, "motor_block": 2, "carriage": 3, "slide_shoes": 4, "bar_shoe": 5, "wire_block": 6, "roller_plug": 7, "spring_anchor": 8,
+ITEM_OF = {"corner_block": 1, "motor_block": 2, "carriage": 3, "slide_shoes": 4, "bar_shoe": 5, "bar_core": 6, "roller_plug": 7, "spring_anchor": 8,
            "axle_ring": 9, "pulley_20T": 10, "idler_20T": 11, "extrusion_2020x400": 21, "motor_17HS16": 22, "belt": 23, "idler_bearings": 24,
-           "idler_screw": 54, "pulley_screw": 55, "roller_axle": 29, "roller_spring": 28, "hem_bar": 32, "bar_wire": 34, "wire_bolt": 65,
-           "roller_tube": 27, "fabric": 38, "hinge_leaves_moving": 43, "hinge_leaves_fixed": 43, "wall_ledger": 44}
+           "idler_screw": 54, "pulley_screw": 55, "roller_axle": 29, "roller_spring": 28, "hem_bar": 32, "bar_splice": 34,
+           "roller_joint": 50, "roller_joint_strips": 34, "roller_tube": 27, "fabric": 38, "hinge_leaves_moving": 43, "hinge_leaves_fixed": 43, "wall_ledger": 44}
 
 
 def item_of(name, p):
@@ -264,7 +257,7 @@ def item_of(name, p):
         if m[1] == "bottom" or m[1] == "top" and not (p.flip and int(m[2]) in p.hinge_segs):
             return 14
         return 15 if m[1] == "top" else {"plain": 16, "motor": 17, "motor2": 17, "post": 18}[pt.side_kind(p, int(m[2]))]
-    for k, i in (("tube_", 33), ("ring_brace", 41), ("hinge_arm", 42), ("lid_top", 19), ("lid_bottom", 19), ("lid_", 20)):
+    for k, i in (("tube_plug", 49), ("tube_", 33), ("ring_brace", 41), ("hinge_arm", 42), ("lid_top", 19), ("lid_bottom", 19), ("lid_", 20)):
         if base.startswith(k):
             return i
     raise KeyError(name)
@@ -272,6 +265,17 @@ def item_of(name, p):
 
 def color(i):
     return COLOR.get(i, METAL)
+
+
+def tube_pieces(tube):
+    """The long and the short piece of a roller tube: they are bought separately, so each has its own number."""
+    q = tube.val() if isinstance(tube, cq.Workplane) else tube
+    return [Part(i, t, color(i)) for i, t in zip((27, 36), sorted(q.Solids(), key=lambda t: -t.BoundingBox().xlen))]
+
+
+def bar_parts(p):
+    """A mask bar by part number: strips, the short pieces behind their joints, core."""
+    return [Part(ITEM_OF[n], w, color(ITEM_OF[n])) for n, w in pt.bar_pieces(p)]
 
 
 class Model:
@@ -282,29 +286,37 @@ class Model:
         self.rot, self.mir = build.placers(self.p)
 
     def make(self, trip):
-        return [(n, Part(item_of(n, self.p), s, color(item_of(n, self.p)))) for n, s, _ in trip]
+        out = []
+        for n, s, _ in trip:
+            i = item_of(n, self.p)
+            out += [(n, q) for q in (tube_pieces(s) if n == "roller_tube" else [Part(i, s, color(i))])]
+        return out
 
+    @lru_cache(None)
     def structure(self):
         return self.make(build.box_items(self.p))
 
+    @lru_cache(None)
     def hinge(self):
         return self.make(build.flip_items(self.p)[-1:] + build.fixed_items(self.p))
 
+    @lru_cache(None)
     def lids(self):
         return self.make(build.covers(self.p))
 
+    @lru_cache(None)
     def unit(self, top):
         return self.make(build.unit(self.p, top))
 
+    @lru_cache(None)
     def screen(self):
         return [("frame", Part(None, pt.screen_frame(self.p), WOOD)), ("screen", Part(None, pt.screen_surface(self.p), SCREEN))]
 
+    @lru_cache(None)
     def corner(self):
         """name -> [Part] at the bottom-right corner, everything on its own."""
         p, d = self.p, {}
         for n, w, _ in build.corner_set(p):
-            if n == "wire_bolt":
-                continue
             if n in ("idler_screw", "pulley_screw"):                # screw and nut are one lump in the model: split them
                 continue
             if n in ("idler_bearings", "slide_shoes"):
@@ -313,7 +325,7 @@ class Model:
                     d.setdefault(key, []).append(Part(ITEM_OF[n], q, color(ITEM_OF[n])))
             else:
                 d[n] = [Part(ITEM_OF[n], w, color(ITEM_OF[n]))]
-        for tag, i, w in corner_screws(p) + wire_hardware(p) + pulley_hardware(p):
+        for tag, i, w in corner_screws(p) + pulley_hardware(p):
             d.setdefault(tag, []).append(Part(i, w, color(i)))
         return d
 
@@ -393,14 +405,15 @@ def sheet_general(s, m):
     # lids on, both positions
     lids = [q for n, q in m.lids() + m.hinge() + m.screen()]
     t = p.travel
-    moving = build.MOVING
     masked = []
     for top in (False, True):
         for n, q in m.unit(top):
             base = re.sub(r"_(L|R)$", "", n)
-            masked.append(q.moved(0, 0, (-t if top else t)) if base in moving else q)
-        z = sorted((p.z_roller, p.z_bar_c + t))
-        w = pt.box(1 - p.tube_past_image, W + p.tube_past_image - 1, p.y_fabric - p.fabric_t, p.y_fabric, *z).val()
+            if base not in ("hem_bar", "bar_splice", "bar_core"):
+                masked.append(q.moved(0, 0, (-t if top else t)) if base in build.MOVING else q)
+        e, zb = 2 - p.tube_past_image, p.z_bar_c + t
+        w = pt.box(e, W - e, p.y_fabric - p.fabric_t, p.y_fabric, p.z_roller, zb)                       # with the bar wrapped in it
+        w = w.union(pt.box(e, W - e, p.y_fabric - p.fabric_t, p.y_bar0 + p.bar_d + p.fabric_t, zb - p.bar_h / 2, zb + p.bar_h / 2)).val()
         masked.append(Part(38, m.rot(w) if top else w, color(38)))
     ks, ya = 1 / 25, 59
     v1 = View(s, lids, FRONT, ks, mid, (75, ya), line=0.09)
@@ -413,7 +426,7 @@ def sheet_general(s, m):
     rows = [("Screen", f"{p.diag_in} in, image {W:.0f} x {H:.0f}"), ("Border, top and bottom / sides", f"{-p.z_out:.0f} / {-p.x_out:.0f}"),
             ("Front of the lids, off the wall", f"{yf - p.y_real_wall:.0f}"), ("Front of the lids, ahead of the screen", f"{yf:.1f}"),
             ("Travel per mask, 16:9 to 2.39", f"{t:.1f}"), ("Travel the track allows", f"{p.travel_max:.0f}"),
-            ("Weight that swings", "about 32 kg (EST)"), ("Masking units", "2, the top one turned half a turn"), ("Motors, tracks, belts", "4, one at each corner")]
+            ("Weight that swings", "about 33 kg (EST)"), ("Longest piece of aluminum", f"{p.tube_cut:.0f}, the rollers"), ("Masking units", "2, the top one turned half a turn"), ("Motors, tracks, belts", "4, one at each corner")]
     s.text(322, 257, "Key sizes", 3.6, "B")
     y = s.table(322, 254, (52, 44), rows)
     y -= 9
@@ -449,8 +462,17 @@ def sheet_structure(s, m):
     x1, x2 = pt.rail_x(p, 0)[1], pt.rail_x(p, 1)[1]
     v.dim((xo, 0, p.z_out), (x1, 0, p.z_out), -85.5, dec=1)
     v.dim((x1, 0, p.z_out), (x2, 0, p.z_out), -85.5, dec=1)
-    v.dim((p.rib_inset, 0, 0), (W - p.rib_inset, 0, 0), -63, pre="tubes 2 x ")
-    v.dim((W, 0, p.ring_in), (W, 0, H - p.ring_in), 113, pre="tubes 2 x ")
+    # ring tubes in their pieces, with a mark at each joint (its plug sits inside the tube)
+    at_x, at_z = ring_joints(p)
+    for a, b in zip([p.rib_inset, *at_x], [*at_x, W - p.rib_inset]):
+        v.dim((a, 0, 0), (b, 0, 0), -63, pre="tube ")
+    for a, b in zip([p.ring_in, *at_z], [*at_z, H - p.ring_in]):
+        v.dim((W, 0, a), (W, 0, b), 113, pre="tube ")
+    i0, i1 = p.rib_inset, p.ring_in
+    marks = [((x, 0, z), (0, 1)) for x in at_x for z in ((i0 + i1) / 2, H - (i0 + i1) / 2)] + [((x, 0, z), (1, 0)) for z in at_z for x in ((i0 + i1) / 2, W - (i0 + i1) / 2)]
+    for q, d in marks:
+        q, d = np.array(v.to(q)), np.array(d) * 2.4
+        s.seg(q - d, q + d, 0.6, RED)
     v.dim((W - xo, 0, p.z_out), (W - xo, 0, zt), 141, pre="box ")
     v.dim((0, 0, p.ring_in), (0, 0, zc[0]), -112, post=" to cable hole")
     z = [pt.side_z(p, j) for j in range(p.n_side)]
@@ -471,16 +493,18 @@ def sheet_structure(s, m):
     for (i, near), y in zip(left, (222, 196, 160, 96)):
         s.balloon(i, (47, y), v.aim(i, None, near), "L")
     for i, x, near, y in ((15, 150, (W * 0.33, 0, H + 30), 199), (14, 203, (W / 2, 0, H + 30), 199), (42, 250, (W * 0.665, 0, H), 199),
-                          (33, 150, (W * 0.33, 0, 15), 108), (14, 222, (W / 2 + 190, 0, -40), 108), (41, 286, (W - 80, 0, 60), 108)):
+                          (33, 150, (W * 0.33, 0, 15), 108), (14, 206, (W / 2 + 190, 0, -40), 108), (41, 304, (W - 80, 0, 60), 108)):
         s.balloon(i, (x, y), v.aim(i, None, near), "R" if i != 41 else "L")
+    s.balloon(49, (254, 108), v.to((at_x[-1], 0, (i0 + i1) / 2)), "R")
     s.balloon(44, (360, 236), v.aim(44, None, (W, 0, p.z_pivot + 60)), "R")
     s.balloon(43, (360, 226), v.aim(43, None, (h[1][1], 0, p.z_pivot)), "R")
-    s.text(358, 206, "Fasteners, all from behind", 3.0, "B")
-    y = s.table(358, 203, (8, 56), [(72, "64, box sections to the tube"), (73, "30, tube into the screen's 1x3"), (75, "24, hinge arms to the top tube"),
+    s.text(358, 206, "Fasteners, from behind unless noted", 3.0, "B")
+    y = s.table(358, 203, (8, 56), [(72, "64, box sections to the tube"), (72, "24, joints in the ring, from the image side"), (73, "30, tube into the screen's 1x3"), (75, "24, hinge arms to the top tube"),
                                     (74, "16, corner braces to the ring"), (60, "88, section to section, with nuts and 2 washers each"), (76, "about 20, ledger and strut plates to studs")], ("No.", "Quantity and place"))
     s.used.update((72, 73, 74, 75, 60, 76, 66, 67))
     y -= 7
-    for t in ("The 10 mm holes in the back are for the screws into the screen frame. Their heads sit on the tube.",
+    for t in ("Red marks: joints in the ring. The tubes are cut from 36 in sticks. A printed plug (49) is glued into each joint and held with four screws (72).",
+              "The 10 mm holes in the back are for the screws into the screen frame. Their heads sit on the tube.",
               "Struts and ball brackets are drawn from their pivot points only. They are not in the CAD model.",
               "Two latches at the bottom and a stop chain at 60 deg are needed. Their place is not designed yet."):
         y = s.wrap(358, y, t, 60, 2.4, bullet="-") - 1.4
@@ -490,10 +514,14 @@ def sheet_box(s, m):
     """3: one corner of the structure, exploded."""
     p, k = m.p, 1 / 5
     items = dict(m.structure() + m.lids())
-    zc = 560.0
+    zj = ring_joints(p)[1][0]                                       # joint in the side tube
     parts, add = [], lambda q, *d: parts.append(q.moved(*d)) if q is not None else None
     add(clipped(items["tube_bottom"], -200, 640, -200, 200, -300, 900), 0, 0, 0)
-    add(clipped(items["tube_right"], -200, 640, -200, 200, -300, zc), 0, 0, 0)
+    add(clipped(items["tube_right"], -200, 640, -200, 200, -300, zj), 0, 0, 0)
+    add(items["tube_plug_right_0"], 0, 0, 105)
+    add(clipped(items["tube_right"], -200, 640, -200, 200, zj, zj + 90), 0, 0, 210)
+    for dz in (-60, -20, 20, 60):
+        add(Part(72, screw("x", ((p.y_shell - p.frame_depth) / 2, zj + dz), p.ring_in, -1, 4.8, 12.7, "flat"), METAL), 70, 0, 105)
     add(items["ring_brace_br"], 70, 0, 70)
     add(items["shell_corner_br"], -90, -190, -90)
     add(items["shell_bottom_1"], 60, -190, -90)
@@ -529,9 +557,9 @@ def sheet_box(s, m):
     v = View(s, parts, ISO, k, (120, 0, 300), (205, 145), line=0.12)
     s.title(22, 262, "One corner of the structure, exploded", "bottom right, from the seats. Mechanism left out")
     c = pt.rail_bolts(p)[0]
-    v.balloons([33, 41, 14, 72, 60], 88, 72, 200, "L", near={60: (xj - 120, c[0] - 190, c[1] - 90), 33: (400, -38, 15)})
+    v.balloons([49, 33, 41, 14, 72, 60], 88, 72, 215, "L", near={60: (xj - 120, c[0] - 190, c[1] - 90), 33: (400, -38, 15), 72: (p.ring_in + 70, -30, zj + 105 - 60)})
     v.balloons([13, 16, 17, 20, 19, 66, 52, 56], 312, 45, 235, "R")
-    s.text(22, 252, "Order: tube ring, box sections from behind, screen, mechanism from the front, lids last.", 2.6)
+    s.text(22, 252, "Order: tube ring, box sections from behind, screen, mechanism from the front, lids last. The ring's tubes come in pieces, joined with glued plugs (49).", 2.6)
     s.text(22, 247.8, "Bottom: 2 corners + 7 plain. Top: 2 corners + 6 hinge + 1 plain. Each side: 2 plain, 2 motor, 2 lid rest.", 2.6)
     s.text(22, 243.6, "Lids: 11 pieces top, 11 bottom, 7 each side.", 2.6)
 
@@ -557,26 +585,28 @@ def sheet_edges(s, m):
     a = View(s, parts, SIDE, 1.0, (x, 0, H), (100, 86), cut=(x, 0, 0), depth=1.0, clip=(75, 50, 58, 168), line=0.2)
     b = View(s, parts, SIDE, 1.0, (x, 0, 0), (308, 150), cut=(x, 0, 0), depth=1.0, clip=(75, 50, 70, 98), line=0.2)
     s.title(22, 262, "A-A, top edge", "through a hinge arm. Seats on the right")
-    s.title(226, 262, "B-B, bottom edge", "mask parked, with the masked position dashed")
+    s.title(226, 262, "B-B, bottom edge", "mask parked, masked position dashed. The cut goes through the joint in the roller")
     for v, y0, y1 in ((a, 22, 256), (b, 78, 250)):
         wall(s, v.to((x, p.y_real_wall, 0))[0], y0, y1)
     y_front = p.cover_back_y + p.cover_t
     # A
-    a.balloons([44, 43, 42, 63, 66, 15, 19, 34, 32, 38, 27, 28, 29, 33, 75], 165, 40, 246, "R")
+    a.balloons([44, 43, 42, 63, 66, 15, 19, 6, 32, 38, 27, 28, 29, 33, 75], 165, 40, 246, "R")
     a.dim((x, 0, H), (x, 0, H - p.z_out), 56, pre="border ")
     a.dim((x, p.y_real_wall, H), (x, y_front, H), -58 + 0, post=" off the wall")
     a.dim((x, p.y_real_wall, H), (x, 0, H), -51)
     a.dim((x, p.y_real_wall, p.z_pivot + p.hinge_gap), (x, p.y_real_wall, p.z_pivot + p.hinge_gap + p.ledger_w), -73, dec=1)
     # B
     t = 78.0
-    q = [b.to((x, y, p.z_bar_c + t + dz)) for y, dz in ((p.y_bar0, -19.05), (p.y_bar0 + p.bar_d, -19.05), (p.y_bar0 + p.bar_d, 19.05), (p.y_bar0, 19.05))]
+    y0, y1, h = p.y_bar0, p.y_bar0 + p.bar_d, p.bar_h / 2
+    q = [b.to((x, y, p.z_bar_c + t + dz)) for y, dz in ((y0, -h), (y1, -h), (y1, h), (y0, h))]
     phantom(s, q)
     phantom(s, [b.to((x, p.y_fabric, p.z_roller)), b.to((x, p.y_fabric, p.z_bar_c + t + 19))], close=False)
     s.text(q[2][0] + 2, q[2][1] - 6, "mask partway in", 2.4, "R", RED)
     b.dim((x, 0, 0), (x, 0, p.z_out), 47, pre="border ")
     b.dim((x, 0, p.z_bar_top_park), (x, 0, 0), 53, post=" park gap")
     b.dim((x, p.y_real_wall, p.z_out), (x, y_front, p.z_out), -72, dec=1, post=" off the wall")
-    b.dim((x, 0, 0), (x, p.y_bar0, 0), 85)
+    b.dim((x, 0, 0), (x, y0, 0), 85)
+    b.dim((x, y0, 0), (x, y1, 0), 85, dec=1)
     b.dim((x, 0, 0), (x, y_front, 0), 92, dec=1)
     b.dim((x, p.y_shell, 0), (x, 0, 0), 92, dec=1)
     b.dim((x, p.y_fabric, 0), (x, 0, 0), 78)
@@ -587,11 +617,12 @@ def sheet_edges(s, m):
     s.note((306, 71), b.to((x, p.y_roller + 4, p.z_roller - r + 0.5)), f"full fabric roll {p.roll_max_d:.0f} dia, tube {p.tube_od:.1f} dia")
     s.note((378, 208), b.to((x, 0, 58)), "screen face")
     s.note((378, 198), b.to((x, -10, 48)), "screen's 1x3, laid flat")
-    b.balloons([33, 38, 27, 32, 34, 19, 14], 381, 84, 184, "R")
+    b.balloons([33, 38, 36, 50, 34, 32, 6, 19, 14], 381, 80, 186, "R")
     s.text(226, 56, "Clearances that matter here (from out/design_check.md)", 3.0, "B")
-    s.table(226, 54.5, (92, 92), [("Fabric to the screen face: 6.0", "it can bow about 5.3 toward the screen (EST)"),
-                                 ("Top roll to the screen frame: 5.0", "3.1 left after the roller sags (EST)"),
-                                 ("Bottom roll to the box: 3.0", "2.2 left after the roller sags (EST)")], row_h=4.4)
+    chk = lambda name: next(v for n, v, *_ in checks(p) if n.startswith(name))
+    s.table(226, 54.5, (92, 92), [("Fabric to the screen face: 6.0", f"it can bow about {chk('Fabric bow toward')} toward the screen (EST)"),
+                                 ("Top roll to the screen frame: 5.0", f"{chk('Top roller, gap')} left after the roller sags (EST)"),
+                                 ("Bottom roll to the box: 3.0", f"{chk('Bottom roller, gap')} left after the roller sags (EST)")], row_h=4.4)
 
 
 def sheet_corner(s, m):
@@ -600,7 +631,8 @@ def sheet_corner(s, m):
     d = m.corner()
     b = (-400, 62, -400, 400, -400, 4000)
     ends = [Part(i, w, color(i)) for tag, i, w in axle_hardware(p, False)] + [Part(7, pt.roller_plug(p), color(7))]
-    ends += [clipped(Part(i, w, color(i)), *b) for i, w in ((32, pt.hem_bar(p)), (27, pt.roller_tube(p)), (38, pt.fabric_roll(p)), (34, pt.bar_wire(p)[1]))]
+    long = bar_parts(p) + tube_pieces(m.mir(pt.roller_tube(p))) + [Part(38, pt.fabric_roll(p), color(38))]
+    ends += [q for q in (clipped(q, *b) for q in long) if q is not None]
     parts = flat(d) + ends
     mid = (p.x_t, p.y_t, 170)
     v = View(s, parts, FRONT, k, mid, (86, 140))
@@ -630,11 +662,11 @@ def sheet_corner(s, m):
     c.dim((0, 0, p.z_unit_bottom), (0, p.y_t, p.z_unit_bottom), -121, dec=1)
     y0 = c.to((0, 0, 0))[0]
     phantom(s, [(y0, 24), (y0, 256)], close=False)
-    s.text(y0 - 1, 60, "screen face", 2.3, "R", RED, "l", angle=90)
+    s.text(y0 - 1, 120, "screen face", 2.3, "R", RED, "l", angle=90)
     c.dim((0, p.y_t, p.z_bumper_bot_top), (0, p.y_t, p.z_bumper_top_bot), -46, pre="stop to stop ")
     iso = View(s, parts, ISO, 0.4, mid, (337, 150))
     s.title(303, 262, "The same corner from the image side", "scale 1:2.5")
-    iso.balloons([5, 32, 27, 38, 7, 61, 3], 379, 45, 165, "R")
+    iso.balloons([5, 32, 6, 36, 38, 7, 61, 3], 379, 45, 165, "R")
 
 
 def sheet_corner_exploded(s, m):
@@ -647,19 +679,18 @@ def sheet_corner_exploded(s, m):
           "axle_lock": (0, 0, low + 62), "axle_lock_nut": (44, 0, low), "extrusion_2020x400": (0, 0, 0), "belt": (-82, 0, 0),
           "carriage": (52, 0, 40), "magnet": (52, -26, 40), "shoes_front": (0, 48, 40), "front_shoe_screws": (52, 48, 40), "shoes_back": (0, -48, 40),
           "shoe_springs": (52, -34, 40), "back_shoe_screws": (52, -50, 40), "bar_nuts": (30, 0, 40),
-          "bar_shoe": (102, 0, 40), "bar_screws": (142, 0, 40), "wire_bolt": (78, 0, 40), "wire_washer": (92, 0, 40), "wire_block": (150, 0, 40),
-          "wire_nut": (150, 0, 12), "wire_pin": (150, 34, 40), "wire_loop": (182, 0, 40), "wire_sleeve": (182, 0, 40),
+          "bar_shoe": (102, 0, 40), "bar_screws": (142, 0, 40),
           "motor_block": (0, 0, up), "motor_block_screws": (0, -45, up), "motor_block_nuts": (0, 40, up), "tnut_screws": (0, -48, up - 58), "tnuts": (0, -22, 14),
           "motor_17HS16": (0, -92, up - 12), "motor_screws": (0, 46, up), "pulley_20T": (0, 62, up), "pulley_screw": (0, 62, up + 32), "pulley_nut": (0, 34, up),
           "bumper_high": (0, 0, up - 34)}
     parts = [q.moved(*mv[n]) for n, qs in d.items() for q in qs]
     v = View(s, parts, ISO, 0.4, (p.x_t, p.y_t, 160), (214, 137), line=0.15)
     s.title(22, 262, "Corner module, exploded", "bottom right, from the seats and the image side. 4 of these: 2 as drawn, 2 mirrored")
-    v.balloons([22, 64, 2, 68, 69, 53, 26, 39, 5, 3, 6, 36, 35, 66, 62, 1], 100, 30, 245, "L",
-               near={53: v_home(d, mv, "back_shoe_screws"), 66: v_home(d, mv, "wire_nut")})
+    v.balloons([22, 64, 67, 2, 68, 69, 53, 26, 39, 5, 3, 66, 62, 1], 100, 30, 245, "L",
+               near={53: v_home(d, mv, "back_shoe_screws"), 66: v_home(d, mv, "corner_block_nuts")})
     v.balloons([55, 51, 58, 10, 23, 21, 56, 4, 12, 61, 40, 24, 11, 54, 59], 300, 32, 245, "R",
                near={12: v_home(d, mv, "bumper_low"), 58: v_home(d, mv, "pulley_nut")})
-    s.wrap(330, 60, "Not shown apart: mask bar, wire and foam (sheet 9), roller (sheet 8).", 80, 2.4)
+    s.wrap(330, 60, "Not shown apart: mask bar (sheet 9), roller (sheet 8).", 80, 2.4)
 
 
 def v_home(d, mv, n):
@@ -722,7 +753,7 @@ def sheet_roller(s, m):
     spring_end = [M(i, w) for tag, i, w in axle_hardware(p, True)] + [M(7, pt.roller_plug(p)), M(8, pt.spring_anchor(p)), M(9, pt.axle_ring(p)), M(1, pt.corner_block(p))]
     spring_end += [M(i, w) for tag, i, w in corner_screws(p) if tag in ("axle_lock", "axle_lock_nut")]
     coils = coil_ends(p, m, [(x0 - 1, 130), (820, x1 + 1)])
-    tube = [Part(27, pt.roller_tube(p), color(27)), Part(38, pt.fabric_roll(p), color(38))]
+    tube = tube_pieces(m.mir(pt.roller_tube(p))) + [Part(38, pt.fabric_roll(p), color(38))]
     plain = [Part(i, w, color(i)) for tag, i, w in axle_hardware(p, False)] + [Part(7, pt.roller_plug(p), color(7)), Part(1, pt.corner_block(p), color(1))]
     plain += [Part(i, w, color(i)) for tag, i, w in corner_screws(p) if tag in ("axle_lock", "axle_lock_nut")]
     yr, zr, W = p.y_roller, p.z_roller, p.W
@@ -740,17 +771,21 @@ def sheet_roller(s, m):
     a.row([70, 31, 25, 30, 29], y - 40, 34, 130)
     b.row([28, 8, 27, 9], y + 44, 185, 262)
     b.row([30, 29, 70, 31, 25], y - 40, 182, 262)
-    c.row([27, 7, 25, 1], y + 44, 300, 392)
+    c.row([36, 7, 25, 1], y + 44, 300, 392)
     c.row([38, 71, 31, 70], y - 40, 300, 392)
     # overall
     k, y2 = 1 / 8, 112
-    whole = [Part(i, w, color(i)) for i, w in ((27, pt.roller_tube(p)), (38, pt.fabric_roll(p)))]
+    plug, strips = pt.roller_joint(p)
+    whole = tube + [M(50, plug)] + [M(34, w) for w in strips]
     whole = [Part(1, pt.corner_block(p), color(1)), M(1, pt.corner_block(p)), M(28, pt.roller_spring(p, False)), M(8, pt.spring_anchor(p)), M(9, pt.axle_ring(p)), M(7, pt.roller_plug(p)), Part(7, pt.roller_plug(p), color(7))] + whole
     whole += [M(i, w) for tag, i, w in axle_hardware(p, True) if tag != "sleeve"] + [Part(i, w, color(i)) for tag, i, w in axle_hardware(p, False)]
     s.title(22, 136, "Whole roller", "scale 1:8, same slice")
     v = View(s, whole, FRONT, k, (W / 2, yr, zr), (206, y2), cut=cut, line=0.09, hatch=False)
     xt = p.x_tube_end
-    v.dim((xt, 0, zr), (W - xt, 0, zr), 13, dec=0, text="tube 2558 (model 2559)")
+    xj = W - xt - tube_joint(p)
+    v.dim((W - xt, 0, zr), (xj, 0, zr), 13, pre="long piece ")
+    v.dim((xj, 0, zr), (xt, 0, zr), 13, text=f"short piece 738 (model {xj - xt:.0f})")
+    s.balloon(50, (v.to((xj, 0, 0))[0] + 24, y2 + 21), v.aim(50, None, (xj, yr, zr)), None)
     x_nut = pt.plug_bearing_x(p)[0] - 1.0 - 2 * p.nut_h
     v.dim((W - x_nut, 0, zr), (W - x_nut - p.axle_len, 0, zr), -10, pre="axle rod ")
     v.dim((W - x0, 0, zr), (W - x1, 0, zr), -16, pre="spring ")
@@ -764,7 +799,7 @@ def sheet_roller(s, m):
     x = 182
     s.text(x, y3, "How it works", 3.6, "B")
     yy = y3 - 6
-    for t in ("Turns with the fabric: tube (27), plugs (7), ring (9), the outer races of the three 608 bearings and one end of the spring (28).",
+    for t in ("Turns with the fabric: the two tubes (27, 36) with their joint (50, sheet 10), plugs (7), ring (9), the outer races of the three 608 bearings and one end of the spring (28).",
               "Stands still: axle rod (29) with its anchor (8) and the bolt (71). Their outer nut or head sits in a slot in the corner block (1), flat side up, and the M4 x 30 (61) keeps it there.",
               f"Turns wound in when parked: {p.turns_top:g} at the top ({p.tension(True):.0f} N of pull), {p.turns_bot:g} at the bottom ({p.tension(False):.0f} N). EST until the first spring is measured."):
         yy = s.wrap(x, yy, t, 84 if yy < 50 else 84, 2.5, bullet="-") - 1.2
@@ -774,63 +809,174 @@ def sheet_roller(s, m):
 
 
 def sheet_bar(s, m):
-    """9: the mask bar, its wire and the joint to the carriage."""
+    """9: the mask bar: its end, its joints and the whole length."""
     p = m.p
-    d = m.corner()
-    bar = [Part(32, pt.hem_bar(p), color(32)), Part(34, pt.bar_wire(p)[1], color(34))]
-    xt, yt, zc = p.x_t, p.y_t, p.z_bar_c
-    parts = [q for n, v in d.items() for q in v] + bar
-    zw = zc - p.wire_e
-    a = View(s, parts, FRONT, 1.5, (0, yt, zc), (212, 178), cut=(0, yt, 0), clip=(135, 102, 42, 74), line=0.2)
+    bar = bar_parts(p)
+    parts = flat(m.corner()) + bar
+    xt, yt, zc, hh = p.x_t, p.y_t, p.z_bar_c, p.bar_h / 2
+    chk = {n: v for n, v, *_ in checks(p)}
+    say = lambda name: next(v for n, v in chk.items() if n.startswith(name))
+    toward_image, toward_roller = strip_joints(p)
+    at = lambda u: p.x_bar_end + u                                  # u mm from the bar's right end
+    # right end
+    a = View(s, parts, FRONT, 1.5, (0, yt, zc), (180, 178), cut=(0, yt, 0), clip=(118, 100, 42, 74), line=0.2)
     a.window()
     s.title(22, 262, "Bar end and carriage, sliced through the bar", "bottom right, from the seats, scale 1.5:1, parked")
-    a.balloons([32, 34, 35, 36, 6], 70, 140, 240, "L")
-    a.balloons([3, 5, 53, 65, 67, 66, 21, 23, 1, 11], 322, 138, 252, "R", near={11: (xt, yt, p.z_i)})
-    xp = p.x_bar_end + pt.WIRE_BLOCK[0] + pt.WIRE_BLOCK[2]
-    a.dim((p.x_bar_end, 0, zc - 19), (xp, 0, zw), -46, dec=1, post=" to the pin")
-    a.dim((p.x_bar_end, 0, zc), (0, 0, zc), -51, dec=1, post=" past the image")
-    # bar cross section
-    iy, iz = p.bar_d / 2 - p.bar_wall, p.bar_h / 2 - p.bar_wall
-    foam = pt.cyl("x", (yt, zc), 15.9, 190, 215.4).intersect(pt.box(190, 215.4, yt - iy, yt + iy, zc - iz, zc + iz)).cut(pt.cyl("x", (yt, zw), p.wire_coat / 2, 189, 216))
-    c = View(s, bar + [Part(37, foam, "#a9b0b7")], SIDE, 1.5, (200, yt, zc), (62, 78), cut=(200, 0, 0), depth=1.0, clip=(22, 24, 34, 34), line=0.2)
-    s.title(22, 121, "H, bar at a piece of foam", "1.5:1, seats on the right")
-    for i, y in ((32, 98), (37, 80), (34, 62)):
-        s.balloon(i, (29, y), c.aim(i, (29, y)), None)
-    c.dim((200, yt, zc), (200, yt, zw), 26, dec=1)
-    c.dim((200, p.y_bar0, zc), (200, p.y_bar0 + p.bar_d, zc), 33, dec=1)
-    c.dim((200, yt, zc - p.bar_h / 2), (200, yt, zc + p.bar_h / 2), 33, dec=1)
-    s.text(24, 38, "The fabric is stuck to the back, wrapped over the", 2.4)
-    s.text(24, 34.6, "top and front of the bar with double-sided tape.", 2.4)
-    s.text(24, 31.2, "Bottom bar shown. The wire is on the roller side.", 2.4)
-    # exploded
-    mv = {"carriage": (-52, 0, 0), "bar_nuts": (-78, 0, 0), "wire_bolt": (-34, 0, 0), "wire_washer": (-22, 0, 0), "bar_shoe": (0, 0, 0), "bar_screws": (26, 0, 10),
-          "wire_block": (52, 0, 0), "wire_nut": (52, 0, -16), "wire_pin": (52, 24, 0), "wire_loop": (78, 0, 0), "wire_sleeve": (78, 0, 0), "magnet": (-52, -14, 0)}
-    ex = [q.moved(*mv[n]) for n, v in d.items() if n in mv for q in v]
-    ex += [q.moved(150, 0, 0) for q in [clipped(q, -40, 70, -100, 100, -100, 100) for q in bar] if q is not None]
-    e = View(s, ex, (0.35, 0.85, 0.38), 0.5, (75, yt, zc), (187, 74), line=0.16)
-    s.title(130, 121, "Bar end, exploded", "scale 1:2")
-    e.row([32, 36, 53, 5, 3], 109, 132, 264)
-    e.row([34, 35, 6, 66, 67, 65, 58], 36, 128, 262)
+    a.balloons([32, 6, 5], 52, 150, 206, "L")
+    a.balloons([3, 53, 21, 23, 1, 11], 290, 138, 252, "R", near={11: (xt, yt, p.z_i)})
+    a.dim((p.x_bar_end, 0, zc - hh), (at(p.shoe_plug_len), 0, zc - hh), -48, pre="plug ", slide=-14)
+    a.dim((p.x_bar_end, 0, zc), (0, 0, zc), -53, dec=1, post=" past the image")
+    # across the bar
+    u_core, u_joint = 172.0, toward_image[0] - 20.0
+    for x0, u, name, col in ((343, u_core, "H, core", (32, 6)), (391, u_joint, "J, at a joint", (32, 34, 6))):
+        c = View(s, bar, SIDE, 2.0, (at(u), yt, zc), (x0, 212), cut=(at(u), 0, 0), depth=1.0, clip=(16, 16, 40, 40), line=0.2)
+        s.title(x0 - 16, 262, name, "2:1")
+        y, z, r = p.bar_d / 2, hh, 0.9                              # fabric, one layer all round, coming up from the roller at the back
+        ring = [(-y - r, -z - 7), (-y - r, z + r), (y + r, z + r), (y + r, -z - r), (-y + 1, -z - r)]
+        ring = [c.to((at(u), yt + b, zc + d)) for b, d in ring]
+        for q0, q1 in zip(ring, ring[1:]):
+            s.seg(q0, q1, 0.45, INK)
+        for i, yy in zip(col, (244, 234, 212) if len(col) > 2 else (244, 212)):
+            s.balloon(i, (x0 + 26, yy), c.aim(i, (x0 + 26, yy)), None)
+        if u == u_core:
+            c.dim((at(u), yt - y, zc), (at(u), yt + y, zc), -46, dec=1)
+            c.dim((at(u), yt - y, zc - z), (at(u), yt - y, zc + z), -26, dec=1)
+            c.dim((at(u), yt - y, zc + z), (at(u), yt - y, zc + z - p.strip_t), -20, dec=1)
+    s.wrap(327, 154, "Bottom bar, image side up, seats on the right. Heavy line: the fabric (38). It comes up behind the bar, goes over the image edge and round the front, and is held with double-sided tape.", 96, 2.4)
+    # whole bar
+    y1 = 110
+    v = View(s, bar, FRONT, 1 / 8, (p.W / 2, yt, zc), (212, y1), line=0.09)
+    s.title(22, 130, "Whole bar", "scale 1:8, bottom bar from the seats. The top one is turned half a turn and has less bow")
+    ends = [0.0, p.strip_run]
+    for joints, side, off, name in ((toward_image, 1, 8.5, "image edge"), (toward_roller, -1, -8.5, "roller edge")):
+        q = [ends[0], *joints, ends[1]]
+        for b0, b1 in zip(q, q[1:]):
+            v.dim((at(b0), 0, zc + side * hh), (at(b1), 0, zc + side * hh), off)
+        s.text(47, y1 + off - 0.9, name, 2.4, "R", FAINT, "r")
+    names = {"end": "end", "image": "joint, up", "roller": "joint, down"}
+    for b0, b1, kind in core_pieces(p):
+        s.text(v.to((at((b0 + b1) / 2), 0, 0))[0], y1 - 15.5, names.get(kind, f"{b1 - b0 - p.core_gap:.0f}"), 2.3, "R", INK, "c")
+    s.text(47, y1 - 15.5, "core pieces", 2.4, "R", FAINT, "r")
+    for u, t in ((u_core, "H"), (u_joint, "J")):
+        x = v.to((at(u), 0, 0))[0]
+        s.seg((x, y1 - 4.6), (x, y1 + 4.6), 0.3, RED)
+        s.text(x + (1.2 if t == "J" else -1.2), y1 + 3.2, t, 3.0, "B", RED, "l" if t == "J" else "r")
+    # two joints
+    near = pt.near_joints(p)
+    mid = sum(near) / 2
+    w = View(s, bar, FRONT, 1.0, (at(mid), yt, zc), (134, 60), cut=(0, yt, 0), clip=(112, 112, 24, 24), line=0.2)
+    w.window()
+    s.title(22, 87, "Where the strips meet, sliced through the middle of the bar", "full size, 1:1")
+    w.balloons([34, 32, 6], 254, 44, 76, "R", near={34: (at(near[1]), yt, zc - hh + p.strip_t + 2), 6: (at(mid), yt, zc)})
+    n0, n1 = sorted(near)
+    k = p.splice_len / 2
+    lo = -1 if n0 in toward_roller else 1
+    for u, side in ((n0, lo), (n1, -lo)):
+        w.dim((at(u - k), 0, zc + side * hh), (at(u + k), 0, zc + side * hh), 23.5 if side > 0 else -27, slide=12)
+    w.dim((at(n0), 0, zc - hh), (at(n1), 0, zc - hh), -34, dec=1, pre="joint to joint ")
     # sizes
-    xl = 283
-    s.title(xl, 121, "Whole bar", "")
-    y = s.table(xl, 117, (62, 70), [("Bar tube, in the model", f"{p.bar_len:.0f}, cut it 1 to 2 shorter"), ("Pin to pin", f"make the wire 2450 +/- 10, {W_pins(p):.0f} when tight"),
-                                    ("Wire off the bar's center line", f"{p.wire_e:.0f}, toward the roller"), ("Wire pull, bottom / top", "about 420 / 232 N (EST)"),
-                                    ("Bend left over at mid span", "0.3 (EST)"), ("Foam pieces", "8 per bar, one every 300 or so"),
-                                    ("Fabric", f"{p.W + 2 * p.tube_past_image:.0f} wide, ends 2 inside the bar's ends")])
-    s.text(xl, y - 7, "Key", 3.6, "B")
-    items = sorted({3, 5, 6, 32, 34, 35, 36, 37, 53, 58, 65, 66, 67})
-    s.key(xl, y - 10, items[:7], (8, 25, 33))
-    s.key(xl + 67, y - 10, items[7:], (8, 25, 32))
+    xl = 292
+    s.text(xl, 87, "Sizes", 3.6, "B")
+    s.table(xl, 84, (56, 72), [("Outside", f"{p.bar_d:.1f} x {p.bar_h:.1f} x {p.bar_len:.0f}, shoe to shoe"),
+                              ("Weight", f"{(p.bar_weight - p.bar_fittings) / 9.81:.2f} kg (EST)"),
+                              ("Right end", "shoe glued in, strips flush with its flange"),
+                              ("Left end", f"shoe slides, strips {p.bar_float:.0f} short of its flange"),
+                              ("Bow glued in, bottom / top bar", f"{say('Bow glued into')} toward the image"),
+                              ("Left over as the pull changes", f"{say('Bend left over')} either way (EST)"),
+                              ("Hung by its ends, no fabric on it", f"middle {say('Test after gluing')} off a straight line"),
+                              ("Fabric", f"{p.W + 2 * p.tube_past_image:.0f} wide, ends 2 inside the bar's ends"),
+                              ("Glue", "epoxy (35) on every joint, 0.15 thick (EST)")], row_h=4.6)
+    s.used.update((35, 38))
 
 
-def W_pins(p):
-    x = p.x_bar_end + pt.WIRE_BLOCK[0] + pt.WIRE_BLOCK[2]
-    return p.W - 2 * x
+def sheet_joints(s, m):
+    """10: the cradles that give a mask bar its bow, and the joints in the ring and the rollers."""
+    p, M = m.p, lambda i, w: Part(i, m.mir(w), color(i))
+    n, run, fl = p.cradles, p.strip_run, pt.CRADLE_FLOOR
+    # a cradle with the bar in it: x along the bar from its right end, y away from the wall that its image edge lies on, z up
+    lay = lambda q: Part(q.item, q.shape.translate(cq.Vector(-p.x_bar_end, -p.y_t, -p.z_bar_c)).rotate(cq.Vector(0, 0, 0), cq.Vector(1, 0, 0), 90)
+                         .translate(cq.Vector(0, p.bar_h / 2, fl + p.bar_d / 2)), q.color)
+    bar = [lay(q) for q in bar_parts(p)]
+    c0 = (n - 1) // 2
+    cradle = lambda k: Part(77, pt.glue_cradle(p, min(k, n - 1 - k)).translate((pt.cradle_x(p, k), 0, 0)), color(77))
+    wedge = lambda k: Part(78, pt.glue_wedge(p).translate((pt.cradle_x(p, k) - 24, p.bar_h, fl)), color(78))
+    half = p.W / 2 - p.x_out
+    board = Part(44, pt.box(run / 2 - half, run / 2 + half, -30.0, 58.9, -19.05, 0), color(44))
+    xc = pt.cradle_x(p, c0) + 9.0                                                       # through a screw
+    scr = Part(72, screw("z", (xc, p.bar_h / 2), 4.6, -1, 4.2, 12.7, "flat"), METAL)
+    a = View(s, [cradle(c0), wedge(c0), board, scr] + bar, SIDE, 1.5, (xc, 14.0, 0), (116, 215), cut=(xc, 0, 0), depth=6.0, clip=(70, 70, 31, 36), line=0.2)
+    s.title(22, 262, "Gluing a mask bar: slice through a cradle", "scale 1.5:1, the bar lies on its side")
+    a.balloons([78, 32, 6, 77, 72, 44], 198, 186, 246, "R")
+    off = pt.CRADLE_MARKS[0] - pt.bow_at(p, False, pt.cradle_x(p, c0) / run)
+    q = a.to((xc, -off, fl + 3.2))
+    s.c.setFillColor(RED)
+    s.c.circle(q[0] * MM, q[1] * MM, 0.6 * MM, stroke=0, fill=1)
+    s.note((50, 246), q, "tight fishing line\nB slot: bottom bar\nT slot: top bar", "L", RED)
+    a.dim((xc, -off, fl), (xc, 0, fl), 32, dec=1)
+    # the row of cradles
+    k, y1 = 1 / 8, 150
+    v = View(s, [cradle(j) for j in range(n)] + [wedge(j) for j in range(n)] + [board] + bar, (0, 0, 1), k, (run / 2, 14.0, 0), (218, y1), right=(-1, 0, 0), line=0.09)
+    s.title(22, 171, "The cradles on the loose ledger board", "scale 1:8, from above. You stand on the side of the wedges (78)")
+    a0, a1 = v.to((-40, -off, 0)), v.to((run + 40, -off, 0))
+    s.seg(a0, a1, 0.2, RED)
+    v.dim((pt.cradle_x(p, 0), -30, 0), (pt.cradle_x(p, 1), -30, 0), 11, dec=0)
+    v.dim((pt.cradle_x(p, n - 2), -30, 0), (pt.cradle_x(p, n - 1), -30, 0), 11, dec=0)
+    v.dim((run / 2 - half, -30, 0), (run / 2 + half, -30, 0), 15, pre="ledger ")
+    rows = [("cradle", lambda j: str(min(j, n - 1 - j) + 1), "B"), ("bow there, bottom bar", lambda j: f"{pt.bow_at(p, False, pt.cradle_x(p, j) / run):.1f}", "R"),
+            ("bow there, top bar", lambda j: f"{pt.bow_at(p, True, pt.cradle_x(p, j) / run):.1f}", "R")]
+    for r, (name, fn, font) in enumerate(rows):
+        y = y1 - 12.5 - 4.2 * r
+        s.text(22, y, name, 2.4, "R", FAINT)
+        for j in range(n):
+            s.text(v.to((pt.cradle_x(p, j), 0, 0))[0] + (0 if j < n - 1 else 3), y, fn(j), 2.5, font, INK, "c")
+    # joint in the ring, from the front
+    xj, ym = ring_joints(p)[0][0], (p.y_shell - p.frame_depth) / 2
+    tubes, plugs = dict(pt.ring_parts(p)), dict(pt.tube_plugs(p))
+    ring = [Part(33, tubes["tube_bottom"], color(33)), Part(49, plugs["tube_plug_bottom_0"], color(49))]
+    ring += [Part(72, screw("z", (xj + d, ym), p.ring_in, -1, 4.2, 12.7, "flat"), METAL) for d in (-60, -20, 20, 60)]
+    zm = p.rib_inset + p.ring_w / 2
+    w = View(s, ring, FRONT, 1.0, (xj, ym, zm), (330, 230), cut=(0, ym, 0), clip=(90, 90, 16, 16), line=0.2)
+    w.window()
+    s.title(240, 262, "Joint in the ring", "full size, from the front. Image side up at the bottom tubes")
+    L = p.tube_plug_len / 2
+    w.dim((xj + L, 0, zm), (xj - L, 0, zm), -20)
+    w.dim((xj + 60, 0, p.ring_in), (xj + 20, 0, p.ring_in), 20)
+    w.dim((xj + 20, 0, p.ring_in), (xj, 0, p.ring_in), 20)
+    for i, x in ((33, 246), (49, 300), (72, 350)):
+        s.balloon(i, (x, 201), w.aim(i, (x, 201)), "R")
+    s.wrap(240, 191, "Epoxy (35) on the plug and in the tube. Slide the plug half in, push the next tube on, then four screws from the image side: they hold it while it sets.", 180, 2.4)
+    # joint in a roller
+    xt = p.W - p.x_tube_end - tube_joint(p)
+    plug, strips = pt.roller_joint(p)
+    roll = tube_pieces(m.mir(pt.roller_tube(p))) + [Part(38, pt.fabric_roll(p), color(38)), M(50, plug)] + [M(34, q) for q in strips]
+    y3, c = 76, (xt, p.y_roller, p.z_roller)
+    w = View(s, roll, FRONT, 1.0, c, (128, y3), cut=(0, p.y_roller, 0), clip=(106, 106, 30, 30), line=0.2)
+    w.window()
+    s.title(22, 118, "Joint in a roller", "full size, sliced through the middle, from the seats. The spring is to the left")
+    L = p.roll_plug_len / 2
+    w.dim((xt + L, 0, p.z_roller - p.roll_max_d / 2), (xt - L, 0, p.z_roller - p.roll_max_d / 2), -34)
+    for i, x in ((38, 45), (27, 80), (50, 128), (34, 170), (36, 205)):
+        s.balloon(i, (x, 112), w.aim(i, (x, 112)), None)
+    # across both
+    xs = xt + 50.0
+    w = View(s, roll, SIDE, 1.25, (xs, p.y_roller, p.z_roller), (288, y3), cut=(xs, 0, 0), depth=1.0, clip=(36, 36, 36, 36), line=0.2)
+    s.title(252, 118, "Across the roller", "1.25:1")
+    for i, x, y in ((38, 256, 106), (27, 256, 48), (50, 322, 106), (34, 322, 48)):
+        s.balloon(i, (x, y), w.aim(i, (x, y)), None)
+    xs = xj + 30.0
+    w = View(s, ring, SIDE, 1.25, (xs, ym, zm), (382, 84), cut=(xs, 0, 0), depth=1.0, clip=(30, 30, 22, 22), line=0.2)
+    s.title(350, 118, "Across the ring tube", "1.25:1")
+    for i, x, y in ((33, 356, 60), (49, 408, 60)):
+        s.balloon(i, (x, y), w.aim(i, (x, y)), None)
+    w.dim((xs, p.y_shell, zm), (xs, -p.frame_depth, zm), 21, dec=1)
+    w.dim((xs, ym, p.rib_inset), (xs, ym, p.ring_in), 29, dec=1)
+    s.wrap(252, 37, "Rollers: glue the four 200 mm strips (34) into the joint (50) first and let them set. Scuff the inside of both tubes 100 deep between the ribs, "
+           "epoxy on the joint, tapes of both tubes in one line, and leave it on a straight board overnight.", 170, 2.4)
+    s.used.update((35,))
 
 
 def sheet_swing(s, m):
-    """10: the swing."""
+    """11: the swing."""
     p, k = m.p, 1 / 10
     W, H = p.W, p.H
     x = sum(pt.rail_x(p, p.hinge_segs[1])) / 2 + 10
@@ -883,10 +1029,10 @@ def sheet_swing(s, m):
     h.balloons([44, 43, 42, 63, 66, 15, 38], 364, 156, 246, "R")
     h.dim((x, p.y_real_wall, pz), (x, py, pz), -50, dec=1)
     s.text(252, 138, "Struts, brackets and stops", 3.6, "B")
-    y = s.table(252, 135, (74, 88), [("Wall bracket (47), ball center", f"{bw - (pz - H):.0f} below the top image edge, about 55 in from the side"),
+    y = s.table(252, 135, (74, 88), [("Wall bracket (47), ball center", f"{bw - (pz - H):.0f} below the top image edge, about 55 mm inside the side edge"),
                                      ("Tube bracket (46), ball center", f"{bs - (pz - H):.0f} below the top image edge, inside face of the side tube"),
                                      ("Strut length closed / at 60 deg", f"{bs - bw:.0f} / {ln:.0f} (the strut goes from {p.strut_closed:.0f} to {p.strut_open:.0f})"),
-                                     ("Weight that swings", "about 32 kg, with its center 0.76 m below the hinge (EST)"),
+                                     ("Weight that swings", "about 33 kg, with its center 0.76 m below the hinge (EST)"),
                                      ("Strut force on its wall bracket", "up to about 660 N each: lag its plate into two studs"),
                                      ("Chain stop", "at 60 deg"), ("Latches", "2 at the bottom: the struts push it open past about 5 deg")], row_h=4.6)
     y -= 9
@@ -914,26 +1060,25 @@ def bom_rows():
 
 
 def sheet_list(s, m, where=None):
-    """11: every number."""
+    """12: every number."""
     bom, qty = bom_rows()
     where = where or {}
     at = lambda i: ", ".join(map(str, where.get(i, []))) or "not drawn"
     rows = []
-    for i, (n, sub, src) in PRINTED.items():
-        rows.append((i, n, OWN_QTY.get(i, " + ".join(str(qty[q][0]) for q in src)), "print: " + sub, at(i)))
+    for i, (n, sub, src) in {**PRINTED, **TOOLS}.items():
+        rows.append((i, n, OWN_QTY.get(i, " + ".join(str(qty[q][0]) for q in src)), "print: " + OWN_FILE.get(i, sub), at(i)))
     cols, head = (9, 74, 33, 70, 18), ("No.", "Part", "Quantity", "File, or seller and part number", "Sheets")
     s.title(17, 262, "Parts list", "names and quantities as in BOM.md, links go to the listing")
-    cut = []
     for i, (n, sub, src) in {**BOUGHT, **SCREWS}.items():
         need, seller, url = bom[src]
-        cut.append((i, src, OWN_QTY.get(i, need), (seller, url) if url else seller, at(i)))
-    rows += cut
+        rows.append((i, src, OWN_QTY.get(i, need), (seller, url) if url else seller, at(i)))
+    rows.sort()
     half = 40
     s.table(13, 257, (8, 66, 33, 74, 21), rows[:half], head, row_h=5.35, size=2.4)
     s.table(217, 257, (8, 66, 33, 74, 21), rows[half:], head, row_h=5.35, size=2.4)
     left = [b for b in bom if b not in {v[2] for v in (*BOUGHT.values(), *SCREWS.values())}]
     y = 257 - 5.35 * (len(rows) - half + 1) - 6
-    s.wrap(218, y, "In BOM.md but not on the drawings: electronics, filament, velvet, glue, tape, felt pads, latches and chain, lubricant, tools, #10-32 screws of the ball brackets and lag washers.", 196, 2.4)
+    s.wrap(218, y, "In BOM.md but not on the drawings: electronics, filament, velvet and its glue, superglue, tape, felt pads, latches and chain, lubricant, tools, #10-32 screws of the ball brackets and lag washers.", 196, 2.4)
     return left
 
 
@@ -941,7 +1086,7 @@ SHEETS = {"general": (sheet_general, "General arrangement", "1:12"), "structure"
           "box": (sheet_box, "Box, ring and lids, exploded", "1:5"), "edges": (sheet_edges, "Sections through the top and bottom edge", "1:1"),
           "corner": (sheet_corner, "Corner module", "1:2"), "corner_exploded": (sheet_corner_exploded, "Corner module, exploded", "1:2.5"),
           "drive": (sheet_drive, "Drive and carriage details", "2:1"), "roller": (sheet_roller, "Roller", "1:1"),
-          "bar": (sheet_bar, "Mask bar and wire", "1.5:1"), "swing": (sheet_swing, "Hinge, swing and struts", "1:10"), "list": (sheet_list, "Parts list", "none")}
+          "bar": (sheet_bar, "Mask bar", "1.5:1"), "joints": (sheet_joints, "Glue-up and joints", "1:1"), "swing": (sheet_swing, "Hinge, swing and struts", "1:10"), "list": (sheet_list, "Parts list", "none")}
 
 
 def main(names):
@@ -979,7 +1124,7 @@ def main(names):
         sys.exit(f"parts that can't be seen in the view that names them: {bad}")
 
 
-MODEL, DATE = "Model: cad/belt_lift, printed pulleys, M3 x 8 front shoe screws", "2026-12-23"
+MODEL, DATE = "Model: cad/belt_lift, bars, ring and rollers from short pieces", "2026-12-24"
 
 if __name__ == "__main__":
     main(sys.argv[1:])

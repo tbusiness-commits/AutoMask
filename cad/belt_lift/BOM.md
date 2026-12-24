@@ -1,6 +1,8 @@
 # Belt-lift BOM (both units, 4 corners, 113.8 in screen on a 1x3 wrapped frame)
 
-The bought parts come to about $1,480 before tax and shipping. About $185 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts of the box for other settings are in `out/parts_list.md` (generated).
+The bought parts come to about $1,220 before tax and shipping. About $165 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts for other settings are in `out/parts_list.md` (generated).
+
+**No aluminum part is longer than 6 ft**, so nothing goes by freight and nothing pays the large package fee that UPS charges over 96 in. Only the ledger board is longer (10 ft): get that one at a store.
 
 ## Drive
 
@@ -18,28 +20,27 @@ The bought parts come to about $1,480 before tax and shipping. About $185 of tha
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
-| 2 | Roller tube, 2 in, with fabric tape on it | [AV Outlet, Rollease RTEA5T14](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-2) | 2 x 9 ft at $5.40 | $48.60 each | Have them cut to 2558 mm (100-11/16 in), it's free. Ask what shipping costs first: over 8 ft can go oversize. 47.6 mm inside by the listing, not counting 4 pairs of ribs. The end plugs and the axle ring leave a gap for each pair, 18 mm wide and 4.5 mm deep. |
+| 2 | Roller tube, 2 in, with fabric tape on it, 6 ft | [AV Outlet, Rollease RTEA5T14-6](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-6) | 2 | $29.19 each | Have them cut to 1820 mm (71-5/8 in), it's free. The spring end of each roller. 47.6 mm inside by the listing, not counting 4 pairs of ribs. The end plugs, the axle ring and the joint leave a gap for each pair, 18 mm wide and 4.5 mm deep. |
+| 2 | Roller tube, 2 in, with fabric tape on it, 3 ft | [AV Outlet, Rollease RTEA5T14-3](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-3) | 2 | $14.60 each | Have them cut to 738 mm (29-1/16 in). The other end of each roller, joined inside with `roller_joint`. At 135 in: 4 ft lengths, cut to 1208 mm. |
 | 1 | 3 in sample of the roller tube | [AV Outlet, RTEA5T14-3S](https://www.avoutlet.com/window-treatments/shade-components/tubes/rollease-rtea5t14-3s/) | 1 | EST $5 | Order this first and try a printed end plug in it. The listing doesn't give the size of the ribs inside. |
 | 2 | Roller spring | [McMaster 9662K44](https://www.mcmaster.com/products/continuous-length-springs) | 2 lengths of 36 in | EST $15 each | Compression spring stock, 3/4 in OD, 0.08 in wire, 1.3 lb/in, used whole. One inside each roller. Order one first: the listing doesn't say which way it is wound, and its twist rate is calculated. It works as a torsion spring here. The README says which end it goes in. |
 | 2 | Threaded rod, M8 x 1 m | [Zoro G3652801](https://www.zoro.com/zoro-select-fully-threaded-rod-m8-125mm-1-m-steel-grade-2-zinc-plated-finish-2373/i/G3652801/) | 2 | $10.15 each | M8 x 1.25, used whole. The axle inside each spring. It stands still. |
 | 2 | Heat shrink, 3/8 in x 4 ft | [Zoro G1646668 (NSI)](https://www.zoro.com/nsi-industries-thinwall-shrink-48-38-twhs-375-48/i/G1646668/) | 2 | $11.89 each | Cut to 860 mm. Sleeve on the axle, so the spring can't tick on the thread. |
 | 6 | 608-2RS bearing | [eBay 204366987316](https://ebay.com/itm/204366987316) | 1 pack of 10 | $6.97 | 8 x 22 x 7 mm. 3 per roller. |
 | 10 | Small washer, 8 mm hole | [Walmart 1903955500 (Uxcell)](https://www.walmart.com/ip/1903955500) | 1 x 16 washers | $9.49 | 8.5 x 12 x 1 mm (skateboard speed washer). Between the nuts and the bearings. Normal M8 washers are too wide and rub on the seals. |
-| 5 | Aluminum tube, 1 x 1.5 x 0.062 in | [OnlineMetals 23220](https://www.onlinemetals.com/en/buy/aluminum-rectangle-tube) | 5 lengths of 144 in | $75.88 each | 6063-T52. Hem bars: 2 at 2561 mm. Ring in the box: 2 at 2513 mm and 2 at 1361 mm. 2 for the bars and 3 for the ring. The two short sides come from one length. Ask what freight costs first. The bars are 2563 mm in the CAD: cut them 1 to 2 mm short. A 1/8 in wall for the ring cuts the droop at the bottom from about 20 to 14 mm and adds about 3.6 kg (EST). |
-| 5.1 m | Wire for the bars, 1/16 in | [Home Depot, Everbilt 811062](https://homedepot.com/p/Everbilt-1-16-in-x-50-ft-Galvanized-Vinyl-Coated-Steel-Wire-Rope-811062/300019543) | 1 x 50 ft | $30.34 | 7x7 steel, vinyl coated to 3/32 in, 480 lb. Cut 2 at 2.55 m, loops included. One in each bar, to take out the sag. Pulled to about 95 lb at most. 3.0 m per bar at 135 in. Lawson [1439135](https://www.lawsonproducts.com/products/wire-rope-steel-vinyl-coated-7x7-1-16-480-lbs-breaking-strength-1439135) is the same cable. |
-| 4 | Aluminum sleeve for 1/16 in wire | [Home Depot, Everbilt 42574](https://www.homedepot.com/p/Everbilt-1-16-in-Aluminum-Ferrules-10-Pack-42574/205887624) | 1 pack of 10 | $5.98 | One crimped on each loop. |
-| 4 | Dowel pin, 5 x 16 mm | [Zoro G3133855](https://www.zoro.com/zoro-select-standard-dowel-pin-5-mm-nominal-dia-16-mm-l-hardened-steel-50-pk-dp5005016-050p1/i/G3133855/) | 1 pack of 50 | $10.45 | Hardened steel. 17 mm fits too. Holds each wire loop in its block. Or cut four from 5 mm steel rod. |
-| 0.5 m | Foam backer rod, 1-1/4 in | [McMaster 77605T116](https://www.mcmaster.com/products/backer-rods/diameter~1-1-4/) | 1 x 16 yd | EST $20 | Closed cell, black. Cut 16 pieces of 1 in. 8 per bar, so the wire can't hum. A hardware store has it by the foot. |
+| 14 | Aluminum flat bar, 3/16 x 1/2 x 36 in | [Speedy Metals, 6061-T6511](https://speedymetals.com/p-2231-316-x-12-6061-t6511-aluminum-extruded.aspx) | 14 lengths of 36 in | $4.37 each | The edges of both mask bars: 8 x 900, 4 x 760 and 8 x 66 mm. The last two make the 8 x 200 mm in the roller joints. A 36 in length can come out 1/2 in short or long. 17 at 135 in. Zoro G901840665 is the same size at $6.19, sold in twos. |
+| 9 | Aluminum tube, 1 x 1.5 x 0.062 x 36 in | [Zoro G005373809](https://www.zoro.com/zoro-select-aluminum-rectangle-tube-36-in-overall-l-23220360/i/G005373809/) | 9 lengths of 36 in | $14.69 each | The ring in the box: 4 x 811, 2 x 891, 2 x 907 and 2 x 454 mm, joined with printed plugs. The longest cuts need at least 910 mm of a stick and the listing gives no tolerance, so measure them when they arrive. 12 at 135 in. |
+| 60 to 70 ml | Epoxy, slow cure (30 min) | [Walmart, Bob Smith BSI-205](https://www.walmart.com/ip/Bob-Smith-Industries-bsi-205-Slow-Cure-30-Min-Epoxy-4-5-oz/291984163) | 1 x 4.5 oz | $15.90 | Mask bars and all the joints. The 5 minute kind sets before a bar is in its cradles. You also need 120 grit paper, alcohol, packing tape, fishing line and a few small clamps. |
 | 5 yd | Black duvetyne, 12 oz FR, 54 in wide | [SK Theatrical, 12 oz FR](https://www.sktheatricaldraperies.com/shop/product/54-black-duvetyne-12-oz-fr-1604) | 5 yd | $8.90/yd | 2 masks of 2559 x 560 mm. 5 yd is their minimum and the masks take 3. The rest is spare, or covers the lids instead of the velvet. No sewing: it sticks to the tube and the bar. |
 | 11 m | Double-sided cloth tape, 1 in | [Any, for example Uline S-14668](https://www.uline.com/Product/Detail/S-14668/Double-Sided-Tape/Uline-Double-Sided-Carpet-Tape-1-x-36-yds) | 1 roll | EST $14 | Fabric to the bars, two strips on each. Uline sells at least 3 rolls at $14, so a hardware store is cheaper. |
 
 ## Printed box and lids
 
-The box and lids read as one black frame 65 mm wide top and bottom and 77 mm at the sides, 39.5 mm deep in front of the screen face and 102 mm off the wall. The tube ring inside it comes from the aluminum tube under "Rollers, bars and fabric".
+The box and lids read as one black frame 65 mm wide top and bottom and 77 mm at the sides, 33 mm deep in front of the screen face and 95 mm off the wall. The aluminum tube for the ring inside it is under "Rollers, bars and fabric".
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
-| 11 kg | Black PETG filament | [Bambu Lab PETG HF refill](https://us.store.bambulab.com/pages/bambu-filament) | 11 x 1 kg | $13.99 each | Black. 9 kg for the box and lids, the rest for the mechanism (EST, printed solid). $13.99 needs 6 rolls or more, a single one was $19.99. The store page had no date, so check it at checkout. Use one brand for the whole box, so it all shrinks the same. |
+| 12 kg | Black PETG filament | [Bambu Lab PETG HF refill](https://us.store.bambulab.com/pages/bambu-filament) | 13 x 1 kg | $13.99 each | Black. 9 kg for the box and lids, 1.2 for the mechanism, 1.8 for the bar cores, joints and glue-up cradles (EST). $13.99 needs 6 rolls or more, a single one was $19.99. The store page had no date, so check it at checkout. Use one brand for the whole box, so it all shrinks the same. |
 | 4 | Corner brace, 4 in | [Home Depot, Everbilt 24376](https://www.homedepot.com/p/Everbilt-2-Pack-4-in-Zinc-Plated-Heavy-Duty-Corner-Brace-24376/327600345) | 2 packs of 2 | $8.98 each | Zinc, heavy duty. Inside corners of the tube ring. |
 | 12 pairs | Thin reclosable fastener dots | [eBay 186301672684 (VELCRO)](https://ebay.com/itm/186301672684) | 1 pack of 56 | $6.23 | VELCRO Brand Thin, 3/8 in dots. At most 2.5 mm thick when joined. Holds the inner edge of the side lids. Normal hook and loop is 4 mm: too thick. This listing gives no thickness; 3M Dual Lock SJ4570 is 1.7 mm. |
 | 3 yd | Black velvet, 44 in wide | [Hobby Lobby Triple Velvet, black](https://www.hobbylobby.com/Fabric-Sewing/Special-Occasion-Fabrics/Velvet-Fabric/Triple-Velvet-Fabric/p/45441) | 3 yd | $18.99/yd | 2 strips of 90 x 2530 mm and 2 strips of 100 x 1550 mm, cut along the length. The face of the lids, no seams. The spare duvetyne would cover them too, but velvet looks deeper beside the image. |
@@ -53,7 +54,7 @@ The box and lids read as one black frame 65 mm wide top and bottom and 77 mm at 
 | 3 | Steel flat bar, 1/8 x 1-1/2 x 36 in | [Zoro G407044499](https://zoro.com/zoro-select-0125-x-15-carbon-steel-rectangle-bar-commercial-quality-hot-rolled-10001360/i/G407044499) | 4 (sold in twos) | $7.59 each | One bar makes the 6 hinge arms (109 mm each, one 90 degree bend, see hinge_arm.step). Two stay whole. The two whole ones are the wall plates for the struts. Home Depot has the same bar at $24.75. Each arm has 4 countersunk #10 holes and 2 holes of 4.4 mm (`out/step/hinge_arm.step`). |
 | 2 | Piano hinge, 1-1/2 x 30 in | [Home Depot, Everbilt 15175](https://www.homedepot.com/p/Everbilt-1-1-2-in-x-30-in-Bright-Nickel-Continuous-Hinge-15175/202034057) | 2 | $10.98 each | Steel, screws included. Between the hinge arms and the wall ledger. Its own screws go into the ledger. The model assumes a knuckle radius of 3 mm (EST). |
 | 1 | 1 x 4 board, 10 ft | [Home Depot 0018492 (poplar)](https://homedepot.com/p/1-in-x-4-in-x-10-ft-S4S-Poplar-Board-0018492/202089160) | 1 | EST $28 | Cut to 2673 mm. An 8 ft board is too short. The wall ledger. It shows above the screen, so paint it. |
-| 2 | Gas struts, 20 in, 120 lb | [RecPro 20 in 120 lb](https://recpro.com/gas-strut-20-and-120lb-for-rv-automotive-and-agricultural-uses-2-or-4-pack/) | 1 pair | $31.95 | 20 in open, 12 in closed, 10 mm ball sockets. Order last. The size is worked out for 32 kg (EST), so weigh the finished screen first. About 155 lb at 135 in (EST). |
+| 2 | Gas struts, 20 in, 120 lb | [RecPro 20 in 120 lb](https://recpro.com/gas-strut-20-and-120lb-for-rv-automotive-and-agricultural-uses-2-or-4-pack/) | 1 pair | $31.95 | 20 in open, 12 in closed, 10 mm ball sockets. Order last. The size is worked out for 33 kg (EST), so weigh the finished screen first. About 160 lb at 135 in (EST). |
 | 2 | Flat bracket with 10 mm ball stud | [McMaster 9512K91](https://www.mcmaster.com/product/9512K91/) | 2 | EST $6 each | 1.45 x 2.25 in plate, three #10 holes. Inside face of each side tube. |
 | 2 | 90 degree bracket with 10 mm ball stud | [McMaster 9512K92](https://www.mcmaster.com/products/90-gas-spring-mounts) | 2 | EST $6 each | 1.5 x 2 in, three #10 holes. On the wall plates. |
 | 2 + 1 | Latches and a stop chain | Any hardware store | 1 set | EST $10 | The latches hold the bottom shut against the struts. The chain stops the swing at 60 degrees. |
@@ -78,14 +79,13 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 16 | M4 x 10 flat head screw | [Bolt Depot 13258](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 20 | $0.17 each | Black. Corner blocks to the box. |
 | 12 | M4 x 12 flat head screw | [Bolt Depot 13259](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 15 | $0.17 each | Black. Hinge leaves and hinge arms to the box. |
 | 12 | M4 x 16 flat head screw | [Bolt Depot 13260](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 15 | $0.19 each | Black. Motor blocks to the box. |
-| 4 | M4 x 40 hex bolt, full thread | [Bolt Depot 6045](https://boltdepot.com/Product-Details?F_Units=Metric&Category=Hex_bolts&Subcategory=Tap_bolts&F_Material=Steel&Finish=&Color=&Thread_density=Coarse&Diameter=4mm&Thread_count=&F_Length=40mm) | 5 | $0.22 each | Zinc, 7 mm head. Tightens the wire in each bar. |
-| 136 | M4 nut | [Bolt Depot 4784](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 2 bags of 100 | $2.54 each | Zinc. 88 box joints, 16 corner blocks, 12 motor blocks, 12 hinge, 4 axle locks, 4 wire bolts. |
-| 192 | M4 washer | [Bolt Depot 4525](https://boltdepot.com/Metric_flat_washers_Zinc_plated_steel) | 3 bags of 100 | $1.28 each | Zinc. 176 box joints, 12 motor blocks, 4 wire bolts. The rest are shims for the box strips. |
+| 132 | M4 nut | [Bolt Depot 4784](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 2 bags of 100 | $2.54 each | Zinc. 88 box joints, 16 corner blocks, 12 motor blocks, 12 hinge, 4 axle locks. |
+| 188 | M4 washer | [Bolt Depot 4525](https://boltdepot.com/Metric_flat_washers_Zinc_plated_steel) | 3 bags of 100 | $1.28 each | Zinc. 176 box joints, 12 motor blocks. The rest are shims for the box strips. |
 | 8 | M5 x 10 socket head screw | [Bolt Depot 6519](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 10 | $0.13 each | Black. Tracks to the motor blocks, into the T-nuts. |
 | 8 | M5 drop-in T-nut for 2020 V-slot | [3D Printing USA, M5 drop-in](https://3dprintingusa.com/a/p/products/m5-drop-in-t-nuts-for-v-slot-20-series-10-pack) | 1 pack of 10 | $4.95 | 2 per motor block, in the back slot of the track. |
 | 12 | M8 nut | [Bolt Depot 4788](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 15 | $0.06 each | Zinc, 13 mm. 6 per roller, on the axles. |
 | 2 | M8 x 40 hex bolt, full thread | [Bolt Depot 6092](https://boltdepot.com/Product-Details?product=6092) | 2 | $0.39 each | Zinc, 13 mm head. Plain end of each roller. The thread has to run all the way to the head. |
-| 64 | #8 x 1/2 in flat head self-drilling screw | [Bolt Depot 15911](https://boltdepot.com/Product-Details?product=15911) | 1 bag of 100 | $4.42 | 410 stainless. Box sections to the tube ring. |
+| 88 | #8 x 1/2 in flat head self-drilling screw | [Bolt Depot 15911](https://boltdepot.com/Product-Details?product=15911) | 1 bag of 100 | $4.42 | 410 stainless. 64 for the box sections to the tube ring, 24 for the joints in the ring. 22 of them hold the glue-up cradles first. |
 | 30 | #8 x 2 in pan head screw | [Bolt Depot 2487](https://boltdepot.com/Sheet_metal_screws_Self_tapping_Phillips_pan_head_Zinc_plated_steel_8) | 35 | $0.12 each | Zinc. Tube ring into the screen's 1x3. Not longer: 2-1/2 in would reach the fabric. |
 | 16 | #10 x 3/4 in pan head self-drilling screw | [Bolt Depot 2525](https://boltdepot.com/Product-Details?product=2525) | 20 | $0.09 each | Zinc. Corner braces to the ring. |
 | 24 | #10 x 3/4 in flat head self-drilling screw | [Bolt Depot 15919](https://boltdepot.com/Product-Details?product=15919) | 30 | $0.14 each | 410 stainless. Hinge arms to the top tube. |
@@ -114,7 +114,6 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
-| 1 | Swaging tool for 1/16 in sleeves | [Zoro G0574688 (Prime-Line)](https://zoro.com/primeline-tools-116-in-x-18-in-cable-swage-it-tool-single-pack-gd-52215/i/G0574688) | 1 | $35.19 | Skip it if you have something that crimps 1/16 in sleeves. |
 | 1 | Luggage scale | Any | 1 | EST $10 | Reads to 5 kg or more. Sets the spring pull (1.7 kg) and the belt tension. |
 
 ## Not designed yet
@@ -123,11 +122,11 @@ Not in the total: something to mount the controller board on behind the screen. 
 
 ## What to order first
 
-1. The 3 in roller tube sample, one roller spring and the V-slot. Print `roller_plug`, `spring_anchor` and `slot_fit_test` and try them on the real parts. When the belt, a motor and the 693ZZ bearings are there, try one `pulley_20T` and one `idler_20T` before you print the others.
+1. The 3 in roller tube sample, one roller spring and the V-slot. Print `roller_plug`, `roller_joint`, `spring_anchor` and `slot_fit_test` and try them on the real parts. When the belt, a motor and the 693ZZ bearings are there, try one `pulley_20T` and one `idler_20T` before you print the others.
 2. Filament for one `shell_rail`. It should come out 297.0 mm long: set the shrinkage from that one.
-3. The rest. Ask OnlineMetals and AV Outlet what shipping costs first, because lengths over 8 ft often go as freight.
+3. Two or three lengths of the flat bar and the epoxy, for a test joint and the first edge of a mask bar. Then the rest.
 4. The gas struts last, once the finished screen has been weighed.
 
 ## Printed parts
 
-See `out/parts_list.md` (generated): 26 parts, 129 pieces, about 10.2 kg if printed solid. All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.
+See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.7 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.

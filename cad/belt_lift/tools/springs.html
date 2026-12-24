@@ -4,16 +4,12 @@
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
 <body><div id="page">
 <h1>Inside the rollers and the mask bars</h1>
-<div id="sub">One long spring in each roller, one tight wire in each mask bar. Neither shows at any mask position.</div>
-<svg style="position:absolute;left:1086px;top:10px" width="290" height="72" font-size="15" fill="#1d2126">
-<rect x="2" y="2" width="116" height="66" fill="#fff" stroke="#1d2126" stroke-width="2"/>
-<g stroke-width="5" stroke-linecap="round"><path d="M72 9H112M8 61H48" stroke="#12a04a"/><path d="M8 18H112M8 52H112" stroke="#e2660a" stroke-width="2.5"/><path d="M134 24H150" stroke="#12a04a"/><path d="M134 48H150" stroke="#e2660a" stroke-width="2.5"/></g>
-<text x="158" y="29">roller spring</text><text x="158" y="53">wire in the bar</text></svg>
+<div id="sub">One long spring in each roller, and a slight bow glued into each mask bar. Neither shows at any mask position.</div>
 </div>
 <script type="module">
 import {g, panel, view, persp} from './labeled.js';
-const tint = {roller_plug_L: 0xd9903f, spring_anchor: 0xd9903f, axle_ring: 0xd9903f, wire_block: 0xd9903f, bar_shoe: 0x8a95a1, corner_block_L: 0x6b7683, corner_block: 0x6b7683,
-  carriage: 0x59626d, roller_axle_L: 0x9aa1a9, wire_bolt: 0x8f969e, hem_bar: 0xc9ced4, fabric: 0x15171a, fabric_drop: 0x15171a, roller_tube: 0xc3c9cf, roller_spring: 0x19b356, bar_wire: 0xf26a0a};
+const tint = {roller_plug_L: 0xd9903f, spring_anchor: 0xd9903f, axle_ring: 0xd9903f, bar_core: 0xd9903f, bar_shoe: 0x5f93bd, corner_block_L: 0x6b7683, corner_block: 0x6b7683,
+  carriage: 0x59626d, roller_axle_L: 0x9aa1a9, hem_bar: 0xc9ced4, fabric: 0x15171a, fabric_drop: 0x15171a, roller_tube: 0xc3c9cf, roller_spring: 0x19b356};
 
 await view(panel(28, 92, 850, 'Top roller, right end, cut open'), '/out/preview/inside_end.glb', persp(g(31, -10, 22), g(-0.12, 1, 0.22), 400), [
   [[92, -11, 38], [40, 244], 'spring: winds up as the mask comes in,\nand that pulls the fabric tight', 'k'],
@@ -26,22 +22,20 @@ await view(panel(896, 92, 476, 'The spring\u2019s other end, 3 ft in'), '/out/pr
   [[940, -21, 16], [16, 262], 'second bearing in a printed ring\ncarries the axle\u2019s end'],
 ], tint);
 await view(panel(28, 510, 850, 'End of a mask bar, cut open'), '/out/preview/inside_bar.glb', persp(g(28, 10, 28), g(-0.1, 1, 0.22), 420), [
-  [[96, 20, 26], [40, 18], 'steel wire, about 95 lb of pull\nat the bottom, 52 lb at the top', 'w'],
-  [[26, 26, 26], [396, 14], 'pin through\nthe wire\u2019s loop'],
-  [[-29.5, 24, 26], [560, 262], 'tighten here: M4 bolt,\n7 mm wrench, side lid off'],
-  [null, [330, 250], 'fabric roller'],
+  [[96, 20, 55.6], [22, 14], 'aluminum strips glued along\nboth edges of a printed core'],
+  [[4, 14, 39], [396, 14], 'bar shoe: glued in at one end,\nfree to slide at the other'],
+  [[-24, 14, 70], [596, 262], 'two screws hold the\nshoe to its carriage'],
+  [null, [330, 262], 'fabric roller'],
 ], tint);
-const why = panel(896, 510, 476, 'What the wire does');
+const why = panel(896, 510, 476, 'Why the bar is glued up with a bow');
 const bend = d => `M40 ${-15}Q238 ${2 * d - 15} 436 ${-15}V15Q238 ${2 * d + 15} 40 15Z`, down = [80, 159, 238, 317, 396].map(x => `<path d="M${x} -42V-24" marker-end="url(#a)"/>`).join('');
 why.innerHTML = `<svg viewBox="0 0 476 350" font-size="17" fill="#1d2126" style="font-family:inherit">
-<defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#5b636d"/></marker>
-<marker id="b" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#e2660a"/></marker></defs>
-<text x="238" y="28" text-anchor="middle">Bottom bar, without the wire</text>
-<g transform="translate(0 88)"><path d="${bend(14)}" fill="#c9ced4" stroke="#1d2126" stroke-width="1.5"/><g stroke="#5b636d" stroke-width="2">${down}</g></g>
-<text x="238" y="152" text-anchor="middle">weight and fabric pull: 1.7 mm low in the middle</text>
-<text x="238" y="206" text-anchor="middle">With the wire tight</text>
-<g transform="translate(0 266)"><path d="${bend(0)}" fill="#c9ced4" stroke="#1d2126" stroke-width="1.5"/><g stroke="#5b636d" stroke-width="2">${down}</g>
-<path d="M44 9H432" stroke="#e2660a" stroke-width="3"/><g stroke="#e2660a" stroke-width="3"><path d="M6 9H34" marker-end="url(#b)"/><path d="M470 9H442" marker-end="url(#b)"/></g></g>
-<text x="238" y="312" text-anchor="middle">it pulls the ends in below center, which</text><text x="238" y="334" text-anchor="middle">bends the bar back up: within 0.3 mm (EST)</text></svg>`;
+<defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#5b636d"/></marker></defs>
+<text x="238" y="34" text-anchor="middle">Bottom bar on the bench, before it hangs</text>
+<g transform="translate(0 96)"><path d="${bend(-14)}" fill="#c9ced4" stroke="#1d2126" stroke-width="1.5"/><path d="M40 15H436" stroke="#5b636d" stroke-dasharray="6 5"/></g>
+<text x="238" y="146" text-anchor="middle">2 mm high in the middle (drawn much larger)</text>
+<text x="238" y="206" text-anchor="middle">In place</text>
+<g transform="translate(0 268)"><path d="${bend(0)}" fill="#c9ced4" stroke="#1d2126" stroke-width="1.5"/><g stroke="#5b636d" stroke-width="2">${down}</g></g>
+<text x="238" y="312" text-anchor="middle">its weight and the fabric\u2019s pull take the bow</text><text x="238" y="334" text-anchor="middle">out: straight within about 0.3 mm (EST)</text></svg>`;
 document.title = 'done';
 </script></body></html>

@@ -423,7 +423,7 @@ def sheet_general(s, m):
     bt = p.z_bar_top_park + t
     v2.dim((W * 0.72, 0, bt), (W * 0.72, 0, H - bt), 14.0, pre="opening ")
     v2.dim((0, 0, 0), (0, 0, bt), 56, slide=0)
-    rows = [("Screen", f"{p.diag_in} in, image {W:.0f} x {H:.0f}"), ("Border, top and bottom / sides", f"{-p.z_out:.0f} / {-p.x_out:.0f}"),
+    rows = [("Screen", f"{p.diag_in:.1f} in, image {W:.0f} x {H:.0f}"), ("Border, top and bottom / sides", f"{-p.z_out:.0f} / {-p.x_out:.0f}"),
             ("Front of the lids, off the wall", f"{yf - p.y_real_wall:.0f}"), ("Front of the lids, ahead of the screen", f"{yf:.1f}"),
             ("Travel per mask, 16:9 to 2.39", f"{t:.1f}"), ("Travel the track allows", f"{p.travel_max:.0f}"),
             ("Weight that swings", "about 33 kg (EST)"), ("Longest piece of aluminum", f"{p.tube_cut:.0f}, the rollers"), ("Masking units", "2, the top one turned half a turn"), ("Motors, tracks, belts", "4, one at each corner")]
@@ -1096,7 +1096,7 @@ def main(names):
         check_hardware(m.p)
     out = os.path.join(build.OUT, "preview") if names else build.OUT
     os.makedirs(out, exist_ok=True)
-    info = {"what": f"AutoMask belt-lift, {m.p.diag_in} in 16:9 screen", "model": MODEL, "date": DATE}
+    info = {"what": f"AutoMask belt-lift, {m.p.diag_in:.1f} in screen", "model": MODEL, "date": DATE}
     where, bad, c = {}, [], None
     for no, (key, (fn, title, scale)) in enumerate(SHEETS.items(), 1):
         if names and key not in names:

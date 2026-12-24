@@ -394,7 +394,7 @@ def viewer_meta(p: P, d):
             "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
             "joints": {"roller": tube_joint(p), "bar": p.x_bar_end + sum(pt.near_joints(p)) / 2},
             "spring": {"x0": pt.spring_ends_x(p)[0], "x1": pt.spring_ends_x(p)[1], "r": p.spr_d / 2, "wire": p.spr_wire / 2, "coils": round(p.spr_coils)},
-            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_hinge, "diag": p.diag_in,
+            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_hinge, "diag": round(p.diag_in, 1),
             "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
     with open(os.path.join(d, "model.json"), "w") as f:
         json.dump(meta, f)

@@ -7,6 +7,7 @@ a full assembly STEP of both units, a clearance check and the design check sheet
 
 Change dimensions in params.py, then run again.
 """
+import dataclasses
 import itertools
 import math
 import os
@@ -54,10 +55,11 @@ def shell_print_parts(p: P):
     kinds = [pt.side_kind(p, j) for j in range(p.n_side)]
     nh = len(p.hinge_segs) if p.flip else 0
     lr, ls = pt.lid_rail_x(p), pt.lid_side_z(p)
+    nlr, nls = len(p.inserts(p.grow_w, p.lid_ins_max)), len(p.inserts(p.grow_h, p.lid_ins_max))
     out = {
         "shell_corner_L": (flat(mirror_x(tray), back_down), 2, "PETG", "bottom-left and top-right, holds a corner block"),
         "shell_corner_R": (flat(tray, back_down), 2, "PETG", "bottom-right and top-left, holds a corner block"),
-        "shell_rail": (flat(pt.shell_rail(p), back_down), 2 * (p.n_rail - 2) - nh, "PETG", "top and bottom box sections"),
+        "shell_rail": (flat(pt.shell_rail(p), back_down), 2 * (p.n_rail0 - 2) - nh, "PETG", "top and bottom box sections"),
     }
     if nh:
         out["shell_rail_hinge"] = (flat(pt.shell_rail(p, p.hinge_segs[0], True), back_down), nh, "PETG", "top sections with a slot for a steel hinge arm")
@@ -67,10 +69,18 @@ def shell_print_parts(p: P):
         "shell_side": (flat(pt.shell_side(p), back_down), 2 * kinds.count("plain"), "PETG", "side box sections next to the corners"),
     })
     if "post" in kinds:
-        out["shell_side_post"] = (flat(pt.shell_side(p, kinds.index("post"), "post"), back_down), 2 * kinds.count("post"), "PETG",
+        out["shell_side_post"] = (flat(pt.shell_side(p, p.n_side - 1 - kinds[::-1].index("post"), "post"), back_down), 2 * (kinds.count("post") - p.n_side + p.n_side0), "PETG",
                                   "middle side sections, with a rest for the lid")
-    out["lid_rail"] = (flat(pt.lid_rail(p, *lr[0]), face_down), 2 * len(lr), "PETG", "top and bottom front lids")
-    out["lid_side"] = (flat(pt.lid_side(p, *ls[0]), face_down), 2 * len(ls), "PETG", "side front lids")
+    out["lid_rail"] = (flat(pt.lid_rail(p, *lr[0]), face_down), 2 * (len(lr) - nlr), "PETG", "top and bottom front lids")
+    out["lid_side"] = (flat(pt.lid_side(p, *ls[0]), face_down), 2 * (len(ls) - nls), "PETG", "side front lids")
+    if p.grow_w:
+        i, k = p.n_rail0 - 4, math.ceil((len(lr) - nlr) / 2)
+        out["shell_rail_insert"] = (flat(pt.shell_rail(p, i), back_down), 2 * (p.n_rail - p.n_rail0), "PETG", "upgrade: goes into the middle of the top and the bottom")
+        out["lid_rail_insert"] = (flat(pt.lid_rail(p, *lr[k]), face_down), 2 * nlr, "PETG", "upgrade: lid for the top and bottom inserts")
+    if p.grow_h:
+        j, k = 2, (len(ls) - nls) // 2
+        out["shell_side_insert"] = (flat(pt.shell_side(p, j, "post"), back_down), 2 * (p.n_side - p.n_side0), "PETG", "upgrade: goes into the middle of each side")
+        out["lid_side_insert"] = (flat(pt.lid_side(p, *ls[k]), face_down), 2 * nls, "PETG", "upgrade: lid for the side inserts")
     return out
 
 
@@ -132,7 +142,7 @@ def box_hardware(p: P):
     rows = [
         (2, f"Aluminum tube 1 x 1.5 x 0.062 in, {mm(rail)} mm", f"ring, top and bottom ({sum(rail):.0f} mm each once joined)"),
         (2, f"Aluminum tube 1 x 1.5 x 0.062 in, {mm(side)} mm", f"ring, sides ({sum(side):.0f} mm each once joined, between the other two), short piece at the bottom; "
-         f"drill two 12 mm cable holes through each, {pt.wire_zs(p)[0] - p.ring_in:.0f} mm from both ends"),
+         f"drill two 12 mm cable holes through each, {pt.wire_zs(p)[0] - p.ring_in:.0f} and {pt.wire_zs(p)[1] - p.ring_in:.0f} mm from the bottom end"),
         (4 * len(pt.tube_plugs(p)), "#8 x 1/2 in flat head self-drilling screw", "through the tubes' inner face into the joint plugs, 20 and 60 mm each side of the joint"),
         (4, "4 in steel corner brace", "inside corners of the ring"),
         (16, "#10 x 3/4 in self-drilling screw, pan or hex washer head", "corner braces to the ring"),
@@ -195,6 +205,43 @@ def export_parts(p: P):
     return rows
 
 
+def upgrade_list(p: P):
+    """What a grown frame needs, next to the first build at start_w x start_h, as lines of markdown. A print counts as kept
+    only if its shape comes out the same at both sizes."""
+    p0 = dataclasses.replace(p, frame_w=p.start_w, frame_h=p.start_h)
+    size = lambda s: (round(s.Volume(), 1), *(round(v, 2) for v in (s.BoundingBox().xlen, s.BoundingBox().ylen, s.BoundingBox().zlen)))
+    old, new = printed_parts(p0), printed_parts(p)
+    keep, add, change = [], [], []
+    for n, (s, q, _, note) in new.items():
+        tool = note.startswith("tool") or n == "slot_fit_test"
+        if n in old and size(old[n][0]) == size(s):
+            glued = {"bar_shoe": 2, "roller_joint": 2}.get(n, 0)            # glued into bars and rollers that get longer
+            if not tool and old[n][1] > glued:
+                keep.append(f"{old[n][1] - glued} x {n}")
+            if glued:
+                change.append(f"{glued} x {n}")
+            if q > old[n][1]:
+                add.append(f"{q - old[n][1]} x {n}")
+        else:
+            if not tool:
+                (change if n in old or n.startswith("bar_core") else add).append(f"{q} x {n}")
+    cut = lambda q: [round(c, 1) for r, n in zip(ring_cuts(q), (2, 2)) for c in r * n]
+    tubes, a = cut(p), cut(p0)
+    for c in a:
+        if c in tubes:
+            tubes.remove(c)
+    x = tube_joint(p)
+    return [f"# Upgrade: {p0.W:.0f} x {p0.H:.0f} mm ({p0.diag_in:.1f} in) to {p.W:.0f} x {p.H:.0f} mm ({p.diag_in:.1f} in)", "",
+            f"Generated by build.py. The top and bottom grow by {p.grow_w:.1f} mm and the sides by {p.grow_h:.1f} mm.", "",
+            "**Stays, printed parts:** " + ", ".join(keep) + ".", "",
+            "**Stays, bought parts:** motors, tracks, belts, bearings, roller springs, axles, hinges and hinge arms, corner braces, electronics, "
+            + (f"all {len(a)} ring tubes" if len(tubes) + len(a) == len(cut(p)) else "ring tubes") + ".", "",
+            "**Add, printed:** " + ", ".join(add) + ".", "",
+            "**Add, ring tube 1 x 1.5 x 0.062 in:** " + " + ".join(f"{c:.1f}" for c in tubes) + f" mm ({sticks(tubes, 914.4)} sticks of 36 in).", "",
+            "**Replace:** both mask bars (longer, and glued to a different bow" + (", new prints " + ", ".join(change) if change else "") + f"), the mask fabric, the roller tubes (2 x " + (f"{x:.0f} and 2 x {p.tube_len - x:.0f}" if x else f"{p.tube_len:.0f}") + " mm, the old ones are glued together), the velvet, "
+            "the wall ledger, the screen frame and its fabric.", ""]
+
+
 # ---------------------------------------------------------------- assembly
 COL = {
     "printed": cq.Color(0.22, 0.24, 0.28), "alu": cq.Color(0.75, 0.76, 0.78), "motor": cq.Color(0.3, 0.3, 0.32),
@@ -222,10 +269,11 @@ def box_items(p: P):
     hs = p.hinge_segs if p.flip else []
     hinge = pt.shell_rail(p, hs[0], True).val() if hs else None
     for i in range(1, p.n_rail - 1):
-        s = plain.translate(cq.Vector((i - 1) * p.seg_rail, 0, 0))
+        ins = abs(p.rail_secs[i] - p.seg_rail) > 1e-6
+        s = pt.shell_rail(p, i).val() if ins else plain.translate(cq.Vector(pt.rail_x(p, i)[0] - pt.rail_x(p, 1)[0], 0, 0))
         items.append((f"shell_bottom_{i}", s, "printed"))
         if i in hs:
-            dx = cq.Vector((i - hs[0]) * p.seg_rail, 0, 0)
+            dx = cq.Vector(pt.rail_x(p, i)[0] - pt.rail_x(p, hs[0])[0], 0, 0)
             items += [(f"shell_top_{i}", rot(hinge.translate(dx)), "printed"),
                       (f"hinge_arm_{i}", rot(pt.hinge_arm(p, hs[0]).val().translate(dx)), "steel")]
         else:
@@ -617,7 +665,10 @@ def strut_lines(p: P, m, arm):
 
 
 def main():
-    p = P()
+    """python build.py [--no-assy] [--out=folder] [name=value ...], for example frame_w=2988.7 frame_h=1681.5"""
+    global OUT
+    OUT = next((a[6:] for a in sys.argv if a.startswith("--out=")), OUT)
+    p = P(**{k: float(v) for k, v in (a.split("=") for a in sys.argv[1:] if not a.startswith("--"))})
     lines = ["# Belt-lift design check (generated by build.py)", "",
              f"Screen {p.diag_in:.0f} in, {p.W:.0f} x {p.H:.0f} mm, masks to {p.aspect_scope}:1.", "",
              "| Check | Value | Pass | Note |", "|---|---|---|---|"]
@@ -653,6 +704,9 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "design_check.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
+    if p.grow_w or p.grow_h:
+        with open(os.path.join(OUT, "upgrade.md"), "w") as f:
+            f.write("\n".join(upgrade_list(p)))
     print("\n".join(lines))
     print(f"\n{len(rows)} printed parts written to {OUT}")
     if clashes or not all(good for _, _, good, _ in checks(p)):

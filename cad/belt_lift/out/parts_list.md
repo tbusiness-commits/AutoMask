@@ -25,15 +25,15 @@
 | pulley_20T | 4 | PETG | 17 x 17 x 19 | 2.6 | GT2 drive pulley on the motor shaft, same part at all four corners |
 | idler_20T | 4 | PETG | 16 x 16 x 9 | 0.6 | GT2 idler for two 693ZZ bearings, same part at all four corners |
 | bumper | 8 | TPU 95A | 8 x 8 x 10 | 0.4 | soft end stops, 2 per track |
-| shell_corner_L | 2 | PETG | 297 x 93 x 90 | 185.5 | bottom-left and top-right, holds a corner block |
-| shell_corner_R | 2 | PETG | 297 x 93 x 90 | 185.5 | bottom-right and top-left, holds a corner block |
-| shell_rail | 8 | PETG | 297 x 93 x 90 | 150.8 | top and bottom box sections |
-| shell_rail_hinge | 6 | PETG | 297 x 93 x 90 | 164.0 | top sections with a slot for a steel hinge arm |
-| shell_side_motor_L | 2 | PETG | 105 x 227 x 90 | 155.0 | bottom-left and top-right, holds a motor block |
-| shell_side_motor_R | 2 | PETG | 105 x 227 x 90 | 155.0 | bottom-right and top-left, holds a motor block |
-| shell_side | 4 | PETG | 105 x 227 x 90 | 152.8 | side box sections next to the corners |
-| shell_side_post | 4 | PETG | 105 x 227 x 90 | 161.3 | middle side sections, with a rest for the lid |
-| lid_rail | 22 | PETG | 230 x 60 x 15 | 54.2 | top and bottom front lids |
+| shell_corner_L | 2 | PETG | 297 x 94 x 93 | 198.0 | bottom-left and top-right, holds a corner block |
+| shell_corner_R | 2 | PETG | 297 x 94 x 93 | 198.0 | bottom-right and top-left, holds a corner block |
+| shell_rail | 8 | PETG | 297 x 94 x 93 | 154.8 | top and bottom box sections |
+| shell_rail_hinge | 6 | PETG | 297 x 94 x 93 | 168.6 | top sections with a slot for a steel hinge arm |
+| shell_side_motor_L | 2 | PETG | 105 x 227 x 93 | 168.9 | bottom-left and top-right, holds a motor block |
+| shell_side_motor_R | 2 | PETG | 105 x 227 x 93 | 168.9 | bottom-right and top-left, holds a motor block |
+| shell_side | 4 | PETG | 105 x 227 x 93 | 155.2 | side box sections next to the corners |
+| shell_side_post | 4 | PETG | 105 x 227 x 93 | 164.0 | middle side sections, with a rest for the lid |
+| lid_rail | 22 | PETG | 230 x 61 x 15 | 54.9 | top and bottom front lids |
 | lid_side | 14 | PETG | 72 x 221 x 15 | 60.2 | side front lids |
 | tube_plug | 6 | PETG | 160 x 35 x 22 | 119.6 | joins the pieces of the aluminum tube ring |
 | slot_fit_test | 1 | PETG | 11 x 29 x 20 | 2.7 | print first, test in your V-slot |
@@ -55,7 +55,7 @@
 | Qty | Item | Where |
 |---|---|---|
 | 2 | Aluminum tube 1 x 1.5 x 0.062 in, 811 + 891 + 811 mm | ring, top and bottom (2513 mm each once joined) |
-| 2 | Aluminum tube 1 x 1.5 x 0.062 in, 454 + 907 mm | ring, sides (1361 mm each once joined, between the other two), short piece at the bottom; drill two 12 mm cable holes through each, 608 mm from both ends |
+| 2 | Aluminum tube 1 x 1.5 x 0.062 in, 454 + 907 mm | ring, sides (1361 mm each once joined, between the other two), short piece at the bottom; drill two 12 mm cable holes through each, 608 and 753 mm from the bottom end |
 | 24 | #8 x 1/2 in flat head self-drilling screw | through the tubes' inner face into the joint plugs, 20 and 60 mm each side of the joint |
 | 4 | 4 in steel corner brace | inside corners of the ring |
 | 16 | #10 x 3/4 in self-drilling screw, pan or hex washer head | corner braces to the ring |
@@ -66,7 +66,7 @@
 | 12 | M4 x 16 flat head, washer and nut | motor blocks to the box, from behind |
 | 60 | M3 x 8 flat head | lids, through the outer wall (drill 2.5 mm into the lid flange) |
 | 32 | M3 x 10 and nut | lid piece to lid piece |
-| 6 | Steel flat bar 1/8 x 1-1/2 in, bent 90 deg into 97 and 17 mm legs (outside sizes) | hinge arms |
+| 6 | Steel flat bar 1/8 x 1-1/2 in, bent 90 deg into 98 and 17 mm legs (outside sizes) | hinge arms |
 | 24 | #10 x 3/4 in flat head self-drilling screw | hinge arms to the ring |
 | 12 | M4 x 12 flat head and nut | hinge leaf, arm and box, from outside into the trapped nuts |
 | 2 | Piano hinge 1-1/2 x 30 in, steel | hinge arms to the wall ledger |

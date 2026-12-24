@@ -6,7 +6,7 @@ other three corners and lays each printed part flat for printing.
 """
 import math
 import cadquery as cq
-from params import P
+from params import P, bar_bow, core_pieces, ring_joints, strip_joints, tube_joint
 
 
 # ---------------------------------------------------------------- helpers
@@ -305,68 +305,131 @@ def slot_fit_test(p: P):
     return c.cut(box(p.x_plate_in + 3, p.x_plate_out + 1, -100, 100, -100, 100))
 
 
-# ---------------------------------------------------------------- hem bar ends
+# ---------------------------------------------------------------- mask bar
 def bar_shoe(p: P):
-    """Plug for the hem bar end. Its flange runs up past the bar, so the two screws into the carriage sit above the bar
-    where a driver reaches them (behind the side lid). Below the carriage an M4 x 40 goes through it into the wire block:
-    the wire pulls both shoes onto the bar, and the bolt sets how hard."""
+    """End of a mask bar. Its flange runs up past the bar, so the two screws into the carriage sit above the bar where a
+    driver reaches them (behind the side lid). The plug goes in the socket at the end of the bar's core: glued at one end of
+    the bar, free to slide at the other, so the bar may come out a little short and may grow when it gets warm."""
     yt, zc, zs = p.y_t, p.z_bar_c, p.shoe_screw_z       # bar center, carriage screws
     x0 = p.x_plate_out
     x1 = x0 + p.shoe_flange_t
-    fy = max(p.bar_d / 2, p.shoe_screw_dy + 3.5)
-    f = box(x0, x1, yt - fy, yt + fy, zc - p.bar_h / 2, p.z_c0 + p.plate_half_z)
-    iy = p.bar_d / 2 - p.bar_wall - 0.25
-    iz = p.bar_h / 2 - p.bar_wall - 0.25
-    plug = box(x1, x1 + p.shoe_plug_len, yt - iy, yt + iy, zc - iz, zc + iz)
-    plug = plug.edges("|X").fillet(1.0)
-    f = f.union(plug)
-    # hollow, and open on the roller side: the wire block slides in there. 7 mm thick where the bolt pulls
-    f = f.cut(box(x1 + 3, x1 + p.shoe_plug_len + 1, yt - iy + 2.4, yt + iy - 2.4, zc - iz - 1, zc + iz - 2.4))
-    f = f.cut(cyl("x", (yt, zc - p.wire_e), M4 / 2, x0 - 1, x1 + 4))
+    fy, hy, hz = p.shoe_screw_dy + 3.5, p.shoe_plug_y / 2, p.shoe_plug_z / 2
+    f = box(x0, x1, yt - p.bar_d / 2, yt + p.bar_d / 2, zc - p.bar_h / 2, p.z_c0 + p.plate_half_z)     # no deeper than the bar beside
+    f = f.union(box(x0, x1, yt - fy, yt + fy, zc + p.bar_h / 2, p.z_c0 + p.plate_half_z))                # the roller, wider for the screws
+    plug = box(x1 - 1.0, x1 + p.shoe_plug_len, yt - hy, yt + hy, zc - hz, zc + hz).faces(">X").edges().chamfer(1.2)
+    root = box(x1 - 1.0, x1 + 1.2, yt - hy - 1.2, yt + hy + 1.2, zc - hz - 1.2, zc + hz + 1.2).faces(">X").edges().chamfer(1.199)
+    f = f.union(plug).union(root)                       # the root sits in the chamfer around the socket
     for sy in (1, -1):
         f = f.cut(cyl("x", (yt + sy * p.shoe_screw_dy, zs), M3 / 2, x0 - 1, x1 + 1))
     return f
 
 
-WIRE_BLOCK = (9.0, 45.0, 39.0)               # outer face off the bar end (tight), length, pin off the outer face
+def bar_strips(p: P):
+    """The aluminum of a mask bar in its place: (strips along both edges, the short pieces behind their joints)."""
+    x0, y0, y1, zc, g = p.x_bar_end, p.y_t - p.bar_d / 2, p.y_t + p.bar_d / 2, p.z_bar_c, p.strip_gap / 2
+    strips, splices = [], []
+    for side, joints in zip((1, -1), strip_joints(p)):                                  # toward the image, toward the roller
+        z = sorted(zc + side * (p.bar_h / 2 - t) for t in (0.0, p.strip_t))
+        ends = [-g, *joints, p.strip_run + g]
+        strips += [box(x0 + a + g, x0 + b - g, y0, y1, *z) for a, b in zip(ends, ends[1:])]
+        z = sorted(zc + side * (p.core_h / 2 - t) for t in (0.0, p.strip_t))
+        splices += [box(x0 + j - p.splice_len / 2, x0 + j + p.splice_len / 2, y0, y1, *z) for j in joints]
+    return strips, splices
 
 
-def wire_block(p: P):
-    """Slides in the bar end and holds one end of the wire: an M4 nut dropped in from the open side takes the bolt from the
-    bar shoe, a 5 x 16 mm dowel pin across the fork takes the wire's loop. Same part at all four bar ends."""
-    yt, zw = p.y_t, p.z_bar_c - p.wire_e
-    x0 = p.x_bar_end + WIRE_BLOCK[0]
-    x1, xp = x0 + WIRE_BLOCK[1], x0 + WIRE_BLOCK[2]
-    z0 = p.z_bar_c - (p.bar_h / 2 - p.bar_wall - 0.3)                                  # rides on the bar's wall
-    b = box(x0, x1, yt - 8.3, yt + 8.3, z0, zw + 6.2)
-    b = b.cut(cyl("x", (yt, zw), 2.3, x0 - 1, xp - 5.0))                                # room for the bolt to come through
-    b = b.cut(hexprism_flat(p, x0 + 5.0, x0 + 5.0 + M4_TRAP, zw, z0 - 1))
-    b = b.cut(box(xp - 6.0, x1 + 1, yt - 2.0, yt + 2.0, z0 - 1, zw + 10))                # fork
-    return b.cut(cyl("y", (xp, zw), p.wire_pin / 2 + 0.03, yt - 9, yt + 9))
+def near_joints(p: P):
+    """The two joints of a mask bar's edges that lie closest together, from its right end (for the pictures)."""
+    a, b = strip_joints(p)
+    return min(((x, y) for x in a for y in b), key=lambda q: abs(q[0] - q[1])) if a else (p.strip_run / 2,) * 2
 
 
-def hexprism_flat(p: P, x0, x1, zw, z_open):
-    """M4 nut trap across x, flats to the sides, open toward z_open."""
-    n = cq.Workplane("YZ").polygon(6, M4_NUT / math.cos(math.pi / 6)).extrude(x1 - x0).rotate((0, 0, 0), (1, 0, 0), 30)
-    n = n.translate((x0, p.y_t, zw))
-    return n.union(box(x0, x1, p.y_t - M4_NUT / 2, p.y_t + M4_NUT / 2, z_open, zw))
+def bar_core(p: P, length, kind="plain"):
+    """One piece of the bar's printed core, x along the bar, middle at the origin. "end" has the socket for the bar shoe at
+    its -x end, "joint" a pocket on top for the short strip behind a joint. Prints standing the way it is drawn. The small
+    chamfers along the edges leave room for the glue that squeezes out."""
+    x, y, z = length / 2, p.core_d / 2, p.core_h / 2
+    c = box(-x, x, -y, y, -z, z).edges("|X").chamfer(0.6)
+    if kind == "end":
+        hy, hz = p.shoe_plug_y / 2 + p.shoe_plug_fit, p.shoe_plug_z / 2 + p.shoe_plug_fit
+        c = c.cut(box(-x - 1, -x + p.shoe_plug_len + 3.0, -hy, hy, -hz, hz))
+        mouth = box(-x - 1, -x + 1.4, -hy - 1.4, hy + 1.4, -hz - 1.4, hz + 1.4).faces(">X").edges().chamfer(1.399)
+        c = c.cut(mouth)
+    if kind == "joint":
+        w = p.splice_len / 2 + 5.0
+        c = c.cut(box(-w, w, -y - 1, y + 1, z - p.strip_t - p.bar_glue - p.splice_room, z + 1))
+    return c
 
 
-def bar_wire(p: P):
-    """Bought parts inside the hem bar, for the picture and the checks: wire with its loops, dowel pins, M4 x 40 bolts,
-    washers and nuts. The bare loop sits on the pin, the sleeve just behind the block."""
-    yt, zw = p.y_t, p.z_bar_c - p.wire_e
-    x0, xb = p.x_plate_out, p.x_bar_end + WIRE_BLOCK[0]
-    xp = xb + WIRE_BLOCK[2]
-    end = cyl("x", (yt, zw), 2.0, x0 - 1.0, x0 + 39.0).union(cyl("x", (yt, zw), 4.5, x0 - 1.0, x0))      # bolt, washer
-    end = end.union(hexprism("x", (yt, zw), 7.0, x0 - 3.8, x0 - 1.0))                                     # head
-    nut = cq.Workplane("YZ").polygon(6, 7.0 / math.cos(math.pi / 6)).extrude(3.2).rotate((0, 0, 0), (1, 0, 0), 30)
-    end = end.union(nut.translate((xb + 5.1, yt, zw)))
-    end = end.union(cyl("y", (xp, zw), p.wire_pin / 2, yt - 8, yt + 8))
-    loop = cyl("y", (xp, zw), p.wire_pin / 2 + p.wire_d, yt - p.wire_d / 2, yt + p.wire_d / 2).cut(cyl("y", (xp, zw), p.wire_pin / 2, yt - 1, yt + 1))
-    end = end.union(loop).union(box(xp + 3.0, xp + 13.0, yt - 0.8, yt + 0.8, zw - 2.0, zw + 2.0))
-    end = end.union(box(xp + 12.0, xp + 21.5, yt - 2.0, yt + 2.0, zw - 3.2, zw + 3.2))                     # oval sleeve
-    return end, cyl("x", (yt, zw), p.wire_coat / 2, xp + 21.0, p.W - xp - 21.0)
+def bar_cores(p: P):
+    """All pieces of the core of a mask bar in their places."""
+    out = []
+    for a, b, kind in core_pieces(p):
+        c = bar_core(p, b - a - p.core_gap, "joint" if kind in ("image", "roller") else kind)
+        if kind == "roller":
+            c = c.rotate((0, 0, 0), (1, 0, 0), 180)
+        if kind == "end" and a > 0:
+            c = c.rotate((0, 0, 0), (0, 0, 1), 180)
+        out.append(c.translate((p.x_bar_end + (a + b) / 2, p.y_t, p.z_bar_c)))
+    return out
+
+
+def bar_core_set(p: P):
+    """The different core pieces, as {print name: (solid, number in one bar, note)}."""
+    out = {}
+    for a, b, kind in core_pieces(p):
+        n = b - a - p.core_gap
+        name, k, note = {"end": ("bar_core_end", "end", "ends of the mask bars, with the socket for the bar shoe"),
+                         "plain": (f"bar_core_{n:.0f}", "plain", "mask bar core")}.get(
+                             kind, ("bar_core_joint", "joint", "mask bar core behind a joint of the strips, pocket toward that edge"))
+        s, had, _ = out.get(name, (None, 0, ""))
+        out[name] = (s or bar_core(p, n, k), had + 1, note)
+    return out
+
+
+def together(parts):
+    """Several solids as one shape."""
+    return cq.Workplane(obj=cq.Compound.makeCompound([s for w in parts for s in w.solids().vals()]))
+
+
+def bow_at(p: P, top, u):
+    """Bow of a mask bar toward the image (mm) at a share u of its length: the shape an even load bends it to, reversed."""
+    return bar_bow(p, top)[1] * 3.2 * (u - 2 * u ** 3 + u ** 4)
+
+
+CRADLE_FLOOR, CRADLE_MARKS = 6.0, (12.0, 20.0)          # thickness, string marks off the fixed wall: bottom bar, top bar
+
+
+def cradle_x(p: P, k):
+    """Place of cradle k (0 = at the end of the bar) along the strips."""
+    return 20.0 + k * (p.strip_run - 40.0) / (p.cradles - 1)
+
+
+def glue_cradle(p: P, k):
+    """Holds a mask bar on its side while the glue sets, number k + 1 from either end. The bar's image edge lies against the
+    wall, a wedge presses from the other side. The bow is built in: the two fine slots are for a tight string (B for the bottom
+    bar, T for the top one), and each cradle's wall stands off the string by that much less. Its two screws sit under the bar,
+    so it fits on the 1x4 that becomes the wall ledger. x along the bar, y = 0 at the wall."""
+    w, t, h = 16.0, CRADLE_FLOOR, CRADLE_FLOOR + p.bar_d - 1.0
+    y1 = p.bar_h + 5.0                                                                  # the post: 5 to 9 mm of room for the wedge
+    c = box(-w, w, -27.0, y1 + 13.0, 0, t).union(box(-w, w, -7.0, 0.0, 0, h)).union(box(-w, w, -27.0, -6.9, 0, t + 3.0))
+    c = c.union(cq.Workplane("XY").polyline([(-w, y1), (w, y1 + 4.0), (w, y1 + 13.0), (-w, y1 + 13.0)]).close().extrude(h))
+    for y in (p.strip_t, p.bar_h - p.strip_t):                                          # squeezed-out glue stays off the bar's face
+        c = c.cut(box(-w - 1, w + 1, y - 2.5, y + 2.5, t - 1.5, t + 1))
+    u = cradle_x(p, k) / p.strip_run
+    for top, off, name in ((False, CRADLE_MARKS[0], "B"), (True, CRADLE_MARKS[1], "T")):
+        y = -off + bow_at(p, top, u)
+        c = c.cut(box(-w - 1, w + 1, y - 0.35, y + 0.35, t + 1.8, t + 4))
+        c = c.cut(cq.Workplane("XY").text(name, 5.0, 1.0).translate((-w + 4.0, -off - 3.0, t + 2.4)))
+    c = c.cut(cq.Workplane("XY").text(str(k + 1), 9.0, 1.0).translate((w - 6.0, y1 + 8.0, h - 0.6)))
+    for x in (-9.0, 9.0):                                                               # #8 screws, with 3 mm each way to line it up
+        c = c.cut(cq.Workplane("XY").slot2D(10.5, 4.5, 90).extrude(t + 2).translate((x, p.bar_h / 2, -1)))
+        c = c.cut(cq.Workplane("XY").slot2D(15.5, 9.5, 90).extrude(t).translate((x, p.bar_h / 2, 2.6)))
+    return c
+
+
+def glue_wedge(p: P):
+    """Presses the bar against the cradle's wall: 4 to 10 mm thick, the same 1 in 8 as the cradle's post."""
+    return cq.Workplane("XY").polyline([(0, 0), (48.0, 0), (48.0, 10.0), (0, 4.0)]).close().extrude(p.bar_d - 3.0)
 
 
 # ---------------------------------------------------------------- roller ends
@@ -423,6 +486,20 @@ def axle_ring(p: P):
 def axle_ring_x(p: P):
     """Outer face of the bearing in the middle of the tube: past the anchor, its second nut and a 1 mm washer."""
     return spring_ends_x(p)[1] + 14.0 + p.nut_h + 1.0
+
+
+def roller_joint(p: P):
+    """Joins the two pieces of a roller tube, drawn for a spring in this end: a printed plug with gaps for the tube's ribs,
+    and in its four open slots a piece of the mask bar's strip each, (plug, strips). The strips carry the bending past the
+    joint, the plug holds them out against the tube. All of it is glued in."""
+    xj, c, r = p.x_tube_end + tube_joint(p), (p.y_roller, p.z_roller), p.tube_od / 2 - p.tube_wall - 0.15
+    x0, x1, w = xj - p.roll_plug_len / 2, xj + p.roll_plug_len / 2, p.bar_d / 2
+    z1 = math.sqrt(r * r - w * w) - 0.05                                                # corners of the strip just inside the plug's outline
+    b = cyl("x", c, r, x0, x1).cut(cyl("x", c, 13.0, x0 - 1, x1 + 1)).cut(tube_rib_gaps(p, x0 - 1, x1 + 1))
+    turn = lambda s, k: s.rotate((0, 0, 0), (1, 0, 0), 90.0 * k).translate((0, *c))
+    for k in range(4):
+        b = b.cut(turn(box(x0 - 1, x1 + 1, -w - 0.15, w + 0.15, z1 - p.strip_t - 0.15, r + 2), k))
+    return b, [turn(box(x0, x1, -w, w, z1 - p.strip_t, z1), k) for k in range(4)]
 
 
 def bearing(p: P, x0):
@@ -591,20 +668,25 @@ def motor(p: P):
 
 
 def hem_bar(p: P):
-    yt, zc = p.y_t, p.z_bar_c
-    b = box(p.x_bar_end, p.W - p.x_bar_end, yt - p.bar_d / 2, yt + p.bar_d / 2, zc - p.bar_h / 2, zc + p.bar_h / 2)
-    w = p.bar_wall
-    return b.cut(box(p.x_bar_end - 1, p.W - p.x_bar_end + 1, yt - p.bar_d / 2 + w, yt + p.bar_d / 2 - w,
-                     zc - p.bar_h / 2 + w, zc + p.bar_h / 2 - w))
+    """A whole mask bar: strips, the short pieces behind their joints, core."""
+    strips, splices = bar_strips(p)
+    return together(strips + splices + bar_cores(p))
+
+
+def bar_pieces(p: P):
+    """The same bar by material, as (name, shape): strips, the short pieces behind the joints, core."""
+    strips, splices = bar_strips(p)
+    return [("hem_bar", together(strips))] + ([("bar_splice", together(splices))] if splices else []) + [("bar_core", together(bar_cores(p)))]
 
 
 def roller_tube(p: P):
-    """Rollease 2 in tube, with its 4 pairs of ribs inside (their size is a guess)."""
+    """Rollease 2 in tube, with its 4 pairs of ribs inside (their size is a guess). In two pieces, drawn for a spring in this end."""
     x0, x1, r = p.x_tube_end, p.W - p.x_tube_end, p.tube_od / 2 - p.tube_wall
     t = cyl("x", (p.y_roller, p.z_roller), p.tube_od / 2, x0, x1).cut(cyl("x", (p.y_roller, p.z_roller), r, x0 - 1, x1 + 1))
     for y in (-4.0, 4.0):
         t = t.union(around_roller(p, box(x0, x1, y - 0.6, y + 0.6, r - 2.0, r + 0.8)))
-    return t
+    xj = x0 + tube_joint(p)
+    return t.cut(box(xj - 0.15, xj + 0.15, -200, 200, -200, 200)) if xj > x0 else t
 
 
 def around_roller(p: P, s):
@@ -738,9 +820,9 @@ def lid_holes(a0, a1):
 
 
 def wire_zs(p: P):
-    """Where the cables cross the side tubes to the space behind the screen: 12 mm holes, one box joint past
-    the motors, so the top ones stay clear of the gas struts and their brackets."""
-    z = side_z(p, p.motor_seg)[1] + 60.0
+    """Where the cables cross the side tubes to the space behind the screen: 12 mm holes in the second box section past the
+    motors, between its screws and clear of the tube's joint, so the top ones stay clear of the gas struts too."""
+    z = side_z(p, p.motor_seg)[1] + 0.68 * p.seg_side
     return z, p.H - z
 
 
@@ -907,7 +989,8 @@ def lid_side(p: P, z0, z1):
 
 # ---- aluminum tube ring and steel hinge arms
 def ring_parts(p: P):
-    """The four tubes, as (name, solid): top and bottom run through, the sides fit between them."""
+    """The four tubes, as (name, solid): top and bottom run through, the sides fit between them. Each is cut from 36 in
+    sticks and joined with tube_plug."""
     i, w, t = p.rib_inset, p.ring_w, p.ring_wall
     y0, y1 = p.y_shell, -p.frame_depth
     L, H = p.W - 2 * i, p.H - 2 * i
@@ -915,8 +998,35 @@ def ring_parts(p: P):
     side = box(0, w, y0, y1, 0, H - 2 * w).cut(box(t, w - t, y0 + t, y1 - t, -1, H))
     for z in wire_zs(p):
         side = side.cut(cyl("x", ((y0 + y1) / 2, z - i - w), 6.0, -1, w + 1))
+    at_x, at_z = ring_joints(p)
+    for x in at_x:
+        rail = rail.cut(box(x - i - 0.15, x - i + 0.15, y0 - 1, y1 + 1, -1, w + 1))
+    for z in at_z:
+        side = side.cut(box(-1, w + 1, y0 - 1, y1 + 1, z - i - w - 0.15, z - i - w + 0.15))
     return [("tube_bottom", rail.translate((i, 0, i))), ("tube_top", rail.translate((i, 0, p.H - i - w))),
             ("tube_right", side.translate((i, 0, i + w))), ("tube_left", side.translate((p.W - i - w, 0, i + w)))]
+
+
+def tube_plug(p: P):
+    """Joins two pieces of the ring's tube: half its length slides in each side, glued, with four screws through the ring's
+    inner face that hold it while the glue sets. The shallow grooves keep glue on it on the way in, the middle one shows when
+    it is half in. Prints lying flat, x along the tube."""
+    g = p.ring_wall + p.tube_plug_fit
+    x, y, z = p.tube_plug_len / 2, (-p.frame_depth - p.y_shell) / 2 - g, p.ring_w / 2 - g
+    b = box(-x, x, -y, y, -z, z).edges("|X").chamfer(1.0).faces("<X or >X").edges().chamfer(1.0)
+    core = box(-x - 1, x + 1, -y + 0.5, y - 0.5, -z + 0.5, z - 0.5)
+    for k in range(-3, 4):
+        b = b.cut(box(20.0 * k - 1.0, 20.0 * k + 1.0, -y - 1, y + 1, -z - 1, z + 1).cut(core))
+    return b
+
+
+def tube_plugs(p: P):
+    """The plugs in their places, as (name, solid)."""
+    at_x, at_z = ring_joints(p)
+    b, y, m = tube_plug(p), (p.y_shell - p.frame_depth) / 2, p.rib_inset + p.ring_w / 2
+    up = b.rotate((0, 0, 0), (0, 1, 0), 90)
+    out = [(f"tube_plug_{n}_{k}", b.translate((x, y, z))) for k, x in enumerate(at_x) for n, z in (("bottom", m), ("top", p.H - m))]
+    return out + [(f"tube_plug_{n}_{k}", up.translate((x, y, z))) for k, z in enumerate(at_z) for n, x in (("right", m), ("left", p.W - m))]
 
 
 def ring_braces(p: P):
@@ -991,10 +1101,6 @@ def fastener_checks(p: P):
         out.append(("  head", cyl("x", c, 2.75, p.x_bar_end + 0.01, p.x_bar_end + 3), ["bar_shoe", "hem_bar", "side_trim", "roller_plug"]))
         out.append(("  hex key path past the bar", cyl("x", c, 1.6, p.x_bar_end + 3, p.x_bar_end + 80), ["bar_shoe", "hem_bar", "frame", "screen", "fabric"]))
         out.append(("  nut", hexprism("x", c, 5.5, p.x_plate_in + 0.55, p.x_plate_in + 2.95), ["carriage", "extrusion_2020x400"]))
-    # wire bolt in the bar shoe, turned from the front with the mask partway in
-    zw = p.z_bar_c - p.wire_e
-    out.append(("wire bolt M4 x 40 head and washer", cyl("x", (yt, zw), 4.5, p.x_plate_out - 3.8, p.x_plate_out - 0.01), ["bar_shoe", "carriage", "corner_block", "motor_block", "extrusion_2020x400", "belt", "*travel"]))
-    out.append(("  7 mm wrench from the front, mask 60 mm in", box(p.x_plate_out - 5.0, p.x_plate_out - 1.0, yt - 8, yt + 100, zw + 52, zw + 68), ["corner_block", "motor_block", "extrusion_2020x400", "belt", "shell_corner", "shell_side"]))
     # idler axle M3 x 20, on the bench from the front
     y_seat, y_nut = yt + p.brg_w, yt - p.idler_w / 2 - 0.6 - IDLER_WEB
     c = (xt, p.z_i)

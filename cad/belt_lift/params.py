@@ -12,6 +12,7 @@ right hand versions of the corner parts).
 Values marked EST are estimates: measure your own part and change them here.
 """
 from dataclasses import dataclass
+import itertools
 import math
 
 
@@ -36,8 +37,11 @@ class P:
     lid_flange_d: float = 12.0      # lid flange depth, tucked inside the outer wall
     lid_flange_t: float = 4.5
     wall_gap: float = 2.0           # felt pads between the box and the wall
-    ring_w: float = 25.4            # 1 x 1.5 x 0.062 in 6063 tube (same stock as the hem bars), 1.5 in deep
+    ring_w: float = 25.4            # 1 x 1.5 x 0.062 in 6063 tube, 1.5 in deep
     ring_wall: float = 1.575
+    ring_stick: float = 910.0       # longest piece of ring tube: a 36 in stick (914 mm)
+    tube_plug_len: float = 160.0    # printed plug, glued and screwed into the tube at each joint
+    tube_plug_fit: float = 0.2      # room for glue, each side
     hinge_arm_w: float = 38.1       # steel flat bar, 1/8 x 1-1/2 in: from the top tube up to the hinge
     hinge_arm_t: float = 3.175
     hinge_len: float = 762.0        # two 1-1/2 x 30 in steel piano hinges
@@ -58,7 +62,7 @@ class P:
     strut_stop: float = 60.0        # deg, open position the struts and the chain are set for
     swing_max: float = 90.0         # deg, swing the clearance check covers
     park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
-    image_overlap: float = 3.5      # bar overlaps the image edge by this at a preset (with the wire in the bar, firmware can go down to about 1.5)
+    image_overlap: float = 3.5      # bar overlaps the image edge by this at a preset (firmware can go down to about 1.5)
 
     # ---------------- velvet covers (stealth) ----------------
     # front lids, wrapped in black velvet
@@ -141,33 +145,44 @@ class P:
     head_len: float = 40.0
     belt_insert: float = 18.0       # each belt end goes this far into the head
     shoe_flange_t: float = 4.0
-    shoe_plug_len: float = 30.0
+    shoe_plug_len: float = 40.0     # plug of the bar shoe, in a socket in the end of the bar's core
+    shoe_plug_y: float = 8.2
+    shoe_plug_z: float = 23.6
+    shoe_plug_fit: float = 0.25     # socket over plug, each side
     magnet_d: float = 6.0           # 6 x 3 mm N52 disc magnet for the hall home sensor
     magnet_h: float = 3.0
     magnet_up: float = 4.3          # magnet center above the carriage's lower end, in its back face
     hall_gap: float = 3.5           # magnet face to sensor face: the carriage slides past the sensor
 
-    # ---------------- hem bar (OnlineMetals 23220: 1 x 1.5 x 0.062 6063) ----------------
-    bar_h: float = 38.1
-    bar_d: float = 25.4
-    bar_wall: float = 1.575
+    # ---------------- mask bar: a printed core with aluminum strips glued along its top and bottom edges ----------------
+    # The strips do the work and the core holds them 28 mm apart. They come from 36 in sticks, butted end to end. A short
+    # piece of strip in a pocket of the core backs each joint, and the joints of the two edges never line up.
+    bar_h: float = 38.1             # outside height, 1-1/2 in
+    bar_d: float = 12.7             # outside depth, 1/2 in: the width of the strips
     bar_back_gap: float = 8.0       # bar back face in front of the screen face (fabric runs behind the bar)
-    # ---------------- wire inside the hem bar: pulls the sag out ----------------
-    # 1/16 in 7x7 steel wire rope (vinyl coated to 3/32), stretched between the bar ends on the roller side of the
-    # bar's center. The off-center pull bends the bar against its load. An M4 x 40 in the bar shoe sets it.
-    wire_e: float = 13.0            # wire, bolt and pin off the bar's center line, toward the roller
-    wire_d: float = 1.6
-    wire_coat: float = 2.4
-    wire_area: float = 1.19         # mm2 of steel, EST (7x7 fills about 47% of the circle)
-    wire_mod: float = 95000.0       # N/mm2 for 7x7 rope, EST
-    wire_break: float = 2135.0      # N (480 lb)
-    wire_pin: float = 5.0           # 5 x 16 mm dowel pin through the loop
+    strip_t: float = 4.7625         # 6061-T6511 flat bar, 3/16 x 1/2 in
+    strip_len: float = 900.0        # full pieces, all trimmed to the same length (a 36 in stick is 914 +/- 13)
+    splice_len: float = 66.0        # the piece behind each joint: two come from the offcut of a short piece
+    strip_gap: float = 0.3          # joint between two strips, filled with epoxy
+    bar_glue: float = 0.15          # glue line, EST
+    bar_stiff: float = 0.95         # share of the full stiffness left with the glue, the joints and the core in pieces
+                                    # (2D finite element model: 0.97 with glue in the joints, 0.94 with none)
+    bar_float: float = 3.0          # the strips stop this far short of one bar shoe, which slides in the core
+    core_d: float = 12.3            # core depth: always a little inside the strips
+    core_max: float = 240.0         # longest core piece: fits a P2S
+    core_joint: float = 130.0       # core piece with a pocket for a splice, at least this long
+    splice_room: float = 0.3        # room under the splice, so the strips always come to rest on the core
+    core_gap: float = 0.5           # each core piece is this much shorter than its place, so the row never comes out too long
+    core_fill: float = 0.38         # share of solid plastic in a core printed with 3 walls and 15% infill, EST
+    cradles: int = 11               # printed cradles that hold a bar in its bow while the glue sets
 
     # ---------------- roller (Rollease RTEA5T14, 2 in) ----------------
     tube_od: float = 50.8
     tube_wall: float = 1.5875
     tube_rib_gap: float = 18.0      # the tube has 4 pairs of ribs inside: gap for each pair in the end plugs and the axle ring
     tube_rib_h: float = 4.5         # depth of those gaps. The listing gives no rib size (the model draws them 2 mm high, EST)
+    tube_cut: float = 1820.0        # long piece of a roller, from its spring end (6 ft); the axle and the spring reach 1000 mm in
+    roll_plug_len: float = 200.0    # printed plug in the roller's joint, with four pieces of the bar's strip glued into it
     fabric_t: float = 0.6           # EST: 12 oz duvetyne
     roll_max_d: float = 54.0        # fabric roll at full stroke (handoff sizer)
     tube_past_image: float = 20.0   # tube and fabric run 20 mm past each image edge (W + 40)
@@ -197,7 +212,7 @@ class P:
     bearing_w: float = 7.0
 
     # ---------------- loads (from the corrected research doc, rev 27) ----------------
-    bar_fittings: float = 2.2       # N, carriages, shoes, screws, wire and foam on one bar, EST
+    bar_fittings: float = 1.6       # N, carriages, shoes, screws and tape on one bar, EST
     fabric_gsm: float = 271.0       # 12 oz duvetyne
     motor_hold_nm: float = 0.45
     current_bot: float = 0.65       # share of the rated current for moves, bottom and top motors
@@ -238,7 +253,7 @@ class P:
 
     @property
     def y_t(self):
-        """Track center depth = hem bar center depth."""
+        """Track center depth = mask bar center depth."""
         return self.bar_back_gap + self.bar_d / 2
 
     @property
@@ -299,6 +314,16 @@ class P:
     @property
     def bar_len(self):
         return self.W - 2 * self.x_bar_end
+
+    @property
+    def strip_run(self):
+        """Length of the strips along one edge of a mask bar."""
+        return self.bar_len - self.bar_float
+
+    @property
+    def core_h(self):
+        """Height of the bar's printed core, between the strips."""
+        return self.bar_h - 2 * (self.strip_t + self.bar_glue)
 
     @property
     def y_roller(self):
@@ -362,7 +387,7 @@ class P:
         """Back face of the covers: 2 mm clear of the carriage, the bar and the block sockets."""
         block_front = self.y_t + self.ext / 2 + self.clr + 4.0
         bar_front = self.bar_back_gap + self.bar_d
-        return round(max(self.carriage_front, block_front, bar_front) + 1.6, 1)
+        return math.ceil(10 * (max(self.carriage_front, block_front, bar_front) + 1.6) - 1e-6) / 10       # up to the next 0.1 mm
 
     @property
     def z_hall(self):
@@ -386,7 +411,11 @@ class P:
 
     @property
     def bar_weight(self):
-        return bar_section(self)[0] * self.bar_len * 2.7e-6 * 9.81 + self.bar_fittings
+        """N: strips, splices, core, and what rides on the bar's ends."""
+        n = sum(map(len, strip_joints(self)))
+        alu = self.bar_d * self.strip_t * (2 * self.strip_run + n * self.splice_len) * 2.7e-6
+        core = self.core_d * self.core_h * self.strip_run * self.core_fill * 1.27e-6
+        return (alu + core) * 9.81 + self.bar_fittings
 
     # ---- roller spring ----
     @property
@@ -523,35 +552,137 @@ class P:
         return self.z_bumper_top_bot - plate_top_park - 2.0
 
 
-def bar_section(p: P):
-    """Hem bar area (mm2) and second moment for bending up and down (mm4)."""
-    h, d, t = p.bar_h, p.bar_d, p.bar_wall
-    return h * d - (h - 2 * t) * (d - 2 * t), (d * h ** 3 - (d - 2 * t) * (h - 2 * t) ** 3) / 12
+def strip_joints(p: P):
+    """Where the strips of a mask bar meet, mm from the bar's right end: (edge toward the image, edge toward the roller).
+    Both edges are cut the same way and laid in opposite directions, so their joints don't line up. If they came too close
+    for the pieces of core behind them, the full pieces are cut a little shorter."""
+    run, full = p.strip_run, p.strip_len
+    while full > p.strip_len / 2:
+        a = [k * full for k in range(1, math.ceil(run / full))]
+        b = [run - x for x in reversed(a)]
+        if all(abs(x - y) >= p.core_joint for x in a for y in b) and (not a or b[0] >= p.core_joint):
+            return a, b
+        full -= 5.0
+    raise ValueError("no way to cut the strips: change strip_len")
+
+
+def strip_cuts(p: P):
+    """Cut list of the strips: [(pieces, length, what for)] for both mask bars and both rollers."""
+    a, b = strip_joints(p)
+    cuts = [(4 * len(a), a[0], "mask bars, full pieces")] if a else []
+    cuts.append((4, b[0] if b else p.strip_run, "mask bars, the piece that fills up each edge"))
+    if a:
+        cuts.append((4 * len(a), p.splice_len, "mask bars, behind the joints"))
+    if tube_joint(p):
+        cuts.append((8, p.roll_plug_len, "roller joints"))
+    return cuts
+
+
+def core_pieces(p: P):
+    """The bar's printed core from its right end, as (start, end, kind). Kinds: "end" (socket for the bar shoe), "plain",
+    and "image" or "roller" (pocket for a splice toward that edge)."""
+    a, b = strip_joints(p)
+    near = min([abs(x - y) for x in a for y in b] + [9e9])
+    half = (near if near < p.core_joint + 40.0 else p.core_joint) / 2       # two of them meet where joints come close
+    out, x = [], 0.0
+    for at, kind in sorted([(j, "image") for j in a] + [(j, "roller") for j in b]) + [(p.strip_run + half, None)]:
+        room = at - half - x
+        if room > 1.0:
+            n = math.ceil(room / p.core_max)
+            out += [(x + k * room / n, x + (k + 1) * room / n, "plain") for k in range(n)]
+        if kind:
+            out.append((at - half, at + half, kind))
+            x = at + half
+    out[0], out[-1] = (*out[0][:2], "end"), (*out[-1][:2], "end")
+    return out
+
+
+def sticks(cuts, stick, kerf=3.0):
+    """How many sticks to buy for a list of lengths: longest first, each into the first stick with room."""
+    left = []
+    for c in sorted(cuts, reverse=True):
+        k = next((i for i, r in enumerate(left) if r >= c), None)
+        if k is None:
+            left.append(stick - c - kerf)
+        else:
+            left[k] -= c + kerf
+    return len(left)
+
+
+def between(a, joints, b):
+    """Lengths of the pieces from a to b with joints in between."""
+    ends = [a, *joints, b]
+    return [y - x for x, y in zip(ends, ends[1:])]
+
+
+def ring_joints(p: P):
+    """Where the ring's tubes are joined: (x along the top and bottom tubes, z along the side tubes). The pieces come from
+    36 in sticks. A joint sits behind a joint of the box sections, so the screws at the ends of those sections go into its
+    plug as well. A side that would need one more piece that way is joined 30 mm past a screen frame screw instead."""
+    def best(a, b, at, spare=()):
+        n = math.ceil((b - a) / p.ring_stick) - 1
+        while True:
+            for pool in (at, spare):
+                fits = [j for j in itertools.combinations(pool, n) if max(between(a, j, b)) <= p.ring_stick]
+                if fits:
+                    return min(fits, key=lambda j: (sticks(2 * between(a, j, b), 914.4), max(between(a, j, b))))
+            n += 1
+    rail = [p.x_out + k * p.seg_rail for k in range(1, p.n_rail)]
+    side = [p.ring_in + k * p.seg_side for k in range(1, p.n_side)]
+    past = [p.ring_in + (k + 0.5) * p.seg_side + 30.0 for k in range(p.n_side)]
+    return best(p.rib_inset, p.W - p.rib_inset, rail), best(p.ring_in, p.H - p.ring_in, side, past)
+
+
+def ring_cuts(p: P):
+    """Lengths of the ring's tubes: (pieces of the top or bottom tube, pieces of a side tube from the bottom up)."""
+    x, z = ring_joints(p)
+    return between(p.rib_inset, x, p.W - p.rib_inset), between(p.ring_in, z, p.H - p.ring_in)
+
+
+def tube_joint(p: P):
+    """Joint of a roller tube, mm from its spring end (0 = one piece)."""
+    return p.tube_cut if p.tube_len > p.tube_cut else 0.0
+
+
+def bar_ei(p: P):
+    """Stiffness of a mask bar in N mm2, bending up and down and front to back. Only the strips count."""
+    a, z = p.bar_d * p.strip_t, (p.bar_h - p.strip_t) / 2
+    return 2 * 69000 * (a * z * z + p.bar_d * p.strip_t ** 3 / 12) * p.bar_stiff, 2 * 69000 * p.strip_t * p.bar_d ** 3 / 12
 
 
 def bend_per_n(p: P, roller=False):
-    """Mid-span bend in mm for each N spread evenly along the hem bar (or the roller tube), ends free to pivot."""
-    i, L = bar_section(p)[1], p.bar_len
-    if roller:
-        i, L = math.pi / 64 * (p.tube_od ** 4 - (p.tube_od - 2 * p.tube_wall) ** 4) * 1.08, p.tube_len
-    return 5 * L ** 3 / (384 * 69000 * i)
+    """Mid-span bend in mm for each N spread evenly along the mask bar (or the roller tube), ends free to pivot."""
+    if not roller:
+        return 5 * p.bar_len ** 3 / (384 * bar_ei(p)[0])
+    L, i = p.tube_len, math.pi / 64 * (p.tube_od ** 4 - (p.tube_od - 2 * p.tube_wall) ** 4) * 1.08
+    bend, x = 5 * L ** 3 / (384 * 69000 * i), tube_joint(p)
+    if x:                                                   # the joint turns a little: only the four strips in it count, over 40 mm
+        r = p.tube_od / 2 - p.tube_wall - 1.0 - p.strip_t / 2
+        turn = x * (L - x) / (2 * L) / (69000 * 2 * p.bar_d * p.strip_t * r * r / 40.0)
+        bend += turn * min(x, L - x) / 2
+    return bend
 
 
 def roller_weight(p: P):
     """N: 0.5 lb/ft tube, about 0.6 m of fabric, and the half of the spring and its axle that hangs in the tube."""
     m = p.tube_len / 1000
-    return (0.744 * m + p.fabric_gsm / 1000 * 0.6 * m + 0.35) * 9.81
+    return (0.744 * m + p.fabric_gsm / 1000 * 0.6 * m + 0.35 + (0.2 if tube_joint(p) else 0.0)) * 9.81       # 0.2 kg: the joint
 
 
-def bar_wire(p: P, top: bool):
-    """The wire that keeps a hem bar straight: (load on the bar toward its roller N, wire pull N, stretch mm,
-    bend with no wire mm, bend left over mm). The bottom bar's weight adds to the fabric pull, the top one's
-    works against it. The pull changes over the travel, so the wire is set for the middle of it."""
+def bar_bow(p: P, top: bool):
+    """The bow a mask bar is glued up with, toward the image, so that it hangs straight: (load on the bar toward its roller
+    in N, bow in mm at mid span, bend left over in mm). The bottom bar's weight adds to the fabric pull, the top one's works
+    against it. The pull changes over the travel, so the bow is set for the middle of it."""
     own = (p.bar_weight - p.bar_fittings) * (-1 if top else 1)
     q0, q1 = p.tension(top) + own, p.tension(top, 0.0, p.travel) + own
-    q, k = (q0 + q1) / 2, bend_per_n(p)
-    pull = 5 / 48 * q * p.bar_len / p.wire_e                # M = P e all along the bar; bend M L^2 / 8EI = 5 q L^3 / 384EI
-    return q, pull, pull * p.bar_len / (p.wire_mod * p.wire_area), q * k, abs(q1 - q0) / 2 * k
+    return (q0 + q1) / 2, (q0 + q1) / 2 * bend_per_n(p), abs(q1 - q0) / 2 * bend_per_n(p)
+
+
+def bare_bar(p: P, top: bool):
+    """Where the middle of a glued mask bar should stand against a straight line when it hangs by its ends with no fabric on
+    it: + is above the line (mm)."""
+    sag = (p.bar_weight - p.bar_fittings) * bend_per_n(p)
+    return (-1 if top else 1) * bar_bow(p, top)[1] - sag
 
 
 def fabric_bow(p: P):
@@ -631,19 +762,25 @@ def checks(p: P):
     press = 3 * torque * 1000 / (p.pulley_len * half ** 2)
     out.append(("Shaft flat in the printed bore, motor stalled (N/mm2, peak)", f"{press:.0f}", press < 30,
                 f"without the set screw's help; {press * load_b * r / torque:.0f} while it holds the mask"))
-    # hem bars and the wire inside them
-    wire = {top: bar_wire(p, top) for top in (False, True)}
-    b, t = wire[False], wire[True]
-    out.append(("Hem bar bend at mid span with no wire, bottom / top (mm)", f"{b[3]:.1f} / {t[3]:.1f}", True, "toward the roller, even fabric pull"))
-    out.append(("Wire pull that takes it out, bottom / top (N)", f"{b[1]:.0f} / {t[1]:.0f}", b[1] < 0.3 * p.wire_break,
-                f"{b[1] / p.wire_break * 100:.0f}% of the 480 lb breaking load. About {b[2] / 0.7:.0f} and {t[2] / 0.7:.0f} turns of the M4 past snug"))
-    left = max(b[4], t[4])
+    # mask bars
+    b, t = bar_bow(p, False), bar_bow(p, True)
+    out.append(("Bow glued into the mask bars, bottom / top (mm)", f"{b[1]:.1f} / {t[1]:.1f}", True,
+                f"toward the image, at mid span. The bar's weight and the fabric pull ({b[0]:.0f} / {t[0]:.0f} N) take it out"))
+    out.append(("Test after gluing: bar hung by its ends, middle off a straight line, bottom / top (mm)",
+                f"{bare_bar(p, False):+.1f} / {bare_bar(p, True):+.1f}", True, "no fabric on it yet, + is above the line, image side the right way round"))
+    left = max(b[2], t[2])
     out.append(("Bend left over as the pull changes over the travel (+/- mm)", f"{left:.2f}", left <= p.bar_len / 5000,
-                f"1 part in {p.bar_len / left:,.0f} of the bar's length; the wire is set for the middle of the travel"))
-    euler = math.pi ** 2 * 69000 * (p.bar_h * p.bar_d ** 3 - (p.bar_h - 2 * p.bar_wall) * (p.bar_d - 2 * p.bar_wall) ** 3) / 12 / p.bar_len ** 2
-    ratio = euler / b[1]
-    out.append(("Hem bar buckling load against the wire pull", f"{ratio:.1f}x", ratio >= 2,
-                f"{euler:.0f} N, bending front to back; a bar that starts 1 mm out of straight that way ends up {1 / (1 - 1 / ratio):.1f} mm out"))
+                f"1 part in {p.bar_len / left:,.0f} of the bar's length; the bow is set for the middle of the travel"))
+    m, lever = b[0] * p.bar_len / 8, p.bar_h - p.strip_t
+    glue = lambda extra: (m + extra * p.bar_len / 4) / lever / (p.splice_len / 2 * p.bar_d)
+    out.append(("Glue on the strip splices, 50 N push on the middle of a bar (N/mm2)", f"{glue(50):.1f}", glue(50) < 5,
+                f"{glue(0):.1f} in normal use; epoxy on scuffed aluminum breaks near 15 (EST)"))
+    walls = 1.2 * 4 * ((p.core_d - 1.2) * (p.core_h - 1.2)) ** 2 / (2 * (p.core_d + p.core_h - 2.4))
+    tip = 1.13 * math.pi / p.bar_len * math.sqrt(bar_ei(p)[1] * 730 * walls) / m
+    out.append(("Mask bar tipping over sideways, load it would take", f"{tip:.1f}x", tip >= 2, "the core's three printed walls resist the twist"))
+    side = 5 * (p.bar_weight - p.bar_fittings) * math.sin(math.radians(p.strut_stop)) * p.bar_len ** 3 / (384 * bar_ei(p)[1])
+    out.append(("Mask bar front to back, swung open and unsupported (mm)", f"{side:.0f}", True,
+                f"it lies against the parked fabric roll instead, {p.bar_back_gap - p.y_fabric:.0f} mm behind it"))
     # roller sag
     kr, wr = bend_per_n(p, True), roller_weight(p)
     s0 = kr * (wr + t0[True])
@@ -663,8 +800,15 @@ def checks(p: P):
     f = (p.shoe_spring_free - p.shoe_spring_set) * p.shoe_spring_k
     out.append(("Back shoe spring force (N each)", f"{f:.1f}", f <= 3.6, "2006N203, max 3.6 N"))
     out.append(("Surround depth in front of the screen (mm)", f"{p.cover_back_y + p.cover_t:.1f}", True, f"carriage front {p.carriage_front:.1f} mm"))
-    out.append(("Hem bar length (mm)", f"{p.bar_len:.0f}", True, "cut 1 to 2 mm short; shoes capture it"))
-    out.append(("Roller tube length (mm)", f"{p.tube_len:.0f}", True, "W + 40, same as handoff"))
+    out.append(("Mask bar length, shoe to shoe (mm)", f"{p.bar_len:.0f}", True, f"strips {p.strip_run:.0f}, one shoe slides"))
+    x = tube_joint(p)
+    out.append(("Roller tube length (mm)", f"{p.tube_len:.0f}", True, f"{x:.0f} from the spring end and {p.tube_len - x:.0f}, joined inside" if x else "one piece"))
+    rail, side = ring_cuts(p)
+    strips = [c for n, c, _ in strip_cuts(p) for _ in range(n)]
+    longest = max([x or p.tube_len] + rail + side + strips)
+    out.append(("Longest piece of metal (mm)", f"{longest:.0f}", longest <= 2438,
+                f"the rollers. Ring tubes {max(rail + side):.0f} at most ({sticks(2 * rail + 2 * side, 914.4)} sticks of 36 in), "
+                f"strips {max(strips):.0f} ({sticks(strips, 902.0)} sticks)"))
     out.append(("Belt cut length per corner (mm)", f"{p.belt_cut:.0f}", True,
                 f"loop {p.belt_loop:.0f}, 4 corners = {4 * p.belt_cut / 1000:.2f} m"))
     wt = p.shell_t + 0.4

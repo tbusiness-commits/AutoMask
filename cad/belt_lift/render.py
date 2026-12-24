@@ -14,7 +14,7 @@ import cadquery as cq
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts as pt  # noqa: E402
 from build import COL, MOVING, OUT, box_items, corner_set, covers, fixed_items, flip_items, placers, unit  # noqa: E402
-from params import P  # noqa: E402
+from params import P, tube_joint  # noqa: E402
 
 
 def scene_corner(p: P, travel=0.0, with_box=False):
@@ -30,8 +30,10 @@ def scene_corner(p: P, travel=0.0, with_box=False):
         put(n, wp.translate((0, 0, travel)) if n in MOVING else wp, COL[c])
     put("roller_plug", pt.roller_plug(p), COL["printed"])
     put("roller_axle", pt.roller_axle(p, False), COL["steel"])
-    put("hem_bar", pt.hem_bar(p).translate((0, 0, travel)).intersect(clip), COL["anod"])
-    put("bar_wire", pt.bar_wire(p)[1].translate((0, 0, travel)).intersect(clip), COL["wire"])
+    for n, w in pt.bar_pieces(p):
+        w = w.translate((0, 0, travel)).intersect(clip)
+        if w.solids().vals():
+            put(n, w, COL["printed" if n == "bar_core" else "anod"])
     put("roller_tube", pt.roller_tube(p).intersect(clip), COL["alu"])
     put("fabric", pt.fabric_roll(p).intersect(clip), COL["fabric"])
     if travel > 0:                                  # fabric from the front of the roll up behind the bar
@@ -95,19 +97,69 @@ def inside_scenes(p: P, d):
     ends = ["roller_tube", "fabric", "roller_plug_L", "roller_axle_L"]    # the left hand set, turned over, is the top right corner
     scene("inside_end", -90, 150, ends + ["corner_block_L", "extrusion_2020x400_L", "idler_20T_L", "belt_L"], ("roller_tube", "fabric", "roller_plug_L"), True)
     scene("inside_anchor", 830, 1010, ["roller_tube", "fabric", "roller_axle_L", "spring_anchor", "axle_ring"], ("roller_tube", "fabric", "axle_ring"), True)
-    # bottom bar, right end, partway in; the front half is cut off, the wire and what holds it are whole
+    # bottom bar, right end, partway in, with the front half cut off
     a = cq.Assembly(name="inside_bar")
     half, near = pt.box(-400, 400, -400, p.y_t, -400, 400), pt.box(-90, 150, -400, 400, -400, 400)
     up = lambda w: w.translate((0, 0, travel))
-    for n, w, c in [("hem_bar", pt.hem_bar(p).intersect(half), "alu"), ("bar_shoe", pt.bar_shoe(p).intersect(half), "printed"),
-                    ("wire_block", pt.wire_block(p).intersect(half), "printed"), ("carriage", pt.carriage(p), "printed"),
-                    ("wire_bolt", pt.bar_wire(p)[0], "steel"), ("bar_wire", pt.bar_wire(p)[1], "wire"), ("slide_shoes", pt.slide_shoes(p), "shoe")]:
+    bar = dict(pt.bar_pieces(p))
+    for n, w, c in [("hem_bar", bar["hem_bar"].intersect(half), "alu"), ("bar_core", bar["bar_core"].intersect(half), "printed"),
+                    ("bar_shoe", pt.bar_shoe(p).intersect(half), "printed"), ("carriage", pt.carriage(p), "printed"), ("slide_shoes", pt.slide_shoes(p), "shoe")]:
         a.add(up(w.intersect(near)).val(), name=n, color=COL[c])
     for n, w, c in [("extrusion", pt.extrusion(p), "anod"), ("belt", pt.belt(p), "belt"), ("corner_block", pt.corner_block(p), "printed"),
                     ("fabric", pt.fabric_roll(p).intersect(near), "fabric"),
                     ("fabric_drop", pt.box(1 - p.tube_past_image, 150, p.y_fabric - p.fabric_t, p.y_fabric, p.z_roller, p.z_bar_c + travel), "fabric")]:
         a.add(w.val(), name=n, color=COL[c])
     a.export(os.path.join(d, "inside_bar.glb"), tolerance=0.05, angularTolerance=0.15)
+
+
+def joint_scenes(p: P, d):
+    """For tools/joints.html: the joints between the short pieces, pulled apart. A mask bar where its strips meet, the ring's
+    tube and the roller tube. Each scene has its joint at x = 0. And for tools/glueup.html a cradle with the bar in it."""
+    def save(name, items):
+        a = cq.Assembly(name=name)
+        for k, (n, w, c) in enumerate(items):
+            for j, s in enumerate(w.solids().vals()):
+                a.add(s, name=f"{n}_{k}_{j}", color=COL[c])
+        a.export(os.path.join(d, f"{name}.glb"), tolerance=0.05, angularTolerance=0.15)
+
+    # mask bar: strips and splices lifted off the core
+    mid = sum(pt.near_joints(p)) / 2
+    w = 150.0
+    clip = pt.box(-w, w, -100, 100, -100, 100)
+    put = lambda s, dz: s.translate((-p.x_bar_end - mid, -p.y_t, -p.z_bar_c + dz)).intersect(clip)
+    strips, splices = pt.bar_strips(p)
+    up = lambda s, k: k if s.val().BoundingBox().zmin > p.z_bar_c - p.bar_h / 2 + p.strip_t + 1 else -k
+    part = lambda s: 2.0 if s.val().BoundingBox().xmin - p.x_bar_end > mid - 200 else -2.0            # shows where they meet
+    items = [("strip", put(s, up(s, 24.0)).translate((part(s), 0, 0)), "alu") for s in strips]
+    items += [("splice", put(s, up(s, 12.0) if s.val().BoundingBox().zmin > p.z_bar_c else -12.0), "steel") for s in splices]
+    items += [("core", put(s, 0.0), "printed") for s in pt.bar_cores(p)]
+    save("joint_bar", [i for i in items if i[1].solids().vals()])
+    # ring tube: one piece slid back along the plug
+    t = p.ring_wall
+    y = (-p.frame_depth - p.y_shell) / 2
+    tube = lambda x0, x1: pt.box(x0, x1, -y, y, -p.ring_w / 2, p.ring_w / 2).cut(pt.box(x0 - 1, x1 + 1, -y + t, y - t, -p.ring_w / 2 + t, p.ring_w / 2 - t))
+    holes = lambda s, x: s.cut(pt.cyl("z", (x, 0), 2.1, 0, 60))
+    save("joint_tube", [("tube", holes(holes(tube(-190, 0), -20), -60), "alu"), ("tube", holes(holes(tube(0, 110), 20), 60).translate((90, 0, 0)), "alu"),
+                        ("plug", pt.tube_plug(p), "printed")])
+    # roller tube: the same, with the strips in the plug
+    if tube_joint(p):
+        xj = p.x_tube_end + tube_joint(p)
+        home = (-xj, -p.y_roller, -p.z_roller)
+        plug, flat_bars = pt.roller_joint(p)
+        whole = pt.roller_tube(p).translate(home)
+        save("joint_roller", [("tube", whole.intersect(pt.box(-190, 0, -90, 90, -90, 90)), "alu"),
+                              ("tube", whole.intersect(pt.box(0, 80, -90, 90, -90, 90)).translate((112, 0, 0)), "alu"),
+                              ("plug", plug.translate(home), "printed")] + [("strip", s.translate(home), "steel") for s in flat_bars])
+    # glue-up: the middle cradle with a piece of the bar in it, image edge against the wall, and the wedge
+    lay = lambda w: (w.translate((-p.x_bar_end - pt.near_joints(p)[1], -p.y_t, -p.z_bar_c)).intersect(pt.box(-75, 75, -50, 50, -50, 50))
+                     .rotate((0, 0, 0), (1, 0, 0), 90).translate((0, p.bar_h / 2, pt.CRADLE_FLOOR + p.bar_d / 2)))
+    k = p.cradles // 2
+    y = pt.bow_at(p, False, 0.5) - pt.CRADLE_MARKS[0]
+    items = [("cradle", pt.glue_cradle(p, k), "printed"), ("wedge", pt.glue_wedge(p).translate((-24, p.bar_h, pt.CRADLE_FLOOR)), "printed"),
+             ("string", pt.cyl("x", (y, pt.CRADLE_FLOOR + 3.2), 0.35, -110, 110), "belt")]
+    for n, ws, c in (("strip", strips, "alu"), ("splice", splices, "steel"), ("core", pt.bar_cores(p), "printed")):
+        items += [(n, lay(w), c) for w in ws]
+    save("glue_up", [i for i in items if i[1].solids().vals()])
 
 
 def pulley_scenes(p: P, d):
@@ -148,6 +200,7 @@ def main():
     scene_corner(p, 60.0, True).export(os.path.join(d, "corner_box.glb"), tolerance=0.1, angularTolerance=0.2)
     scene_shell(p).export(os.path.join(d, "shell.glb"), tolerance=0.5, angularTolerance=0.3)
     inside_scenes(p, d)
+    joint_scenes(p, d)
     pulley_scenes(p, d)
 
 
@@ -194,15 +247,15 @@ def section(p: P, path):
     from matplotlib.patches import PathPatch, Rectangle
     from matplotlib.path import Path
     assert p.flip, "the drawing is laid out for the flip-up version"
-    ink, dim, green, orange = "#1d2126", "#5b636d", "#12a04a", "#e2660a"
+    ink, dim, green = "#1d2126", "#5b636d", "#12a04a"
     red, lid, alu, steel, wood, pine, grey = "#e8543a", "#a83320", "#8fa3b5", "#3d4650", "#cfa56b", "#ead7ba", "#d9dde2"
     i = p.hinge_segs[0]
     x = sum(pt.rail_x(p, i)) / 2                            # the top unit is the bottom one turned: x -> W - x, z -> H - z
-    bar = slice_x(pt.hem_bar(p).val(), x)
+    whole = [(slice_x(w.val(), x), "#7e8b98" if n == "bar_core" else "#e4e8ec") for n, w in pt.bar_pieces(p)]
     both = [(slice_x(next(pt.lid_rail(p, *r) for r in pt.lid_rail_x(p) if r[0] < x < r[1]).val(), x), lid),
-            (slice_x(pt.ring_parts(p)[0][1].val(), x), alu), (bar, grey), (slice_x(pt.roller_tube(p).val(), x), grey),
+            (slice_x(pt.ring_parts(p)[0][1].val(), x), alu), *whole, (slice_x(pt.roller_tube(p).val(), x), grey),
             (slice_x(pt.fabric_roll(p).val(), x), ink), (slice_x(pt.roller_spring(p, False).val(), x), green),
-            (slice_x(pt.roller_axle(p).val(), x), steel), (slice_x(pt.bar_wire(p)[1].val(), x), orange), (slice_x(pt.screen_frame(p).val(), x), pine),
+            (slice_x(pt.roller_axle(p).val(), x), steel), (slice_x(pt.screen_frame(p).val(), x), pine),
             (slice_x(pt.screen_surface(p).val(), x), ink)]
     low = [(slice_x(pt.shell_rail(p, i).val(), x), red)] + both
     high = [(slice_x(pt.shell_rail(p, i, True).val(), x), red), (slice_x(pt.hinge_arm(p, i).val(), x), steel)] + both
@@ -241,17 +294,18 @@ def section(p: P, path):
     # the mask partway in: bar moved up, fabric from the roller to the bar
     t = 92.0
     bot.plot([p.y_fabric] * 2, [p.z_roller, p.z_bar_top_park + t], color=ink, lw=2.0)
-    draw(bot, [[[(y, z + t) for y, z in r] for r in f] for f in bar], "#eef0f2", ls=(0, (4, 2)), lw=0.9)
+    for faces, _ in whole:
+        draw(bot, [[[(y, z + t) for y, z in r] for r in f] for f in faces], "#eef0f2", ls=(0, (4, 2)), lw=0.9)
     lab(top, (p.y_real_wall + 10, H + 140), (2, H + 148), "wall ledger, 1x4, lagged to the studs")
     lab(top, (p.y_pivot, p.z_hinge), (2, H + 122), "30 in piano hinge (two)")
     top.annotate("steel\nhinge arm", (p.y_shell - 1.5, H - 24), (p.y_shell + 18, H - 52), fontsize=11.5, color=steel, ha="center", va="center",
                  arrowprops=dict(arrowstyle="-", color=dim, lw=0.8, shrinkB=0))
     lab(top, (front - 1.5, H + 54), (54, H + 58), "printed front lid,\nscrews off (velvet)", lid)
-    lab(top, (p.y_t + 9, H - p.z_bar_c - 12), (54, H + 14), "mask bar")
-    lab(top, (p.y_t, H - p.z_bar_c + p.wire_e), (54, H + 36), "wire that keeps\nthe bar straight", orange)
+    lab(top, (p.y_t + 4, H - p.z_bar_c), (54, H + 14), "mask bar, printed core")
+    lab(top, (p.y_t + 4, H - p.z_bar_c + p.bar_h / 2 - p.strip_t / 2), (54, H + 34), "aluminum strips\nglued to its edges")
     lab(top, (-9, H - 40), (54, H - 30), "screen's 1x3 frame")
     lab(bot, (0, 100), (54, 108), "screen face")
-    lab(bot, (p.y_t + 6, p.z_bar_c + t), (54, p.z_bar_c + t), "mask partway in: bar\nand fabric run in front\nof the screen")
+    lab(bot, (p.y_t + 4, p.z_bar_c + t), (54, p.z_bar_c + t), "mask partway in: bar\nand fabric run in front\nof the screen")
     lab(bot, (p.y_roller + p.spr_od / 2 - 1.0, p.z_roller + 3), (54, -14), "roller spring on an\naxle that never turns", green)
     lab(bot, (front - 1.5, -50), (54, -44), "printed front lid,\nvelvet wrapped", lid)
     lab(bot, (20, p.z_out + 1.5), (54, -68), "printed box, 3 mm:\nback and outer edge", "#c8402a")
@@ -338,6 +392,7 @@ def viewer_meta(p: P, d):
             "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
             "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
             "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
+            "joints": {"roller": tube_joint(p), "bar": p.x_bar_end + sum(pt.near_joints(p)) / 2},
             "spring": {"x0": pt.spring_ends_x(p)[0], "x1": pt.spring_ends_x(p)[1], "r": p.spr_d / 2, "wire": p.spr_wire / 2, "coils": round(p.spr_coils)},
             "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_hinge, "diag": p.diag_in,
             "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}

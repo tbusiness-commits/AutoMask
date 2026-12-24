@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Belt-lift masking 3D model</title>
-<meta name="claude:search" content="Interactive 3D viewer of a motorized screen masking system for a 16:9 projection screen. Orbit and zoom the full assembly or a corner close-up, drag a slider or tap aspect ratio presets to move the top and bottom masks, look through the rollers and mask bars at the springs and wires inside them, and inspect each 3D printed part. Dark theater-style page with a large 3D canvas and a control panel.">
+<meta name="claude:search" content="Interactive 3D viewer of a motorized screen masking system for a 16:9 projection screen. Orbit and zoom the full assembly or a corner close-up, drag a slider or tap aspect ratio presets to move the top and bottom masks, look through the rollers and mask bars at the springs and joints inside them, and inspect each 3D printed part. Dark theater-style page with a large 3D canvas and a control panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 .note{font-size:13px;color:var(--dim)}
 #spots{display:grid;grid-template-columns:1fr 1fr}
 #insidebox[hidden]{display:none}
-.sp{color:#3fd07a}.wi{color:#ff8a3c}
+.sp{color:#3fd07a}.jo{color:#6db3ea}
 </style>
 </head>
 <body>
@@ -59,7 +59,7 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <button id="v-full" aria-pressed="true">Whole screen</button>
 <button id="v-corner" aria-pressed="false">Corner</button>
 <button id="v-side" aria-pressed="false">Side</button>
-<button id="v-inside" aria-pressed="false">Springs and wires</button>
+<button id="v-inside" aria-pressed="false">Springs and joints</button>
 <button id="v-parts" aria-pressed="false">Printed parts</button>
 </div>
 </section>
@@ -69,10 +69,12 @@ td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
 <button data-s="top" aria-pressed="false">Top spring</button>
 <button data-s="bottom" aria-pressed="false">Bottom spring</button>
 <button data-s="anchor" aria-pressed="false">Spring's inner end</button>
-<button data-s="wire" aria-pressed="false">Wire in the bar</button>
+<button data-s="rollerjoint" aria-pressed="false">Roller joint</button>
+<button data-s="barjoint" aria-pressed="false">Bar joints</button>
+<button data-s="barend" aria-pressed="false">Bar end</button>
 </div>
 <p class="note"><b class="sp">Green:</b> one 3 ft spring in each roller, in the right end at the top and the left end at the bottom. Its axle is held still by the corner block, so the turning roller winds it up. Same spring both times: 4.5 turns wound in at the top, 1 turn at the bottom.</p>
-<p class="note"><b class="wi">Orange:</b> a steel wire stretched inside each mask bar, off center toward the roller. It bends the bar back straight.</p>
+<p class="note"><b class="jo">Blue:</b> the short aluminum strips behind the joints. Bars and rollers are glued up from short pieces: the bars from 36 in strips on a printed core, the rollers from 6 ft and 3 ft.</p>
 <p class="note">This view takes the front lids off and makes the rollers, fabric and bars see-through.</p>
 </section>
 <section id="maskbox">
@@ -211,16 +213,19 @@ for (const top of [false, true]) {
   springs.add(new THREE.Mesh(new THREE.TubeGeometry(c, coils * 20, wire, 6), new THREE.MeshStandardMaterial({color: 0x1fd06a, roughness: 0.6})));
 }
 // see-through rollers, fabric and bars
-const shells = [fabMat];
+const shells = [fabMat], strips = [];
 [stat, mb, mt].forEach(r => r.traverse(o => {
   let n = o; while (n && !/^[bt]_/.test(n.name)) n = n.parent;
   if (!o.isMesh || !n) return;
-  if (/bar_wire/.test(n.name)) o.material.emissive.set(0xf26a0a).multiplyScalar(0.5);
-  if (/roller_tube|hem_bar|roller_plug|axle_ring|bar_shoe|wire_block/.test(n.name)) { o.material = o.material.clone(); shells.push(o.material); }
+  const has = r => r.test(n.name);
+  if (has(/bar_splice|joint_strips/)) { o.material = o.material.clone(); o.material.color.set(0x5f93bd); o.material.emissive.set(0x5f93bd).multiplyScalar(0.35); }
+  if (has(/hem_bar/)) { o.material = o.material.clone(); strips.push([o.material, o.material.color.getHex()]); }
+  if (has(/roller_tube|roller_joint$|bar_core|roller_plug|axle_ring|bar_shoe/)) { o.material = o.material.clone(); shells.push(o.material); }
 }));
 function setXray(on) {
   $('xray').checked = on;
   shells.forEach(m => { m.transparent = on; m.opacity = on ? 0.16 : 1; m.depthWrite = !on; m.needsUpdate = true; });
+  strips.forEach(([m, c]) => m.color.setHex(on ? 0xb9c3cc : c));
 }
 $('xray').addEventListener('change', e => setXray(e.target.checked));
 
@@ -280,13 +285,15 @@ const views = {
   inside: () => { setLids(false); setXray(true); setFlip(0); setAr(2.0, true); showSpot(selSpot); },
   parts: () => showPart(selPart),
 };
-// close-ups of the springs and the wire
+// close-ups of the springs and the joints
 let selSpot = 'top';
 const spots = {
   top: () => frame(g(60, meta.y_roller, H - meta.z_roller - 8), g(0.12, 1, 0.3), 700),
   bottom: () => frame(g(W - 60, meta.y_roller, meta.z_roller + 8), g(-0.12, 1, 0.3), 700),
   anchor: () => frame(g(meta.spring.x1, meta.y_roller, H - meta.z_roller), g(0.12, 1, 0.3), 560),
-  wire: () => frame(g(20, 20, meta.bar_bottom_park + target + 10), g(-0.12, 1, 0.3), 560),
+  rollerjoint: () => frame(g(W - meta.x_tube0 - meta.joints.roller, meta.y_roller, meta.z_roller), g(-0.12, 1, 0.3), 560),
+  barjoint: () => frame(g(meta.joints.bar, 10, meta.bar_bottom_park + target + 19), g(-0.12, 1, 0.3), 700),
+  barend: () => frame(g(20, 10, meta.bar_bottom_park + target + 19), g(-0.12, 1, 0.3), 480),
 };
 function showSpot(k) {
   selSpot = k;

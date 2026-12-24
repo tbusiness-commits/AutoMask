@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>loading</title>
+<!-- Labeled picture of how the short pieces of aluminum are joined, from the GLBs that render.py writes. tools/shot.mjs saves it as out/joints.png. -->
+<link rel="stylesheet" href="labeled.css">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><div id="page">
+<h1>Long parts from short pieces</h1>
+<div id="sub">Bars and frame are cut from 36 in sticks, the rollers from 6 ft and 3 ft. Every joint is glued over a hidden plug.</div>
+</div>
+<script type="module">
+import {g, panel, view, persp} from './labeled.js';
+const tint = {}, set = (n, c) => { for (let i = 0; i < 40; i++) for (let j = 0; j < 8; j++) tint[`${n}_${i}_${j}`] = c; };
+set('strip', 0xb9c3cc); set('splice', 0x5f93bd); set('core', 0xd9903f); set('plug', 0xd9903f); set('tube', 0xc3c9cf);
+
+await view(panel(28, 92, 850, 'Mask bar, pulled apart at two of its joints'), '/out/preview/joint_bar.glb', persp(g(0, 0, 1), g(-0.3, 1, 0.38), 420), [
+  [[112, 6.3, 40.5], [22, 14], 'aluminum strips, 3/16 x 1/2 in:\nthey do the bending work'],
+  [[62, 6.3, 28], [404, 14], 'short strip behind\neach joint, in a pocket'],
+  [[4, 6.1, -5], [22, -8], 'printed core: holds the\nstrips 1.1 in apart', 'w'],
+  [[-70, 6.3, -40.5], [400, -8], 'the joints of the two\nedges never line up'],
+], tint);
+const cmp = panel(896, 92, 476, 'Old and new bar, end on');
+cmp.innerHTML = `<svg viewBox="0 0 476 350" font-size="17" fill="#1d2126" style="font-family:inherit">
+<defs><pattern id="p" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#e9b477"/><path d="M0 0V5" stroke="#c57f33" stroke-width="1.6"/></pattern></defs>
+<g transform="translate(132 164) scale(5.2)" stroke="#1d2126" stroke-width=".25"><path fill-rule="evenodd" fill="#b9c3cc" d="M-12.7 -19.05H12.7V19.05H-12.7ZM-11.125 -17.475V17.475H11.125V-17.475Z"/></g>
+<g transform="translate(346 164) scale(5.2)" stroke="#1d2126" stroke-width=".25"><rect x="-6.15" y="-14.1375" width="12.3" height="28.275" fill="url(#p)"/><rect x="-6.35" y="-19.05" width="12.7" height="4.7625" fill="#b9c3cc"/><rect x="-6.35" y="14.2875" width="12.7" height="4.7625" fill="#b9c3cc"/></g>
+<text x="132" y="40" text-anchor="middle" font-weight="700">1 x 1-1/2 in tube</text><text x="346" y="40" text-anchor="middle" font-weight="700">1/2 x 1-1/2 in</text>
+<g font-size="16" text-anchor="middle"><text x="132" y="290">one 101 in piece,</text><text x="132" y="311">needs a tight wire</text><text x="346" y="290">36 in pieces,</text><text x="346" y="311">no wire</text><text x="238" y="338">same height and weight, 85% of the stiffness</text></g></svg>`;
+await view(panel(28, 510, 662, 'Frame tube, pulled apart'), '/out/preview/joint_tube.glb', persp(g(5, 0, 2), g(-0.4, 1, 0.55), 560), [
+  [[150, 10, 12.7], [18, 14], 'the same 1 x 1-1/2 in\ntube, from 36 in sticks'],
+  [[42, 17, -2], [18, 280], 'printed plug, 160 mm: glued in, four\nscrews hold it while the glue sets', 'w'],
+], tint);
+await view(panel(710, 510, 662, 'Roller, pulled apart'), '/out/preview/joint_roller.glb', persp(g(0, 0, 2), g(-0.4, 1, 0.5), 560), [
+  [[160, 14, 21], [18, 14], 'roller tube:\n6 ft and 3 ft'],
+  [[52, 17, 16], [232, 14], 'printed plug', 'w'],
+  [[30, 1, 22.6], [424, 14], 'four of the same\naluminum strips'],
+], tint);
+document.title = 'done';
+</script></body></html>

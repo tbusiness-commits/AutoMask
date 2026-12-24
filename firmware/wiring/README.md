@@ -39,7 +39,7 @@ The P6KE27A, the 1000 uF capacitor, the A3144 sensors and the magnets on the BOM
 
 ## Where it goes and how long the cables are
 
-Screw the board to the left side tube (from the seats), on standoffs, halfway up between the two cable holes. That is about 700 mm above the bottom image edge: clear of the strut bracket, which sits 455 mm below the top edge. There is 43 mm between the wall and the screen frame. The board with heat sinks is about 25 mm high (EST), so measure it before you choose the standoffs. The brick stays outside the screen, and only its thin 24 V lead loops across the hinge.
+Screw the board to the left side tube (from the seats), on standoffs, halfway between its two cable holes. They are 145 mm apart, with the middle about 710 mm above the bottom image edge: clear of the strut bracket, which sits 455 mm below the top edge. There is 43 mm between the wall and the screen frame. The board with heat sinks is about 25 mm high (EST), so measure it before you choose the standoffs. The brick stays outside the screen, and only its thin 24 V lead loops across the hinge.
 
 | Cable | Length each | Note |
 |---|---|---|

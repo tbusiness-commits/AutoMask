@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>loading</title>
+<!-- Labeled picture of gluing up a mask bar, from the GLBs that render.py writes. tools/shot.mjs saves it as out/glueup.png. -->
+<link rel="stylesheet" href="labeled.css"><style>#page{height:495px}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><div id="page">
+<h1>Gluing up a mask bar</h1>
+<div id="sub">The bar lies on its side in 11 printed cradles, lined up on a tight string. The bow is built into the cradles.</div>
+</div>
+<script type="module">
+import {g, panel, view, persp} from './labeled.js';
+const tint = {}, set = (n, c) => { for (let i = 0; i < 60; i++) for (let j = 0; j < 8; j++) tint[`${n}_${i}_${j}`] = c; };
+set('strip', 0xb9c3cc); set('splice', 0x5f93bd); set('core', 0xd9903f); set('cradle', 0x6b7683); set('wedge', 0x8a95a1); set('string', 0xd64545);
+await view(panel(28, 92, 760, 'One cradle with the bar in it'), '/out/preview/glue_up.glb', persp(g(0, 16, 6), g(-0.55, 0.62, 1), 400), [
+  [[60, -10, 9.2], [18, 14], 'tight string through\nthe B or T slots'],
+  [[14, -3, 17.7], [288, 14], 'image edge of the bar\nagainst the fixed wall'],
+  [[0, 40, 14], [18, -10], 'a wedge pushes the\nedges onto the core'],
+  [[-60, 19, 18.7], [530, -10], 'printed core,\nstrips glued on'],
+], tint);
+const top = panel(808, 92, 564, 'From above (bow drawn much larger)');
+const n = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1], X = i => 40 + i * 48.4, bow = i => { const u = i / 10; return 26 * 3.2 * (u - 2 * u ** 3 + u ** 4); };
+const edge = d => n.map((_, i) => `${i ? 'L' : 'M'}${X(i)} ${170 - bow(i) + d}`).join('');
+top.innerHTML = `<svg viewBox="0 0 564 350" font-size="17" fill="#1d2126" style="font-family:inherit">
+<path d="${edge(0)}" fill="none" stroke="#b9c3cc" stroke-width="9"/><path d="${edge(22)}" fill="none" stroke="#d9903f" stroke-width="34"/><path d="${edge(44)}" fill="none" stroke="#b9c3cc" stroke-width="9"/>
+${n.map((k, i) => `<path d="M${X(i) - 7} ${112}V${165 - bow(i)}H${X(i) + 7}V${112}Z" fill="#6b7683"/><rect x="${X(i) - 7}" y="${220 - bow(i)}" width="14" height="30" fill="#6b7683"/><text x="${X(i)}" y="276" text-anchor="middle">${k}</text>`).join('')}
+<path d="M8 122H556" stroke="#d64545" stroke-width="2.5"/><text x="282" y="64" text-anchor="middle" fill="#a32626">string, straight</text>
+<text x="282" y="306" text-anchor="middle">cradle numbers, 252 mm apart at 113.8 in</text><text x="282" y="332" text-anchor="middle">middle 2.0 mm (bottom bar) or 1.1 mm (top bar) off straight</text></svg>`;
+document.title = 'done';
+</script></body></html>

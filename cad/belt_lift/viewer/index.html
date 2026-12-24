@@ -4,326 +4,462 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Belt-lift masking 3D model</title>
-<meta name="claude:search" content="Interactive 3D viewer of a motorized screen masking system for a 16:9 projection screen. Orbit and zoom the full assembly or a corner close-up, drag a slider or tap aspect ratio presets to move the top and bottom masks, look through the rollers and mask bars at the springs and joints inside them, and inspect each 3D printed part. Dark theater-style page with a large 3D canvas and a control panel.">
+<meta name="claude:search" content="Light browser viewer for reviewing the CAD of a motorized screen masking system for a 16:9 projection screen, copied from Fusion with every screw and strut. Orbit the assembly at two screen sizes, tap a part to see its name and size, hide or isolate parts, cut a section, measure between two points, swing the frame open, move the masks and write review notes to copy as text. Dark page with a large 3D view and a control panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0e1014;--panel:#161a21;--ink:#eceae6;--dim:#9aa0aa;--line:#2a303a;--acc:#e8543a}
+:root{color-scheme:dark;--bg:#0e1014;--panel:#161a21;--ink:#eceae6;--dim:#a3a9b3;--line:#2a303a;--acc:#e8543a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-header{padding:18px 20px 10px;max-width:1400px;margin:auto}
-h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:700}
-header p{margin:0;color:var(--dim);max-width:70ch}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;max-width:1400px;margin:auto;padding:10px 20px 24px}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#stage{position:relative;height:min(72vh,760px);min-height:380px;border-radius:10px;overflow:hidden;background:#07080a}
+header{padding:14px 20px 8px;max-width:1700px;margin:auto}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0 0 4px;font-weight:700}
+header p{margin:0;color:var(--dim);max-width:90ch;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;max-width:1700px;margin:auto;padding:8px 20px 20px;align-items:start}
+#stage{position:relative;height:calc(100vh - 120px);min-height:420px;border-radius:10px;overflow:hidden;background:#aab0b9}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
-#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dim);pointer-events:none}
-aside{background:var(--panel);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:18px}
+#stage.measure canvas{cursor:crosshair}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#22262c;font-weight:600;background:#aab0b9}
+#hint,#mread{position:absolute;left:12px;bottom:10px;font-size:14px;color:#1c2026;background:#ffffffc9;border-radius:6px;padding:4px 10px;max-width:calc(100% - 24px)}
+#hint{pointer-events:none}
+aside{background:var(--panel);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 120px);overflow:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding-inline:12px}#stage{height:58vh}aside{max-height:none}}
 h2{font-size:15px;margin:0 0 8px;font-weight:600;color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-button{font:inherit;font-size:15px;color:var(--ink);background:#20262f;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button{font:inherit;font-size:15px;color:var(--ink);background:#20262f;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-input[type=range]{width:100%;accent-color:var(--acc);height:44px}
-.big{font-size:30px;font-weight:700;line-height:1}
-.big small{font-size:15px;color:var(--dim);font-weight:400}
-label.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-label.chk input{width:20px;height:20px;accent-color:var(--acc)}
-#plist{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
-#plist button{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px}
-#plist span{color:var(--dim);font-size:13px}
-#pinfo{font-size:14px;color:var(--dim)}
-table{border-collapse:collapse;width:100%;font-size:14px}
-td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
-td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
-.ok{color:#7fd18b}.bad{color:var(--acc)}
-.note{font-size:13px;color:var(--dim)}
-#spots{display:grid;grid-template-columns:1fr 1fr}
-#insidebox[hidden]{display:none}
-.sp{color:#3fd07a}.jo{color:#6db3ea}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input[type=range]{width:100%;accent-color:var(--acc);height:40px;margin:0}
+input[type=search],textarea{width:100%;font:inherit;color:var(--ink);background:#0f1217;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+textarea{min-height:64px;resize:vertical;margin-top:8px}
+.lab{display:flex;justify-content:space-between;gap:10px;font-size:15px}.lab b{font-variant-numeric:tabular-nums}
+label.chk{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+label.chk input,summary input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.note{font-size:14px;color:var(--dim);margin:6px 0 0}
+#sel{border:1px solid var(--acc);border-radius:8px;padding:12px}
+#sel h3{margin:0 0 4px;font-size:18px;line-height:1.2}
+#sel p{margin:0 0 8px;font-size:14px;color:var(--dim)}
+#tree details{border-bottom:1px solid var(--line)}
+#tree summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}
+#tree summary::-webkit-details-marker{display:none}
+#tree summary span{margin-left:auto;color:var(--dim);font-size:14px}
+#tree .it{display:flex;align-items:center;gap:10px;padding-left:14px}
+#tree .it input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+#tree .it button{flex:1;text-align:left;background:none;border:0;padding:0 4px;min-height:38px;font-size:14px;overflow-wrap:anywhere}
+#tree .it button:hover{color:#fff;text-decoration:underline}
+#tree .it span{color:var(--dim);font-size:13px}
+#notes{margin:0;padding:0;list-style:none}#notes li{display:flex;gap:8px;align-items:start;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+#notes li div{flex:1}#notes li button{min-height:36px;padding:0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;padding-left:10px}.ok{color:#7fd18b}.bad{color:var(--acc)}
+aside>details>summary{cursor:pointer;color:var(--dim);font-weight:600;font-size:15px;min-height:32px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
 <h1>Belt-lift screen masking</h1>
-<p>Parametric model for the 113.8 in 16:9 screen (fabric wrapped on a 1x3 frame), flip-up version. Drag to orbit, scroll or pinch to zoom, right-drag to pan. Move the masks with the slider or a preset, and take off the front lids to see the mechanism in its printed box.</p>
+<p>Fusion version 13 in a light viewer, every screw and strut included. Tap a part to see what it is, hide it or look at it alone.</p>
 </header>
 <main>
-<div id="stage"><div id="load">Loading model, 0 KB</div><div id="hint">Drag to orbit · scroll to zoom · right-drag to pan</div></div>
+<div id="stage"><div id="load">Loading model, 0 KB</div><div id="hint">Drag to turn, scroll to zoom, right-drag to pan, tap a part to select it</div><div id="mread" hidden></div></div>
 <aside>
+<section id="sel" hidden>
+<h3 id="s-name"></h3><p id="s-info"></p>
+<div class="row"><button id="s-hide">Hide</button><button id="s-hideall">Hide all of these</button><button id="s-only">Show only this</button><button id="s-zoom">Zoom to it</button><button id="s-clear">Deselect</button></div>
+<textarea id="note" aria-label="Review note about the selected part" placeholder="Write a review note about this part"></textarea>
+<div class="row" style="margin-top:8px"><button id="n-add">Add note</button></div>
+</section>
+<section>
+<h2>Screen size</h2>
+<div class="row"><button id="z-113" aria-pressed="true">113.8 in, now</button><button id="z-135" aria-pressed="false">135 in, upgraded</button></div>
+<label class="chk" id="insbox" hidden><input type="checkbox" id="ins" checked> Color the added frame sections orange</label>
+</section>
 <section>
 <h2>View</h2>
-<div class="row" id="views">
-<button id="v-full" aria-pressed="true">Whole screen</button>
-<button id="v-corner" aria-pressed="false">Corner</button>
-<button id="v-side" aria-pressed="false">Side</button>
-<button id="v-inside" aria-pressed="false">Springs and joints</button>
-<button id="v-parts" aria-pressed="false">Printed parts</button>
-</div>
-</section>
-<section id="insidebox" hidden>
-<h2>Inside the rollers and bars</h2>
-<div class="row" id="spots">
-<button data-s="top" aria-pressed="false">Top spring</button>
-<button data-s="bottom" aria-pressed="false">Bottom spring</button>
-<button data-s="anchor" aria-pressed="false">Spring's inner end</button>
-<button data-s="rollerjoint" aria-pressed="false">Roller joint</button>
-<button data-s="barjoint" aria-pressed="false">Bar joints</button>
-<button data-s="barend" aria-pressed="false">Bar end</button>
-</div>
-<p class="note"><b class="sp">Green:</b> one 3 ft spring in each roller, in the right end at the top and the left end at the bottom. Its axle is held still by the corner block, so the turning roller winds it up. Same spring both times: 4.5 turns wound in at the top, 1 turn at the bottom.</p>
-<p class="note"><b class="jo">Blue:</b> the short aluminum strips behind the joints. Bars and rollers are glued up from short pieces: the bars from 36 in strips on a printed core, the rollers from 6 ft and 3 ft.</p>
-<p class="note">This view takes the front lids off and makes the rollers, fabric and bars see-through.</p>
-</section>
-<section id="maskbox">
-<h2>Mask position</h2>
-<div class="big" id="ar">1.78<small> : 1</small></div>
-<input type="range" id="slider" min="1.778" max="2.39" step="0.001" value="1.778" aria-label="Aspect ratio">
-<div class="row" id="presets"></div>
-<p class="note" id="travel"></p>
-<label class="chk"><input type="checkbox" id="showcov" checked> Show velvet front lids</label>
-<label class="chk"><input type="checkbox" id="xray"> See through the rollers and bars</label>
-<div id="flipbox">
-<h2 style="margin-top:14px">Flip up</h2>
-<div class="big" id="flipdeg">0<small> deg</small></div>
-<input type="range" id="flip" min="0" max="90" step="1" value="0" aria-label="Flip-up angle">
-<p class="note">The screen, masks and printed box ride on a ring of aluminum tube, hinged at the top. Only the wall ledger and its half of the hinges stay put. The gas struts and latches are not drawn.</p>
-</div>
-<label class="chk"><input type="checkbox" id="showframe" checked> Show screen and frame</label>
-</section>
-<section id="partbox" hidden>
-<h2>Printed parts, in print orientation</h2>
-<div id="plist"></div>
-<p id="pinfo"></p>
+<div class="row" id="views"><button data-v="full">Whole</button><button data-v="front">Front</button><button data-v="back">Back</button><button data-v="right">Side</button><button data-v="top">Top</button><button data-v="corner">Corner</button><button data-v="strut">Hinge and strut</button><button data-v="roller">In the roller</button><button data-v="bar">In the mask bar</button></div>
+<div class="row" style="margin-top:8px"><button id="all">Show all parts</button><button id="lids" aria-pressed="false">Front lids off</button><button id="undo" disabled>Undo hide</button></div>
 </section>
 <section>
-<h2>Design check at 113.8 in</h2>
-<table id="checks"></table>
+<h2>Move it</h2>
+<div class="lab"><label for="mb">Bottom mask</label><b id="mb-v"></b></div><input type="range" id="mb" min="0" max="293" step="0.1" value="0">
+<div class="lab"><label for="mt">Top mask</label><b id="mt-v"></b></div><input type="range" id="mt" min="0" max="293" step="0.1" value="0">
+<label class="chk"><input type="checkbox" id="link" checked> Move both masks together</label>
+<div class="row"><button id="m-park">Parked</button><button id="m-scope">2.39:1</button><button id="m-max">Full travel</button></div>
+<div class="lab" style="margin-top:12px"><label for="sw">Swing open</label><b id="sw-v"></b></div><input type="range" id="sw" min="0" max="60" step="0.5" value="0">
 </section>
+<section>
+<h2>Section cut</h2>
+<div class="row" id="cut"><button data-a="" aria-pressed="true">Off</button><button data-a="x" aria-pressed="false">Side to side</button><button data-a="y" aria-pressed="false">Front to back</button><button data-a="z" aria-pressed="false">Up and down</button></div>
+<div id="cutbox" hidden><div class="lab" style="margin-top:8px"><label for="cutpos">Position</label><b id="cut-v"></b></div><input type="range" id="cutpos" min="0" max="1" step="0.1">
+<div class="row"><button id="cut-l">Back 1 mm</button><button id="cut-r">Forward 1 mm</button><button id="cut-flip">Flip side</button><button id="cut-sel" disabled>Through selected part</button></div></div>
+</section>
+<section>
+<h2>Measure</h2>
+<div class="row"><button id="meas" aria-pressed="false">Measure between two points</button></div>
+<p class="note">Points snap to a corner or edge point when you tap close to one.</p>
+</section>
+<section>
+<h2>Parts</h2>
+<input type="search" id="find" placeholder="Find a part, such as M4 or hinge" aria-label="Find a part">
+<div id="tree"></div>
+</section>
+<section>
+<h2>Review notes</h2>
+<ul id="notes"></ul><p class="note" id="nonotes">Select a part and write a note. Notes stay in this browser until you delete them.</p>
+<div class="row" style="margin-top:8px"><button id="n-copy" disabled>Copy as text</button></div>
+</section>
+<section>
+<h2>Drawing</h2>
+<label class="chk"><input type="checkbox" id="edges" checked> Edge lines</label>
+<label class="chk"><input type="checkbox" id="fab" checked> Fabric between roller and bar (not in Fusion)</label>
+<label class="chk"><input type="checkbox" id="lite"> Lighter graphics, for a slow laptop</label>
+</section>
+<details><summary>What this leaves out</summary>
+<p class="note">Shapes are meshes for looking and measuring: curves are drawn as short flats (up to about 0.2 mm off), and there are no sketches, features or parameters to edit. The shoe springs are coarser still. Only the two sizes above are here. The added box sections and lids at 135 in come from the source CAD and match Fusion's size and volume.</p>
+<p class="note">Not modeled in Fusion either: wiring, controller, latches, stop chain, lag screws, velvet, and the fabric between roller and bar, which this page draws itself. Roller springs are plain sleeves. The belts don't move along their loop.</p></details>
+<details><summary>Design check at <span id="ck-size"></span></summary><table id="checks"></table></details>
 </aside>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Same axes as the Fusion file, in mm: x to the right seen from the seats, y toward the wall, z up.
+const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const stage = $('stage');
-let loaded = 0;
-const progress = n => { loaded += n; $('load').textContent = `Loading model, ${Math.round(loaded / 1024)} KB`; };
 
-async function getBuf(url) {
-  const r = await fetch(url);
-  const rd = r.body.getReader(); const chunks = []; let len = 0;
-  for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); len += value.length; progress(value.length); }
-  const out = new Uint8Array(len); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
-  const b64 = JSON.parse(new TextDecoder().decode(out)).glb_base64;
-  const bin = atob(b64), u = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  return u.buffer;
+// ---------- files
+let kb = 0;
+async function getJson(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const rd = r.body.getReader(), out = [];
+  for (;;) { const {done, value} = await rd.read(); if (done) break; out.push(value); kb += value.length / 1024; const l = $('load'); if (l) l.textContent = `Loading model, ${Math.round(kb)} KB`; }
+  return JSON.parse(await new Blob(out).text());
 }
-const loader = new GLTFLoader();
-const glb = async url => (await loader.parseAsync(await getBuf(url), '')).scene;
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 
-const renderer = new THREE.WebGLRenderer({antialias: true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-stage.appendChild(renderer.domElement);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x07080a);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 2.0));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-2000, 3000, -4000); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(3000, 1000, 3000); scene.add(fill);
-const camera = new THREE.PerspectiveCamera(35, 1, 5, 40000);
+// ---------- scene
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xaab0b9);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777d88, 1.9));
+const camera = new THREE.PerspectiveCamera(35, 1, 5, 40000); camera.up.set(0, 0, 1);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); camera.add(sun); sun.position.set(-0.5, 0.8, 1); scene.add(camera); camera.add(sun.target); sun.target.position.set(0, 0, -1);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-
+let dirty = true; const draw = () => { dirty = true; };
+controls.addEventListener('change', draw);
+let lite = false;
 function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setPixelRatio(lite ? 1 : Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw();
 }
 const ro = new ResizeObserver(resize); ro.observe(stage);
 
-const matte = root => root.traverse(o => {
-  if (o.isMesh) { const m = o.material; if ('metalness' in m) { m.metalness = 0.05; m.roughness = 0.7; } m.side = THREE.DoubleSide; }
+// ---------- part families
+const FAM = [
+  ['Front lids', /^Lid /], ['Box sections', /^Box /], ['Ring, hinge and struts', /^(Ring tube|Tube plug|Corner brace|Hinge arm|Piano|Gas strut|Ball bracket|Strut wall)/],
+  ['Screen and wall board', /^(Screen f|Wall ledger)/], ['Drive', /^(Motor|Drive pulley|Idler|GT2|V-slot|Corner block|Bumper|693|Hall|Magnet)/],
+  ['Masks', /^(Bar |Strip|Carriage|Slide shoe)/], ['Rollers', /^(Roller|Axle ring|Fabric|Spring anchor|608|M8|Small washer)/], ['Screws and nuts', /./]];
+const family = n => FAM.findIndex(f => f[1].test(n));
+const SMALL = FAM.length - 1;
+const color = r => r.name === 'Screen fabric' ? 0xf1f1ee : /^Fabric/.test(r.name) ? 0x24262b : /^Lid/.test(r.name) ? 0x34373e
+  : ({'Plastic - Matte (Black)': 0x4d535e, 'Powder Coat (Black)': 0x3a3e46, 'Plastic - Matte (Gray)': 0x7892b4, 'Plastic - Matte (Red)': 0xc0392f, 'Plastic - Matte (Yellow)': 0xe2a520,
+    'Pine': 0xc9a06a, 'Aluminum - Satin': 0xc9ced4, 'Steel - Satin': 0x8f959d}[r.app] ?? 0x999999);
+
+// The inside of a solid only shows where the section cuts it, so back faces are painted flat with a hatch.
+const cutPlane = new THREE.Plane(V(-1, 0, 0), 0);
+function material(hex) {
+  const m = new THREE.MeshStandardMaterial({color: hex, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+    if (!gl_FrontFacing) { float k = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 9.0)); vec3 c = mix(diffuse, vec3(1.0, 0.72, 0.45), 0.55); gl_FragColor = vec4(mix(c, c * 0.72, k), 1.0); }`); };
+  if (hex === 0xf1f1ee) m.polygonOffsetFactor = m.polygonOffsetUnits = -2;  // thin fabric: the frame's edge lines must stay behind it
+  return m;
+}
+const mats = new Map(), mat = hex => mats.get(hex) || mats.set(hex, material(hex)).get(hex);
+const ORANGE = 0xf08a24, lineMat = new THREE.LineBasicMaterial({color: 0x15171b, transparent: true, opacity: 0.75});
+
+function shape(r) {
+  const p = new Uint16Array(bytes(r.p)), nn = new Int8Array(bytes(r.n)), n = p.length / 3, P = new Float32Array(p.length), N = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i++) { const k = i % 3; P[i] = r.lo[k] + p[i] / 65535 * (r.hi[k] - r.lo[k]); N[i] = nn[i] / 127; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(r.i)), 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+  return {name: r.name, geo: g, vol: r.vol, mat: r.mat, hex: color(r), fam: family(r.name), size: r.hi.map((h, k) => h - r.lo[k])};
+}
+const edgesOf = s => s.edges ??= /spring/i.test(s.name) ? new THREE.BufferGeometry() : new THREE.EdgesGeometry(s.geo, 28);
+
+// ---------- moving groups. state: bottom and top mask travel, swing in degrees
+const state = {b: 0, t: 0, s: 0};
+const GROUPS = ['Wall side:1', 'Screen assembly:1', 'Mask bar:1', 'Mask bar:2', 'Roller:1', 'Roller:2', 'Drive pulley 20T:1', 'Drive pulley 20T:2', 'Drive pulley 20T:3', 'Drive pulley 20T:4',
+  'Idler 20T:1', 'Idler 20T:2', 'Idler 20T:3', 'Idler 20T:4', 'Gas strut body:1', 'Gas strut rod:1', 'Gas strut body:4', 'Gas strut rod:4'];
+const about = (axis, c, a) => new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).multiply(new THREE.Matrix4().makeRotationAxis(axis, a)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+const HINGE_Y = 40.1, FAB_R = 166.5044, X = V(1, 0, 0), Y = V(0, 1, 0);
+let size = null;                                                            // the loaded screen size
+function groupMatrix(name, st, m = size) {
+  if (name === 'Wall side:1') return new THREE.Matrix4();
+  const swing = about(X, V(0, m.hinge.y, m.hinge.z), -st.s * Math.PI / 180);
+  const move = z => swing.multiply(new THREE.Matrix4().makeTranslation(0, 0, z));
+  const spin = (axis, a) => swing.multiply(about(axis, m.org[name], a));
+  const [kind, no] = [name.split(':')[0], +name.split(':')[1]];
+  if (kind === 'Mask bar') return move(no === 1 ? st.b : -st.t);
+  if (kind === 'Roller') return spin(X, (no === 1 ? -st.b : st.t) / FAB_R * 2 * Math.PI);
+  if (/pulley|Idler/.test(kind)) return spin(Y, (no < 3 ? st.b : st.t) / 40 * 2 * Math.PI * (no === 1 || no === 4 ? 1 : -1));
+  if (/strut/.test(kind)) {                                                 // wall ball stays, the other one rides on the frame
+    const a = m.org['Gas strut body:' + no], b0 = m.org['Gas strut rod:' + no], b = b0.clone().applyMatrix4(swing);
+    const q = new THREE.Quaternion().setFromUnitVectors(a.clone().sub(b0).setX(0).normalize(), a.clone().sub(b).setX(0).normalize());
+    const to = /body/.test(kind) ? a : b, from = /body/.test(kind) ? a : b0;
+    return new THREE.Matrix4().makeTranslation(to.x, to.y, to.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z));
+  }
+  return swing;
+}
+
+// ---------- one screen size: parts by group and shape, drawn as instances
+const world = new THREE.Group(); scene.add(world);
+const loaded = {}, hidden = new Set(); let base, checks, insOn = true;
+async function load(id) {
+  if (loaded[id]) return loaded[id];
+  const places = await getJson(`place_${id}.json`); let shapes = base;
+  if (id === '135') { shapes = new Map(base); for (const r of await getJson('shapes_135.json')) shapes.set(r.name, shape(r)); }
+  const meta = checks[id === '113' ? 0 : 1], m = {id, W: meta.W, H: meta.H, meta, hinge: V(0, HINGE_Y, meta.z_hinge), org: {}, parts: [], batches: [], groups: {}, root: new THREE.Group()};
+  for (const g of GROUPS) { m.groups[g] = new THREE.Group(); m.groups[g].matrixAutoUpdate = false; m.root.add(m.groups[g]); }
+  const by = new Map();
+  for (const [name, path, ...a] of places) {
+    const M = new THREE.Matrix4().set(...a, 0, 0, 0, 1), top = path.split('+')[0], s = shapes.get(name), key = top + '|' + name;
+    const p = {id: m.parts.length, name, path, top, s, M, key: path.replace(/:\d+/g, ''), insert: /insert/i.test(path)}; m.parts.push(p);
+    if (/^(Roller|Drive|Idler|Gas)/.test(top) && !m.org[top]) m.org[top] = null;
+    if (!by.has(key)) by.set(key, {s, top, parts: []}); by.get(key).parts.push(p);
+  }
+  const W = m.W, H = m.H;
+  Object.assign(m.org, {'Roller:1': V(0, 18, -33), 'Roller:2': V(0, 18, H + 33)});
+  [[1, 46, 371.4, -48.6], [2, -W - 46, 371.4, -48.6], [3, 46, H - 371.4, H + 48.6], [4, -W - 46, H - 371.4, H + 48.6]].forEach(([n, x, p, i]) => { m.org['Drive pulley 20T:' + n] = V(x, -17.35, p); m.org['Idler 20T:' + n] = V(x, -17.35, i); });
+  for (const n of [1, 4]) for (const k of ['body', 'rod']) { const p = m.parts.find(q => q.top === `Gas strut ${k}:${n}`); m.org[p.top] = new THREE.Vector3().setFromMatrixPosition(p.M); }
+  for (const b of by.values()) {
+    const n = b.parts.length;
+    b.mesh = new THREE.InstancedMesh(b.s.geo, mat(b.s.hex), n);
+    // an InstancedMesh told to draw lines: one draw call for the edges of all copies
+    b.lines = new THREE.InstancedMesh(edgesOf(b.s), lineMat, n); Object.assign(b.lines, {isMesh: false, isLine: true, isLineSegments: true, raycast() {}});
+    b.mesh.userData.b = b; b.mesh.frustumCulled = b.lines.frustumCulled = false; b.shown = [];
+    m.groups[b.top].add(b.mesh, b.lines); m.batches.push(b);
+  }
+  // fabric from the roll up to the bar: Fusion has only the roll
+  m.fab = [0, 1].map(() => { const q = new THREE.Mesh(new THREE.BoxGeometry(W + 38, 0.6, 1), mat(0x24262b)); m.groups['Screen assembly:1'].add(q); return q; });
+  return loaded[id] = m;
+}
+function refresh() {                                                        // redo the instance lists after a hide
+  for (const b of size.batches) {
+    b.shown = b.parts.filter(p => !hidden.has(pid(p)));
+    b.shown.forEach((p, k) => { b.mesh.setMatrixAt(k, p.M); b.lines.setMatrixAt(k, p.M); });
+    b.mesh.count = b.lines.count = b.shown.length; b.mesh.visible = b.shown.length > 0;
+    b.lines.visible = b.mesh.visible && $('edges').checked && !(lite && b.s.fam === SMALL);
+    b.mesh.instanceMatrix.needsUpdate = b.lines.instanceMatrix.needsUpdate = true; b.mesh.boundingSphere = null;
+    b.mesh.material = mat(size.id === '135' && insOn && b.parts[0].insert && /insert/.test(b.s.name) ? ORANGE : b.s.hex);
+  }
+  $('undo').disabled = !past.length; $('lids').setAttribute('aria-pressed', size.parts.filter(p => p.s.fam === 0).every(p => hidden.has(pid(p))));
+  tree(); marks(); draw();
+}
+const pid = p => p.path;
+const past = [];
+function setHidden(fn) { partial = false; past.push([...hidden]); if (past.length > 50) past.shift(); fn(); if (sel && hidden.has(pid(sel))) select(null); refresh(); }
+
+function pose() {
+  for (const [n, g] of Object.entries(size.groups)) { g.matrix.copy(groupMatrix(n, state)); g.matrixWorldNeedsUpdate = true; }
+  size.fab.forEach((q, k) => { const d = k ? state.t : state.b, z0 = -33, z1 = -46.1 + d, h = z1 - z0; q.visible = h > 1 && $('fab').checked; if (!q.visible) return; q.scale.z = h; const z = (z0 + z1) / 2; q.position.set(-size.W / 2, -8.7, k ? size.H - z : z); });
+  $('mb-v').textContent = state.b.toFixed(1) + ' mm'; $('mt-v').textContent = state.t.toFixed(1) + ' mm'; $('sw-v').textContent = state.s + ' deg';
+  $('mb').value = state.b; $('mt').value = state.t; $('sw').value = state.s;
+  world.updateMatrixWorld(true); marks(); draw();
+}
+
+// ---------- selecting
+let sel = null; const selMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: 0xe8543a, emissive: 0x7a1f0e, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}));
+selMesh.matrixAutoUpdate = false; selMesh.raycast = () => {};
+const fmt = v => v >= 100 ? v.toFixed(1) : v.toFixed(2);
+const count = p => size.parts.filter(q => q.name === p.name).length;
+function select(p) {
+  sel = p; $('sel').hidden = !p; $('cut-sel').disabled = !p; selMesh.removeFromParent();
+  if (p) {
+    selMesh.geometry = p.s.geo; selMesh.matrix.copy(p.M); size.groups[p.top].add(selMesh); selMesh.updateMatrixWorld(true);
+    const n = count(p), d = p.s.size.slice().sort((a, b) => b - a);
+    $('s-name').textContent = p.name;
+    $('s-info').textContent = `${n === 1 ? 'One' : n} in the assembly at this size. ${d.map(fmt).join(' x ')} mm (${d.map(v => (v / 25.4).toFixed(2)).join(' x ')} in), ${(p.s.vol / 1000).toFixed(p.s.vol < 1e4 ? 2 : 1)} cm³. In Fusion: ${p.path.split('+').map(s => s.replace(/:\d+$/, '')).join(' › ')}`;
+    $('s-hideall').hidden = n === 1; $('s-hideall').textContent = `Hide all ${n}`;
+    const o = {}; try { $('note').value = localStorage['bl-draft-' + p.name] || ''; } catch { $('note').value = ''; }
+  }
+  draw();
+}
+const ray = new THREE.Raycaster(), planes = () => cut.axis ? [cutPlane] : [];
+function hitAt(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+  return ray.intersectObjects(size.batches.filter(b => b.mesh.visible).map(b => b.mesh), false).find(h => planes().every(p => p.distanceToPoint(h.point) >= 0));
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const h = hitAt(e); if (measuring) { if (h) addPoint(h, e); return; }
+  select(h ? h.object.userData.b.shown[h.instanceId] : null); if (sel && innerWidth > 900) $('sel').scrollIntoView({block: 'nearest'});
 });
 
-// model coords (x along width, y toward audience, z up) -> glTF (x, z, -y)
-const g = (x, y, z) => new THREE.Vector3(x, z, -y);
-
-const [meta, stat, mb, mt, parts, cov, fixed] = await Promise.all([
-  fetch('model.json').then(r => r.json()), glb('static.json'), glb('move_bottom.json'), glb('move_top.json'), glb('parts.json'), glb('covers.json'), glb('fixed.json')]);
-$('load').remove();
-[stat, mb, mt, parts, cov, fixed].forEach(matte);
-const W = meta.W, H = meta.H;
-const assy = new THREE.Group(); assy.add(stat, mb, mt, cov);
-// flip-up: everything but the wall ledger turns about the hinge line (model x axis)
-const pivot = g(0, meta.y_pivot, meta.z_pivot);
-const swingG = new THREE.Group(); swingG.position.copy(pivot); assy.position.copy(pivot).negate();
-swingG.add(assy); const world = new THREE.Group(); world.add(swingG, fixed); scene.add(world);
-if (!meta.flip) { $('flipbox').hidden = true; fixed.visible = false; }
-function setFlip(d) {
-  $('flip').value = d; swingG.rotation.x = d * Math.PI / 180;
-  $('flipdeg').innerHTML = `${d}<small> deg</small>`;
-}
-$('flip').addEventListener('input', e => setFlip(+e.target.value));
-const frameNodes = []; stat.traverse(o => { if (o.name === 'frame' || o.name === 'screen') frameNodes.push(o); });
-// the screen frame's inner edges are nearly edge-on to the camera and would show through the 0.6 mm screen as dashes
-frameNodes.filter(o => o.name === 'frame').forEach(f => f.traverse(o => {
-  if (o.isMesh) Object.assign(o.material, {polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
-}));
-
-// fabric: roll plus the drop up to the bar, drawn here so it can follow the bar
-const fabMat = new THREE.MeshStandardMaterial({color: 0x111114, roughness: 1, side: THREE.DoubleSide});
-const fabW = W - 2 * meta.x_tube0 - 2;
-function fabricSet(top) {
-  const grp = new THREE.Group();
-  const roll = new THREE.Mesh(new THREE.CylinderGeometry(meta.roll_r, meta.roll_r, fabW, 48, 1, true), fabMat);
-  roll.rotation.z = Math.PI / 2;
-  roll.position.copy(g(W / 2, meta.y_roller, top ? H - meta.z_roller : meta.z_roller));
-  const drop = new THREE.Mesh(new THREE.PlaneGeometry(fabW, 1), fabMat);
-  grp.add(roll, drop); assy.add(grp);
-  return d => {
-    const z0 = meta.z_roller, z1 = meta.bar_bottom_park + d;
-    const h = Math.max(z1 - z0, 1), zc = (z0 + z1) / 2;
-    drop.visible = z1 > z0 + 1;   // at park the bar sits in front of the roll
-    drop.scale.y = h;
-    drop.position.copy(g(W / 2, meta.y_fab, top ? H - zc : zc));
-  };
-}
-const fabBottom = fabricSet(false), fabTop = fabricSet(true);
-
-// roller springs, drawn here: 150 coils would make a big download. Both are right-hand wound
-class Coil extends THREE.Curve {
-  constructor(x0, x1, y, z) { super(); Object.assign(this, {x0, x1, y, z}); }
-  getPoint(t, out = new THREE.Vector3()) {
-    const a = 2 * Math.PI * meta.spring.coils * t;
-    return out.copy(g(this.x0 + (this.x1 - this.x0) * t, this.y + meta.spring.r * Math.cos(a), this.z + meta.spring.r * Math.sin(a)));
+// ---------- measuring. Points are kept on their part, so they follow it when it moves
+let measuring = false, pts = []; const mg = new THREE.Group(); scene.add(mg);
+const dotMat = new THREE.SpriteMaterial({color: 0xd4002a, depthTest: false, sizeAttenuation: false});
+const mline = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0xd4002a, depthTest: false})); mline.renderOrder = 9; mline.frustumCulled = false; mline.raycast = () => {};
+const dots = [0, 1].map(() => { const s = new THREE.Sprite(dotMat); s.scale.setScalar(0.012); s.renderOrder = 10; s.raycast = () => {}; return s; }); mg.add(mline, ...dots);
+function addPoint(h, e) {
+  const b = h.object.userData.b, p = b.shown[h.instanceId], M = b.mesh.matrixWorld.clone().multiply(p.M), pos = b.s.geo.attributes.position, r = renderer.domElement.getBoundingClientRect();
+  let best = null, bd = 14;
+  for (const i of [h.face.a, h.face.b, h.face.c]) {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i), q = v.clone().applyMatrix4(M); if (!planes().every(k => k.distanceToPoint(q) >= -0.01)) continue;
+    const c = q.clone().project(camera), d = Math.hypot((c.x + 1) / 2 * r.width + r.left - e.clientX, (1 - c.y) / 2 * r.height + r.top - e.clientY); if (d < bd) { bd = d; best = v; }
   }
-  getPointAt(t, out) { return this.getPoint(t, out); }          // even along the length already
-  getTangentAt(t, out) { return this.getTangent(t, out); }
+  if (pts.length > 1) pts = [];
+  pts.push({p, v: best || h.point.clone().applyMatrix4(M.invert()), snap: !!best}); marks(); draw();
 }
-const springs = new THREE.Group(); assy.add(springs);
-for (const top of [false, true]) {
-  const {x0, x1, wire, coils} = meta.spring;
-  const c = new Coil(top ? x0 : W - x1, top ? x1 : W - x0, meta.y_roller, top ? H - meta.z_roller : meta.z_roller);
-  springs.add(new THREE.Mesh(new THREE.TubeGeometry(c, coils * 20, wire, 6), new THREE.MeshStandardMaterial({color: 0x1fd06a, roughness: 0.6})));
+function marks() {
+  const w = pts.map(q => q.v.clone().applyMatrix4(q.p.M).applyMatrix4(size.groups[q.p.top].matrixWorld));
+  dots.forEach((d, i) => { d.visible = i < w.length; if (w[i]) d.position.copy(w[i]); }); mline.visible = w.length > 1;
+  const r = $('mread'); r.hidden = !measuring; $('hint').hidden = measuring;
+  if (w.length > 1) {
+    mline.geometry.setFromPoints(w); const d = w[1].clone().sub(w[0]);
+    r.textContent = `${d.length().toFixed(2)} mm (${(d.length() / 25.4).toFixed(3)} in). Across ${Math.abs(d.x).toFixed(2)}, depth ${Math.abs(d.y).toFixed(2)}, height ${Math.abs(d.z).toFixed(2)} mm. ${pts[0].p.name} to ${pts[1].p.name}${pts.every(q => q.snap) ? '' : ', at least one point is not on a corner'}`;
+  } else r.textContent = w.length ? 'Tap the second point' : 'Tap the first point';
 }
-// see-through rollers, fabric and bars
-const shells = [fabMat], strips = [];
-[stat, mb, mt].forEach(r => r.traverse(o => {
-  let n = o; while (n && !/^[bt]_/.test(n.name)) n = n.parent;
-  if (!o.isMesh || !n) return;
-  const has = r => r.test(n.name);
-  if (has(/bar_splice|joint_strips/)) { o.material = o.material.clone(); o.material.color.set(0x5f93bd); o.material.emissive.set(0x5f93bd).multiplyScalar(0.35); }
-  if (has(/hem_bar/)) { o.material = o.material.clone(); strips.push([o.material, o.material.color.getHex()]); }
-  if (has(/roller_tube|roller_joint$|bar_core|roller_plug|axle_ring|bar_shoe/)) { o.material = o.material.clone(); shells.push(o.material); }
-}));
-function setXray(on) {
-  $('xray').checked = on;
-  shells.forEach(m => { m.transparent = on; m.opacity = on ? 0.16 : 1; m.depthWrite = !on; m.needsUpdate = true; });
-  strips.forEach(([m, c]) => m.color.setHex(on ? 0xb9c3cc : c));
-}
-$('xray').addEventListener('change', e => setXray(e.target.checked));
+$('meas').onclick = () => { measuring = !measuring; pts = []; $('meas').setAttribute('aria-pressed', measuring); stage.classList.toggle('measure', measuring); marks(); draw(); };
 
-// masks
-const ratio = ar => ar <= 1.7781 ? 0 : (H - W / ar) / 2 + meta.park_gap + meta.overlap;
-let cur = 0, target = 0, anim = null;
-function place(d) {
-  cur = d;
-  mb.position.y = d; mt.position.y = -d;
-  fabBottom(d); fabTop(d);
+// ---------- section cut
+const cut = {axis: '', pos: {}, flip: {x: false, y: false, z: false}};
+const range = a => ({x: [-size.W - 80, 80], y: [-60, 70], z: [-70, size.H + 165]}[a]);
+function setCut(a, pos) {
+  cut.axis = a; for (const b of $('cut').children) b.setAttribute('aria-pressed', b.dataset.a === a); $('cutbox').hidden = !a;
+  if (a) {
+    let [lo, hi] = range(a); if (state.s && a !== 'x') { lo = a === 'y' ? -1700 : lo; }
+    const p = Math.min(hi, Math.max(lo, pos ?? cut.pos[a] ?? {x: -100, y: 0, z: size.H / 2}[a])); cut.pos[a] = p;
+    Object.assign($('cutpos'), {min: lo, max: hi}); $('cutpos').value = p;
+    $('cut-v').textContent = a === 'x' ? `${(-p).toFixed(1)} mm from the right image edge` : a === 'y' ? `${Math.abs(p).toFixed(1)} mm ${p < 0 ? 'in front of' : 'behind'} the screen face` : `${p.toFixed(1)} mm above the image's bottom edge`;
+    const s = (a === 'z' ? -1 : a === 'y' ? 1 : -1) * (cut.flip[a] ? -1 : 1), n = {x: V(s, 0, 0), y: V(0, s, 0), z: V(0, 0, s)}[a];
+    cutPlane.set(n, -s * p);
+  }
+  renderer.clippingPlanes = planes(); draw();
 }
-function setAr(ar, smooth) {
-  $('ar').innerHTML = `${ar.toFixed(2)}<small> : 1</small>`;
-  $('slider').value = ar;
-  target = ratio(ar);
-  $('travel').textContent = `Each mask ${target.toFixed(1)} mm in from park (max ${meta.travel_max.toFixed(0)} mm on the 400 mm track).`;
-  if (!smooth || matchMedia('(prefers-reduced-motion: reduce)').matches) { place(target); anim = null; return; }
-  anim = {from: cur, to: target, t0: performance.now(), dur: 2440 * Math.abs(target - cur) / 220.5 + 200};
-}
-const presets = [1.78, 1.85, 2.0, 2.2, 2.35, 2.39];
-$('presets').innerHTML = presets.map(a => `<button data-ar="${a}">${a.toFixed(2)}</button>`).join('');
-$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAr(+b.dataset.ar, true); });
-$('slider').addEventListener('input', e => setAr(+e.target.value, false));
-function setLids(on) { $('showcov').checked = on; cov.visible = on; }
-$('showcov').addEventListener('change', e => setLids(e.target.checked));
-$('showframe').addEventListener('change', e => frameNodes.forEach(n => n.visible = e.target.checked));
+$('cut').onclick = e => { const b = e.target.closest('button'); if (b) setCut(b.dataset.a); };
+$('cutpos').oninput = e => setCut(cut.axis, +e.target.value);
+$('cut-l').onclick = () => setCut(cut.axis, cut.pos[cut.axis] - 1); $('cut-r').onclick = () => setCut(cut.axis, cut.pos[cut.axis] + 1);
+$('cut-flip').onclick = () => { cut.flip[cut.axis] = !cut.flip[cut.axis]; setCut(cut.axis); };
+const boxOf = p => p.s.geo.boundingBox.clone().applyMatrix4(size.groups[p.top].matrixWorld.clone().multiply(p.M));
+$('cut-sel').onclick = () => { if (!sel) return; const c = boxOf(sel).getCenter(V(0, 0, 0)); setCut(cut.axis, c[cut.axis] + 0.01);
+  look(c, cutPlane.normal.clone().negate().add(cut.axis === 'z' ? V(0.15, -0.4, 0) : V(0.12, -0.12, 0.15)), Math.min(1500, Math.max(400, boxOf(sel).getSize(V(0, 0, 0)).length()))); };
 
-// printed parts
-const pbox = new THREE.Group(); scene.add(pbox); pbox.visible = false;
-const pmap = {}; const pnames = new Set(meta.parts.map(p => p.name));
-parts.traverse(o => { if (pnames.has(o.name) && !pmap[o.name]) pmap[o.name] = o; });
-pbox.add(parts);
-let selPart = meta.parts[0].name;
-$('plist').innerHTML = meta.parts.map(p => `<button data-p="${esc(p.name)}" aria-pressed="false">${esc(p.name.replace(/_/g, ' '))}<span>x${p.qty} ${esc(p.mat)}</span></button>`).join('');
-$('plist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showPart(b.dataset.p); });
-function showPart(name) {
-  selPart = name;
-  for (const [k, n] of Object.entries(pmap)) n.visible = k === name;
-  document.querySelectorAll('#plist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === name));
-  const p = meta.parts.find(q => q.name === name);
-  $('pinfo').textContent = `${p.qty} needed, ${p.mat}, ${p.size} mm as printed. ${p.note}.`;
-  const box = new THREE.Box3().setFromObject(pmap[name]);
-  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
-  frame(c, new THREE.Vector3(1, 0.8, 1.2), r * 1.4);
-}
-
-function frame(c, dir, dist) {
-  controls.target.copy(c);
-  camera.position.copy(c).add(dir.clone().normalize().multiplyScalar(dist));
-  camera.near = dist / 100; camera.far = dist * 50; camera.updateProjectionMatrix();
-  controls.update();
-}
-const views = {
-  full: () => frame(g(W / 2, 0, H / 2), g(0.25, 1, 0.2), 5200),
-  corner: () => frame(g(-90, 10, 60), g(-0.8, 1.2, 0.45), 1000),
-  side: () => frame(g(0, 600, H / 2), g(-1, 0.35, 0.12), 5200),
-  inside: () => { setLids(false); setXray(true); setFlip(0); setAr(2.0, true); showSpot(selSpot); },
-  parts: () => showPart(selPart),
+// ---------- camera
+function look(c, dir, d) { controls.target.copy(c); camera.position.copy(c).addScaledVector(dir.clone().normalize(), d); camera.near = Math.max(1, d / 200); camera.far = d * 20 + 9000; camera.updateProjectionMatrix(); controls.update(); draw(); }
+controls.addEventListener('change', () => { const d = camera.position.distanceTo(controls.target), n = Math.max(0.5, d / 200); if (Math.abs(n / camera.near - 1) > 0.2) { camera.near = n; camera.far = d * 20 + 9000; camera.updateProjectionMatrix(); } });
+const fit = (w, h) => Math.max(h, w / camera.aspect) / 2 / Math.tan(camera.fov * Math.PI / 360) * 1.2;
+const only = test => setHidden(() => { hidden.clear(); size.parts.forEach(p => { if (!test(p)) hidden.add(pid(p)); }); });
+const VIEWS = {
+  full: () => look(V(-size.W / 2, 0, size.H / 2 + 30), V(0.35, -1, 0.22), fit(size.W * 1.08, size.H * 1.25)),
+  front: () => look(V(-size.W / 2, 0, size.H / 2 + 30), V(0, -1, 0), fit(size.W * 1.08, size.H * 1.2)),
+  back: () => look(V(-size.W / 2, 0, size.H / 2 + 30), V(0.0001, 1, 0), fit(size.W * 1.08, size.H * 1.2)),
+  right: () => look(V(0, 0, size.H / 2 + 30), V(1, 0, 0), fit(400, size.H * 1.2)),
+  top: () => look(V(-size.W / 2, 0, size.H), V(0, -0.001, 1), fit(size.W * 1.08, 400)),
+  corner: () => { only(p => p.s.fam !== 0); look(V(-70, 0, 110), V(-0.45, -1, 0.3), 900); },
+  strut: () => look(V(-90, 20, size.H - 160), V(-0.8, 1, 0.25), 1500),
+  roller: () => { only(p => /^Roller:/.test(p.top) && !/^(Roller tube|Fabric)/.test(p.name) || /Roller axle|Axle/.test(p.path) || /^(Roller spring|Spring anchor|M8|608|Small washer)/.test(p.name)); look(V(-300, 18, size.H + 33), V(0.25, -1, 0.35), 1300); },
+  bar: () => { only(p => p.top === 'Mask bar:1' && !/^Strip (full|short)/.test(p.name)); look(V(-350, -17, state.b - 10), V(0.2, -1, 0.35), 1300); },
 };
-// close-ups of the springs and the joints
-let selSpot = 'top';
-const spots = {
-  top: () => frame(g(60, meta.y_roller, H - meta.z_roller - 8), g(0.12, 1, 0.3), 700),
-  bottom: () => frame(g(W - 60, meta.y_roller, meta.z_roller + 8), g(-0.12, 1, 0.3), 700),
-  anchor: () => frame(g(meta.spring.x1, meta.y_roller, H - meta.z_roller), g(0.12, 1, 0.3), 560),
-  rollerjoint: () => frame(g(W - meta.x_tube0 - meta.joints.roller, meta.y_roller, meta.z_roller), g(-0.12, 1, 0.3), 560),
-  barjoint: () => frame(g(meta.joints.bar, 10, meta.bar_bottom_park + target + 19), g(-0.12, 1, 0.3), 700),
-  barend: () => frame(g(20, 10, meta.bar_bottom_park + target + 19), g(-0.12, 1, 0.3), 480),
+$('views').onclick = e => { const b = e.target.closest('button'); if (b) view(b.dataset.v); };
+let partial = false;                                                        // the inside views hide parts, the others bring them back
+function view(v) { if (partial) setHidden(() => hidden.clear()); VIEWS[v](); partial = ['corner', 'roller', 'bar'].includes(v); }
+function zoomTo(p) { const b = boxOf(p), s = b.getSize(V(0, 0, 0)).length(); look(b.getCenter(V(0, 0, 0)), camera.position.clone().sub(controls.target), Math.max(s * 1.9, 25)); }
+
+// ---------- hide and show
+$('s-hide').onclick = () => { const p = sel; setHidden(() => hidden.add(pid(p))); };
+$('s-hideall').onclick = () => { const n = sel.name; setHidden(() => size.parts.forEach(p => { if (p.name === n) hidden.add(pid(p)); })); };
+$('s-only').onclick = () => { const s = sel; only(p => p === s); zoomTo(s); };
+$('s-zoom').onclick = () => zoomTo(sel); $('s-clear').onclick = () => select(null);
+$('all').onclick = () => setHidden(() => hidden.clear());
+$('lids').onclick = () => { const L = size.parts.filter(p => p.s.fam === 0), off = L.every(p => hidden.has(pid(p))); setHidden(() => L.forEach(p => off ? hidden.delete(pid(p)) : hidden.add(pid(p)))); };
+$('undo').onclick = () => { const h = past.pop(); if (!h) return; hidden.clear(); h.forEach(k => hidden.add(k)); if (sel && hidden.has(pid(sel))) select(null); refresh(); };
+
+const open = new Set();
+function tree() {
+  const plain = s => s.toLowerCase().replace(/×/g, 'x'), q = plain($('find').value.trim()), box = document.createDocumentFragment();
+  FAM.forEach(([label], f) => {
+    const names = new Map(); size.parts.forEach(p => { if (p.s.fam === f && (!q || plain(p.name).includes(q))) { if (!names.has(p.name)) names.set(p.name, []); names.get(p.name).push(p); } });
+    if (!names.size) return;
+    const tick = (list, name) => { const c = document.createElement('input'), v = list.filter(p => !hidden.has(pid(p))).length; c.type = 'checkbox'; c.checked = v > 0; c.indeterminate = v > 0 && v < list.length; c.ariaLabel = 'Show ' + name;
+      c.onclick = e => e.stopPropagation(); c.onchange = () => setHidden(() => list.forEach(p => c.checked ? hidden.delete(pid(p)) : hidden.add(pid(p)))); return c; };
+    const all = [...names.values()].flat(), d = document.createElement('details'), s = document.createElement('summary'), n = document.createElement('span');
+    d.open = !!q || open.has(f); d.ontoggle = () => { if (!$('find').value) d.open ? open.add(f) : open.delete(f); }; n.textContent = all.length; s.append(tick(all, label), label, n); d.append(s);
+    for (const [name, list] of [...names].sort((a, b) => a[0].localeCompare(b[0], 'en', {numeric: true}))) {
+      const r = document.createElement('div'), b = document.createElement('button'), c = document.createElement('span'); r.className = 'it'; b.textContent = name; c.textContent = 'x' + list.length;
+      b.onclick = () => { let i = list.indexOf(sel); const vis = list.filter(p => !hidden.has(pid(p))); const L = vis.length ? vis : list; i = L.indexOf(sel); const p = L[(i + 1) % L.length]; if (hidden.has(pid(p))) setHidden(() => hidden.delete(pid(p))); select(p); zoomTo(p); };
+      r.append(tick(list, name), b, c); d.append(r);
+    }
+    box.append(d);
+  });
+  if (!box.childNodes.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'No part has that in its name.'; box.append(p); }
+  $('tree').replaceChildren(box);
+}
+$('find').oninput = tree;
+
+// ---------- moving
+const put = (k, v) => { state[k] = v; if (k !== 's' && $('link').checked) state.b = state.t = v; pose(); };
+$('mb').oninput = e => put('b', +e.target.value); $('mt').oninput = e => put('t', +e.target.value); $('sw').oninput = e => { put('s', +e.target.value); if (cut.axis) setCut(cut.axis); };
+let run = null;
+function go(v) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { state.b = state.t = v; return pose(); }
+  run = {b: state.b, t: state.t, v, t0: performance.now(), dur: 200 + 9 * Math.max(Math.abs(v - state.b), Math.abs(v - state.t))};
+}
+$('m-park').onclick = () => go(0); $('m-scope').onclick = () => go(size.meta.travel); $('m-max').onclick = () => go(293);
+
+// ---------- review notes, kept in this browser
+let notes = []; try { notes = JSON.parse(localStorage['bl-notes'] || '[]'); } catch {}
+const keep = () => { try { localStorage['bl-notes'] = JSON.stringify(notes); } catch {} };
+function showNotes() {
+  $('notes').replaceChildren(...notes.map((n, i) => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); t.textContent = n.part + ': '; d.append(t, n.text); b.textContent = 'Delete'; b.onclick = () => { notes.splice(i, 1); keep(); showNotes(); }; li.append(d, b); return li; }));
+  $('nonotes').hidden = notes.length > 0; $('n-copy').disabled = !notes.length;
+}
+$('note').oninput = e => { try { localStorage['bl-draft-' + sel.name] = e.target.value; } catch {} };
+$('n-add').onclick = () => { const t = $('note').value.trim(); if (!t || !sel) return; notes.push({part: sel.name, path: sel.path, size: size.id, text: t}); keep(); $('note').value = ''; try { delete localStorage['bl-draft-' + sel.name]; } catch {} showNotes(); };
+$('n-copy').onclick = async e => {
+  const t = 'Belt-lift 3D review, Fusion version 13\n' + notes.map((n, i) => `${i + 1}. ${n.part} (${n.size === '135' ? '135' : '113.8'} in; ${n.path.replace(/\+/g, ' > ')}): ${n.text}`).join('\n'), b = e.currentTarget;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { $('note').value = t; $('sel').hidden = false; b.textContent = 'Could not copy, text is in the note box'; }
+  setTimeout(() => { b.textContent = 'Copy as text'; }, 2500);
 };
-function showSpot(k) {
-  selSpot = k;
-  document.querySelectorAll('#spots button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === k));
-  spots[k]();
-}
-$('spots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSpot(b.dataset.s); });
-let view = 'full';
-function setView(v) {
-  for (const k of Object.keys(views)) $('v-' + k).setAttribute('aria-pressed', k === v);
-  const isParts = v === 'parts';
-  if (view === 'inside' && v !== 'inside') setXray(false);
-  view = v;
-  world.visible = !isParts; pbox.visible = isParts;
-  $('maskbox').hidden = isParts; $('partbox').hidden = !isParts; $('insidebox').hidden = v !== 'inside';
-  views[v]();
-}
-$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.id.slice(2)); });
 
-$('checks').innerHTML = meta.checks.map(c => `<tr><td>${esc(c.n)}</td><td class="${c.ok ? 'ok' : 'bad'}">${esc(c.v)}</td></tr>`).join('');
+// ---------- drawing options
+$('edges').onchange = refresh; $('fab').onchange = pose; $('ins').onchange = e => { insOn = e.target.checked; refresh(); };
+$('lite').onchange = e => { lite = e.target.checked; resize(); refresh(); };
 
-resize(); setAr(1.778, false); setView('full');
+async function setSize(id) {
+  $('z-135').disabled = $('z-113').disabled = true;
+  try {
+    const m = await load(id); select(null); pts = []; if (size) world.remove(size.root); size = m; world.add(m.root);
+    for (const k of ['113', '135']) $('z-' + k).setAttribute('aria-pressed', k === id); $('insbox').hidden = id !== '135';
+    $('ck-size').textContent = id === '135' ? '135 in' : '113.8 in';
+    $('checks').replaceChildren(...m.meta.checks.map(([n, v, ok]) => { const r = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'); a.textContent = n; b.textContent = v; b.className = ok ? 'ok' : 'bad'; r.append(a, b); return r; }));
+    refresh(); pose(); setCut(cut.axis);
+  } finally { $('z-135').disabled = $('z-113').disabled = false; }
+}
+$('z-113').onclick = async () => { await setSize('113'); view('full'); }; $('z-135').onclick = async () => { await setSize('135'); view('full'); };
+
+try {
+  let raw; [raw, checks] = await Promise.all([getJson('shapes.json'), getJson('checks.json')]); base = new Map(raw.map(r => [r.name, shape(r)]));
+  resize(); await setSize('113'); $('load').remove(); VIEWS.full(); showNotes();
+} catch (e) { $('load').textContent = 'The model did not load: ' + e.message; throw e; }
+
+let slow = 0, last = 0;
 renderer.setAnimationLoop(now => {
-  if (anim) {
-    const k = Math.min(1, (now - anim.t0) / anim.dur), s = k * k * (3 - 2 * k);
-    place(anim.from + (anim.to - anim.from) * s);
-    if (k >= 1) anim = null;
-  }
-  controls.update(); renderer.render(scene, camera);
+  if (run) { const k = Math.min(1, (now - run.t0) / run.dur), s = k * k * (3 - 2 * k); state.b = run.b + (run.v - run.b) * s; state.t = run.t + (run.v - run.t) * s; if (k >= 1) run = null; pose(); }
+  if (!dirty) { last = 0; return; }                                         // draws only when something changed, so an idle page costs nothing
+  dirty = false; renderer.render(scene, camera);
+  if (last && now - last > 55 && now - last < 1000 && !lite) { if (++slow > 25) { slow = -1e9; $('lite').checked = true; lite = true; resize(); refresh(); } } else if (slow > 0) slow -= 0.5;
+  last = now;
 });
+window.__viewer = {THREE, state, groupMatrix, pose, setSize, select, setCut, VIEWS, renderer, camera, hidden, setHidden, refresh, look, get size() { return size; }, get sel() { return sel; }, render() { renderer.render(scene, camera); }};
 }
 </script>
 </body>

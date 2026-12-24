@@ -27,7 +27,7 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `drawings.py`, `drawing_kit.py` | Assembly drawings, 12 sheets at 11 x 17 in: `python drawings.py` (also needs `pip install reportlab scipy pillow`) |
 | `out/belt_lift_drawings.pdf` | The drawings: general arrangement, sections, exploded corner, roller, mask bar, glue-up and joints, hinge and a numbered parts list |
 | `render.py`, `tools/` | Preview scenes (GLB), the section drawing and the PNGs in this file |
-| `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). `python render.py --viewer` writes its model files |
+| `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). It shows the Fusion model (version 13). Its data files are an export of that model and are not in git; they are in the project files under `cad/fusion/viewer/` |
 | `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |
 | `out/step/` | Each printed part as STEP (opens in Fusion 360), and the steel hinge arm |
 | `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The roller springs are green (drawn as plain sleeves). The Front view in Fusion is the view from the seats |

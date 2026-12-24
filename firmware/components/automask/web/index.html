@@ -24,11 +24,11 @@ h1{font-size:20px;margin:0;font-weight:650}
 .now{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(28px,8vw,52px);font-weight:700;text-shadow:0 2px 14px #000a}
 .ratios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;cursor:pointer}
+button[disabled]{opacity:.45}
 button:active{background:#262a32}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #7fb4ff;outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #7fb4ff;outline-offset:2px}
 .ratios button{min-height:64px;font-size:20px;font-weight:650}
 .ratios button[aria-pressed=true]{background:var(--ink);color:#101114;border-color:var(--ink)}
-.ratios button[disabled],.stop[disabled]{opacity:.45}
 .row{display:flex;gap:10px;align-items:center}
 .stop{flex:1;min-height:56px;background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700;font-size:18px}
 .home{flex:1;min-height:56px}
@@ -47,6 +47,21 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px;max-width:66ch}
 .step input{width:76px;font:inherit;text-align:center;color:inherit;background:#0f1013;border:1px solid var(--line);border-radius:8px;height:44px;-moz-appearance:textfield}
 .step input::-webkit-inner-spin-button{-webkit-appearance:none}
 .four{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jog{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:8px}
+.jog b{display:flex;justify-content:space-between}
+.jog span{color:var(--dim);font-weight:400}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.keys button{padding:0;white-space:nowrap}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.ends>div{display:grid;grid-template-columns:1fr 44px 44px;gap:6px;align-items:center;font-size:14px}
+.ends button{padding:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.two a{display:grid;place-items:center;text-align:center;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+.main{background:var(--ink);color:#101114;border-color:var(--ink);font-weight:650}
+.main:active{background:#c9c6c0}
+#lnote{color:#ff8a80}
+#lnote:empty{display:none}
+[hidden]{display:none!important}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -71,11 +86,32 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px;max-width:66ch}
 
   <div class="row"><button class="stop" id="stop">Stop</button><button class="home" id="home">Home the masks</button></div>
 
+  <details id="lines">
+    <summary>Set the ratios from the screen</summary>
+    <p>You move the masks to two lines on the screen and save them. Every other ratio is worked out from those two.</p>
+    <p>Picture size now: <span id="size">not known yet</span></p>
+    <p id="lnote" role="alert"></p>
+    <div id="l0">
+      <h2>1. Show the test picture</h2>
+      <p>Show it full screen through the projector, with the picture settings you use for films. The white line has to show on all four sides.</p>
+      <div class="two"><a href="/test.png" target="_blank">Open the picture</a><a href="/test.png" download="masking-test-picture.png">Save the picture</a></div>
+      <h2>2. Start</h2>
+      <p>The masks stop just before the white line. If they already cover it, the picture is bigger than the screen: zoom the projector first.</p>
+      <div class="two"><button class="main" data-l="start">Start</button><button data-l="forget" id="forget">Forget the lines</button></div>
+    </div>
+    <div id="l1" hidden>
+      <h2 id="lhead"></h2>
+      <p>Move each mask until its edge just touches the line, without covering it. Look from your seat. The numbers are mm.</p>
+      <div id="jogs"></div>
+      <div class="two"><button class="main" data-l="save" id="lsave"></button><button data-l="cancel">Cancel</button></div>
+    </div>
+  </details>
+
   <details id="setup">
     <summary>Set-up and fine tuning</summary>
 
     <h2>Fine tuning</h2>
-    <p>Send the masks to the ratio you use most, then adjust while you look at the screen. They follow each change. Settings are kept when the power is off.</p>
+    <p>Send the masks to the ratio you use most, then adjust while you look at the screen. They follow each change. Overlap is how far both masks go past the edge of the film's picture. Settings are kept when the power is off.</p>
     <div id="tune"></div>
 
     <h2>Level the bars</h2>
@@ -96,14 +132,14 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px;max-width:66ch}
 {
 const $=i=>document.getElementById(i);
 const RATIOS=['16:9','1.85','2.00','2.20','2.35','2.39'];
-const SET={tune:[['Speed','mm/s'],['Top trim','mm'],['Bottom trim','mm']],
+const SET={tune:[['Speed','mm/s'],['Top trim','mm'],['Bottom trim','mm'],['Overlap','mm']],
  level:[['Level top left','mm'],['Level top right','mm'],['Level bottom left','mm'],['Level bottom right','mm']],
  pinch:[['Pinch stop level','']]};
-let H=1418,live=false,last=0;                       // picture height in mm, set by the program
+let H=1418;                                         // picture height in mm, comes with "Picture size"
 const st={};                                        // latest value of everything, by "domain/name"
 
 const post=async(id,verb,q='')=>{
-  try{const r=await fetch('/'+id.split('/').map(encodeURIComponent).join('/')+'/'+verb+q,{method:'POST'});if(!r.ok)throw r.status}
+  try{const r=await fetch('/'+id.split('/').map(encodeURIComponent).join('/')+(verb&&'/'+verb)+q,{method:'POST'});if(!r.ok)throw r.status}
   catch(e){say('Could not reach the masking',true)}
 };
 const say=(t,bad)=>{$('status').textContent=t;$('status').className=bad?'bad':''};
@@ -127,6 +163,27 @@ const setNum=(n,v)=>{const s=st['number/'+n]||{},lo=+(s.min_value??-1e9),hi=+(s.
 $('setup').addEventListener('click',e=>{const d=e.target.dataset;if(d.d){const s=st['number/'+d.n]||{};setNum(d.n,+(s.value??0)+d.d*(s.step??1))}});
 $('setup').addEventListener('change',e=>{const n=e.target.dataset.n;if(n&&e.target.type==='number')setNum(n,parseFloat(e.target.value))});
 
+// Corner bits: 1 bottom left, 2 bottom right, 4 top left, 8 top right
+const keys=(c,mm,into,out,who)=>[...mm.map(m=>[-m,out]),...[...mm].reverse().map(m=>[m,into])].map(([m,a])=>`<button data-c="${c}" data-mm="${m}" aria-label="${who} ${a==='↑'?'up':'down'} ${Math.abs(m)} mm">${a}${mm.length>1?' '+Math.abs(m):''}</button>`).join('');
+$('jogs').innerHTML=[['Top mask',12,4,8,'↓','↑'],['Bottom mask',3,1,2,'↑','↓']].map(([n,b,l,r,i,o])=>`<div class="jog"><b>${n}<span id="at${b}"></span></b>
+<div class="keys">${keys(b,[5,1,.2],i,o,n)}</div><div class="ends"><div>Left end ${keys(l,[.2],i,o,n+' left end')}</div><div>Right end ${keys(r,[.2],i,o,n+' right end')}</div></div></div>`).join('');
+let poll=0;
+const lines=async()=>{
+  clearTimeout(poll);
+  if(!$('lines').open)return;
+  try{const s=await(await fetch('/lines')).json(),two=s.step===2;
+    $('l0').hidden=s.step>0;$('l1').hidden=!s.step;$('forget').disabled=!s.set;$('lnote').textContent=s.note;
+    $('lhead').textContent=two?'4. Yellow line, 2.39':'3. White line, 16:9';
+    $('lsave').textContent=two?'Save the yellow line':'Save the white line';$('lsave').disabled=!s.still;
+    const [bl,br,tl,tr]=s.at,f=(a,b)=>Math.abs(a-b)<.05?a.toFixed(1):a.toFixed(1)+' left, '+b.toFixed(1)+' right';
+    $('at12').textContent=f(tl,tr);$('at3').textContent=f(bl,br)}catch(e){}
+  clearTimeout(poll);poll=setTimeout(lines,400)};
+$('lines').ontoggle=lines;
+$('lines').addEventListener('click',async e=>{const t=e.target,d=t.dataset,q=d.l?'?do='+d.l:d.c?`?do=jog&corners=${d.c}&mm=${d.mm}`:'';
+  if(!q)return;
+  if(d.l==='forget'&&!d.sure){d.sure=1;t.textContent='Press again to forget';setTimeout(()=>{delete d.sure;t.textContent='Forget the lines'},4000);return}
+  await post('lines','',q);setTimeout(lines,150)});
+
 function show(id){
   const s=st[id]||{},v=s.value;
   if(id==='text_sensor/Status'||id==='binary_sensor/Problem')say(st['text_sensor/Status']?.value||'Connecting',st['binary_sensor/Problem']?.value===true);
@@ -136,15 +193,14 @@ function show(id){
     $('now').textContent=a==='Custom'?c.toFixed(2):a;
     if(id.startsWith('number')&&document.activeElement!==$('cr')){$('cr').value=c;$('crv').textContent=c.toFixed(2)}
   }
+  else if(id==='text_sensor/Picture size'){$('size').textContent=v;H=+(/x (\d+) mm/.exec(v)?.[1]??H)}
   else if(id==='sensor/Top mask')$('mt').style.height=100*(+v||0)/H+'%';
   else if(id==='sensor/Bottom mask')$('mb').style.height=100*(+v||0)/H+'%';
   else if(id==='switch/Home at power-up')$('boot').checked=v===true;
   else if(id.startsWith('number/')){const i=$('n-'+id.slice(7).replace(/ /g,'-'));if(i&&document.activeElement!==i)i.value=v}
 }
 const es=new EventSource('/events');
-es.addEventListener('state',e=>{const d=JSON.parse(e.data);live=true;last=Date.now();st[d.id]={...st[d.id],...d};show(d.id)});
-es.addEventListener('ping',()=>{last=Date.now()});
-es.onopen=()=>{last=Date.now()};
+es.addEventListener('state',e=>{const d=JSON.parse(e.data);st[d.id]={...st[d.id],...d};show(d.id)});
 es.onerror=()=>say('Lost the connection, trying again',true);
 }
 </script>

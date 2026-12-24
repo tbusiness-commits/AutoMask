@@ -48,15 +48,16 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(): cv.declare_id(AutoMask),
             cv.GenerateID(CONF_WEB_SERVER_BASE_ID): cv.use_id(web_server_base.WebServerBase),
             cv.GenerateID(CONF_RAW_DATA_ID): cv.declare_id(cg.uint8),
+            cv.GenerateID("test_picture_id"): cv.declare_id(cg.uint8),
             cv.Required("screen_diagonal"): cv.float_range(min=60, max=200),  # inches, 16:9
             cv.Optional("park_gap", default=7.0): cv.float_range(min=0, max=20),
-            cv.Optional("image_overlap", default=3.5): cv.float_range(min=0, max=10),
             cv.Optional("max_travel", default=290): cv.float_range(min=50, max=290),
             cv.Optional("motors_off_after", default=10): cv.float_range(min=0, max=1440),  # minutes at 16:9, 0 = never
             cv.Required("enable_pin"): OUT_PIN,
             cv.Optional("sense_resistor", default=0.11): cv.float_range(min=0.05, max=0.3),
             **{cv.Required(c): CORNER_SCHEMA for c in CORNERS},
             cv.Optional("on_change"): automation.validate_automation(single=True),
+            cv.Optional("on_lines_saved"): automation.validate_automation(single=True),
         }
     )
     .extend(cv.COMPONENT_SCHEMA)
@@ -76,16 +77,15 @@ async def to_code(config):
     await uart.register_uart_device(var, config)
     cg.add(var.set_web_base(await cg.get_variable(config[CONF_WEB_SERVER_BASE_ID])))
 
-    # Same formulas as the CAD model (params.py)
-    w = config["screen_diagonal"] * 25.4 * 0.8716
-    h = config["screen_diagonal"] * 25.4 * 0.4904
-    html = (Path(__file__).parent / "web" / "index.html").read_text(encoding="utf-8")
-    assert "let H=1418" in html
-    html = html.replace("let H=1418", f"let H={h:.0f}")
-    page = gzip.compress(html.encode("utf-8"), 9, mtime=0)
+    web = Path(__file__).parent / "web"
+    page = gzip.compress((web / "index.html").read_bytes(), 9, mtime=0)
     cg.add(var.set_page(cg.progmem_array(config[CONF_RAW_DATA_ID], list(page)), len(page)))
 
-    cg.add(var.set_screen(w, h, config["park_gap"], config["image_overlap"]))
+    picture = (web / "test.png").read_bytes()
+    cg.add(var.set_test_picture(cg.progmem_array(config["test_picture_id"], list(picture)), len(picture)))
+
+    # Width with the same factor as the CAD model (params.py)
+    cg.add(var.set_screen(config["screen_diagonal"] * 25.4 * 0.8716, config["park_gap"]))
     cg.add(var.set_limits(config["max_travel"], config["motors_off_after"]))
     cg.add(var.set_enable_pin(config["enable_pin"]))
     cg.add(var.set_rsense(config["sense_resistor"]))
@@ -95,3 +95,5 @@ async def to_code(config):
                               c["run_current"], c["hold_current"]))
     if "on_change" in config:
         await automation.build_automation(var.on_change(), [], config["on_change"])
+    if "on_lines_saved" in config:
+        await automation.build_automation(var.on_lines_saved(), [], config["on_lines_saved"])

@@ -11,6 +11,7 @@ static constexpr float RETREAT_SPEED = 20.0f;
 static constexpr float CLEAR_MAX = 15.0f;      // a sensor must let go within this
 static constexpr float CLEAR_EXTRA = 2.0f;
 static constexpr float CROOKED_MAX = 15.0f;    // one end finds its sensor this much before the other
+static constexpr float SKEW_MAX = 5.0f;        // jogging may set one end of a bar this much ahead of the other
 static constexpr uint32_t ENABLE_WAIT = 200;   // ms, StealthChop measures the motor at standstill
 static constexpr uint32_t PARK_CHECK_WAIT = 150;
 
@@ -251,9 +252,8 @@ void Motion::homing_(double *out) {
 
     case Phase::SETTLE:
       homed_ = true;
-      if (!pending_) {
-        want_[0] = want_[1] = 0;
-      }
+      if (!pending_)
+        for (float &w : want_) w = 0;
       pending_ = false;
       begin_targets_(set.speed);
       break;
@@ -277,10 +277,10 @@ void Motion::fail_(Fault f, int corner) {
 void Motion::begin_targets_(float speed) {
   double t[CORNERS];
   for (int c = 0; c < CORNERS; c++) {
-    float mm = std::min(set.max_travel, std::max(0.0f, want_[bar_of(c)]));
+    float mm = std::min(set.max_travel, std::max(0.0f, want_[c]));
     t[c] = to_steps_(c, mm);
   }
-  to_park_ = want_[0] <= 0 && want_[1] <= 0;
+  to_park_ = std::all_of(want_, want_ + CORNERS, [](float w) { return w <= 0; });
   to_rest_ = retreat_ = nudge_ = false;
   checked_park_ = false;
   start_move_(t, speed);
@@ -288,11 +288,15 @@ void Motion::begin_targets_(float speed) {
 }
 
 void Motion::go_to(float bottom_mm, float top_mm) {
+  const float mm[CORNERS] = {bottom_mm, bottom_mm, top_mm, top_mm};
+  go_to(mm);
+}
+
+void Motion::go_to(const float *mm) {
   if (state_ == State::OFF) return;
   // The same command twice: already on the way
-  if (state_ == State::MOVING && homed_ && !stopping_ && !to_rest_ && want_[0] == bottom_mm && want_[1] == top_mm) return;
-  want_[0] = bottom_mm;
-  want_[1] = top_mm;
+  if (state_ == State::MOVING && homed_ && !stopping_ && !to_rest_ && std::equal(mm, mm + CORNERS, want_)) return;
+  std::copy(mm, mm + CORNERS, want_);
   fault_ = Fault::NONE;
   fault_corner_ = -1;
   rehomes_ = 0;
@@ -314,9 +318,23 @@ void Motion::go_to(float bottom_mm, float top_mm) {
   start_homing_();
 }
 
+bool Motion::jog(const float *mm) {
+  // From where it stands, or from where it is already going. Not while it is coming to a stop for good.
+  bool under_way = state_ == State::MOVING && !retreat_ && !nudge_ && !to_rest_ && (!stopping_ || pending_);
+  if (!homed_ || want_home_ || (state_ != State::READY && !under_way)) return false;
+  float to[CORNERS];
+  for (int c = 0; c < CORNERS; c++) {
+    float from = under_way || pending_ ? want_[c] : position(c);
+    to[c] = std::min(set.max_travel, std::max(0.0f, from + mm[c]));
+  }
+  if (std::fabs(to[BL] - to[BR]) > SKEW_MAX || std::fabs(to[TL] - to[TR]) > SKEW_MAX) return false;
+  go_to(to);
+  return true;
+}
+
 void Motion::home() {
   if (state_ == State::OFF || state_ == State::HOMING) return;
-  want_[0] = want_[1] = 0;
+  for (float &w : want_) w = 0;
   fault_ = Fault::NONE;
   fault_corner_ = -1;
   rehomes_ = 0;

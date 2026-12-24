@@ -61,7 +61,9 @@ class Motion {
   void tick();
 
   // ---- commands ----
-  void go_to(float bottom_mm, float top_mm);   // homes first if needed
+  void go_to(const float *mm);                 // one place per corner. Homes first if needed
+  void go_to(float bottom_mm, float top_mm);
+  bool jog(const float *mm);                   // move on from here by this much. Needs a valid home
   void home();                                 // home, then stay parked
   void stop();                                 // smooth stop, stay there
   void nudge(int corner, float mm);            // set-up only: move one motor a little, no homing needed
@@ -74,6 +76,7 @@ class Motion {
   Fault fault() const { return fault_; }
   int fault_corner() const { return fault_corner_; }
   bool homed() const { return homed_; }
+  bool settled() const { return state_ == State::READY && homed_ && !pending_ && !want_home_; }
   bool cruising() const { return state_ == State::MOVING && !retreat_ && !nudge_ && cruise_; }
   float position(int corner) const { return to_mm_(corner, plan_[corner]); }
   bool busy() const { return state_ == State::HOMING || state_ == State::MOVING; }
@@ -134,7 +137,7 @@ class Motion {
 
   bool pending_{false};
   bool want_home_{false};
-  float want_[2]{};
+  float want_[CORNERS]{};
 };
 
 }  // namespace automask

@@ -1,5 +1,6 @@
 # AutoMask: web page and Home Assistant control for the belt-lift masking.
-# Settings to check first: the board, the screen size and the motor currents.
+# Settings to check first: the board, the screen size and the motor currents. The screen size only has to be close:
+# "Set the ratios from the screen" on the web page measures the picture itself.
 substitutions:
   screen_diagonal: "113.8"     # inches, 16:9. Same number as diag_in in cad/belt_lift/params.py
   bottom_run: 1.3A             # 65% of the motor's 2 A. Use 1.4A at 135 in
@@ -64,7 +65,6 @@ automask:
   id: mask
   screen_diagonal: ${screen_diagonal}
   park_gap: 7                  # mm, same as the CAD
-  image_overlap: 3.5           # mm the mask covers of the picture's edge
   motors_off_after: 10         # minutes at 16:9 (0 = never)
   # `inverted` turns a motor round. The guide says how to check each one.
   bottom_left: { run_current: "${bottom_run}", hold_current: "${bottom_hold}", inverted: false }
@@ -78,6 +78,11 @@ automask:
         id(problem).publish_state(id(mask).problem());
         id(bottom_inset).publish_state(id(mask).bar_inset(0));
         id(top_inset).publish_state(id(mask).bar_inset(1));
+        auto size = id(mask).picture_size();
+        if (!id(picture).has_state() || id(picture).state != size) id(picture).publish_state(size);
+  on_lines_saved:              # new positions from the test picture: old trims no longer apply
+    - number.set: { id: top_trim, value: 0 }
+    - number.set: { id: bottom_trim, value: 0 }
 
 # ---------------------------------------------------------------- everyday controls
 
@@ -126,6 +131,7 @@ number:
       - lambda: id(mask).set_speed(x);
   - &mm
     platform: template
+    id: top_trim
     name: Top trim
     icon: mdi:arrow-expand-vertical
     entity_category: config
@@ -139,9 +145,18 @@ number:
     on_value:
       - lambda: id(mask).set_trim(1, x);
   - <<: *mm
+    id: bottom_trim
     name: Bottom trim
     on_value:
       - lambda: id(mask).set_trim(0, x);
+  - <<: *mm
+    id: edge_overlap
+    name: Overlap              # how far a mask goes past the edge of the film's picture, so no bright line shows
+    min_value: 0
+    max_value: 10
+    initial_value: 3.5
+    on_value:
+      - lambda: id(mask).set_overlap(x);
   - &level
     platform: template
     name: Level bottom left
@@ -231,6 +246,12 @@ text_sensor:
     id: status
     name: Status
     icon: mdi:information-outline
+    update_interval: never
+  - platform: template
+    id: picture
+    name: Picture size
+    icon: mdi:ruler
+    entity_category: diagnostic
     update_interval: never
 
 binary_sensor:

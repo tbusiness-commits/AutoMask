@@ -6,6 +6,7 @@
 #include "freertos/task.h"
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #ifdef USE_CAPTIVE_PORTAL
 #include "esphome/components/captive_portal/captive_portal.h"
 #endif
@@ -16,10 +17,13 @@ static const char *const TAG = "automask";
 static const char *const CORNER_NAME[CORNERS] = {"bottom left", "bottom right", "top left", "top right"};
 static constexpr uint32_t LEAD_US = 40000;   // motion planned ahead: covers the pauses when settings are saved to flash
 static constexpr float SENSOR_AT = 2.5f;     // mm inward from park where the hall sensors switch (EST from the CAD model)
+static constexpr float SHORT_WIDE = 3.0f, SHORT_SCOPE = 5.0f;   // mm the masks stop before the place where a line should be
 
 // ---------------------------------------------------------------- start
 
 void AutoMask::setup() {
+  lines_store_ = global_preferences->make_preference<Calibration>(fnv1_hash("automask_lines_1"));
+  lines_set_ = lines_store_.load(&lines_) && lines_.wrong() == nullptr;
   for (int c = 0; c < CORNERS; c++) {
     auto pin = (gpio_num_t) sensor_[c];
     gpio_reset_pin(pin);
@@ -63,8 +67,7 @@ void AutoMask::on_shutdown() {
 }
 
 void AutoMask::dump_config() {
-  ESP_LOGCONFIG(TAG, "AutoMask: picture %.0f x %.0f mm, 2.39:1 = %.1f mm of travel", width_, height_,
-                park_gap_ + (height_ - width_ / 2.39f) / 2 + overlap_);
+  ESP_LOGCONFIG(TAG, "AutoMask: picture %s", this->picture_size().c_str());
   for (int c = 0; c < CORNERS; c++)
     ESP_LOGCONFIG(TAG, "  %s: step GPIO%u, dir GPIO%u%s, sensor GPIO%u, driver address %u, %.2f A run, %.2f A hold",
                   CORNER_NAME[c], step_[c], dir_[c], (invert_ >> c & 1) ? " (inverted)" : "", sensor_[c], addr_[c], run_[c],
@@ -73,17 +76,19 @@ void AutoMask::dump_config() {
 
 // ---------------------------------------------------------------- commands
 
-float AutoMask::target_mm_(int bar) const {
-  if (ratio_ <= width_ / height_ + 0.005f) return 0;   // 16:9 or narrower: parked out of sight
-  return park_gap_ + (height_ - width_ / ratio_) / 2 + overlap_ + trim_[bar];
+float AutoMask::target_mm_(int corner) const {
+  if (ratio_ <= WIDE + 0.005f) return 0;   // 16:9 or narrower: parked out of sight
+  float edge = lines_set_ ? lines_.at(corner, ratio_) : park_gap_ + width_ * bar_share(ratio_) / 2;
+  return edge + overlap_ + trim_[bar_of(corner)];
 }
 
 void AutoMask::apply_(bool only_if_out) {
-  float b = target_mm_(0), t = target_mm_(1);
-  if (only_if_out && (ratio_ == 0 || b <= 0)) return;
+  if (only_if_out && (ratio_ <= WIDE + 0.005f || lines_step_)) return;
+  float mm[CORNERS];
+  for (int c = 0; c < CORNERS; c++) mm[c] = target_mm_(c);
   locked_([&]() {
     if (only_if_out && !motion_.homed()) return;
-    motion_.go_to(b, t);
+    motion_.go_to(mm);
   });
 }
 
@@ -93,6 +98,7 @@ void AutoMask::set_ratio(float r) {
     return;
   }
   ratio_ = r;
+  lines_step_ = 0;   // choosing a ratio ends the line set-up
   ESP_LOGI(TAG, "Going to %.2f", r);
   apply_();
 }
@@ -102,7 +108,7 @@ void AutoMask::select(const std::string &option) {
   if (option == "Custom")
     set_ratio(custom_);
   else if (option == "16:9")
-    set_ratio(width_ / height_);
+    set_ratio(WIDE);
   else
     set_ratio((float) atof(option.c_str()));
 }
@@ -114,7 +120,8 @@ void AutoMask::set_custom_ratio(float r) {
 
 void AutoMask::home() {
   option_ = "16:9";
-  ratio_ = width_ / height_;
+  ratio_ = WIDE;
+  lines_step_ = 0;
   locked_([this]() { motion_.home(); });
 }
 
@@ -136,16 +143,122 @@ void AutoMask::set_trim(int bar, float mm) {
   apply_(true);
 }
 
+void AutoMask::set_overlap(float mm) {
+  if (overlap_ == mm) return;
+  overlap_ = mm;
+  apply_(true);
+}
+
 void AutoMask::set_level(int c, float mm) {
   level_[c] = mm;
   // The sensor is taken to sit further out, so the same number of mm lands further in
   locked_([&]() { motion_.set_home_offset(c, SENSOR_AT - mm); });
 }
 
+// ---------------------------------------------------------------- ratios from the lines of the test picture
+
+void AutoMask::lines_start() {
+  float mm[CORNERS];
+  for (int c = 0; c < CORNERS; c++) mm[c] = std::max(0.0f, (lines_set_ ? lines_.wide[c] : park_gap_) - SHORT_WIDE);
+  lines_note_ = "";
+  lines_step_ = 1;
+  locked_([&]() { motion_.go_to(mm); });
+}
+
+void AutoMask::lines_jog(int corners, float mm) {
+  if (!lines_step_ || !std::isfinite(mm)) return;
+  mm = std::min(10.0f, std::max(-10.0f, mm));
+  float by[CORNERS];
+  for (int c = 0; c < CORNERS; c++) by[c] = (corners >> c & 1) ? mm : 0;
+  bool ok = false;
+  locked_([&]() { ok = motion_.jog(by); });
+  lines_note_ = ok ? "" : "That move is not possible now. One end can be 5 mm ahead of the other at most";
+}
+
+void AutoMask::lines_save() {
+  if (!lines_step_) return;
+  bool still = false;
+  float at[CORNERS];
+  locked_([&]() {
+    still = motion_.settled();
+    for (int c = 0; c < CORNERS; c++) at[c] = motion_.position(c);
+  });
+  if (!still) {
+    lines_note_ = "Wait until the masks stand still, then save again";
+    return;
+  }
+  if (lines_step_ == 1) {
+    std::copy(at, at + CORNERS, new_lines_.wide);
+    if (const char *w = new_lines_.wrong_wide()) {
+      lines_note_ = w;
+      return;
+    }
+    float mm[CORNERS];
+    for (int c = 0; c < CORNERS; c++)
+      mm[c] = at[c] - SHORT_SCOPE + (lines_set_ ? lines_.scope[c] - lines_.wide[c] : width_ * bar_share(LINE_RATIO) / 2);
+    lines_note_ = "";
+    lines_step_ = 2;
+    locked_([&]() { motion_.go_to(mm); });
+    return;
+  }
+  std::copy(at, at + CORNERS, new_lines_.scope);
+  if (const char *w = new_lines_.wrong()) {
+    lines_note_ = w;
+    return;
+  }
+  lines_ = new_lines_;
+  lines_set_ = true;
+  if (!lines_store_.save(&lines_) || !global_preferences->sync()) ESP_LOGE(TAG, "The lines could not be stored");
+  ESP_LOGI(TAG, "Lines saved. Picture %s", this->picture_size().c_str());
+  lines_note_ = "";
+  lines_saved_.trigger();   // the YAML sets the trims back to 0
+  note_changed_ = true;
+  this->select("2.39");
+}
+
+void AutoMask::lines_cancel() {
+  if (!lines_step_) return;
+  lines_note_ = "";
+  this->select("16:9");
+}
+
+void AutoMask::lines_forget() {
+  lines_set_ = false;
+  Calibration none{};       // fails wrong(), so it is not used after a restart either
+  lines_store_.save(&none);
+  global_preferences->sync();
+  lines_note_ = "";
+  note_changed_ = true;
+  apply_(true);
+}
+
 // ---------------------------------------------------------------- status
 
+std::string AutoMask::picture_size() {
+  float w = lines_set_ ? lines_.width() : width_;
+  char s[80];
+  snprintf(s, sizeof(s), "%.1f in, %.0f x %.0f mm (%s)", w / 25.4f / 0.8716f, w, w / WIDE,
+           lines_set_ ? "from the lines" : "typed in");
+  return s;
+}
+
+std::string AutoMask::lines_json_() {
+  bool still = false;
+  float p[CORNERS];
+  locked_([&]() {
+    still = motion_.settled();
+    for (int c = 0; c < CORNERS; c++) p[c] = motion_.position(c);
+  });
+  char s[256];
+  snprintf(s, sizeof(s), R"({"step":%d,"set":%s,"still":%s,"at":[%.1f,%.1f,%.1f,%.1f],"note":"%s"})", lines_step_,
+           lines_set_ ? "true" : "false", still ? "true" : "false", p[0], p[1], p[2], p[3], lines_note_);
+  return s;
+}
+
 float AutoMask::bar_inset(int bar) {
-  float mm = (shown_.pos[bar * 2] + shown_.pos[bar * 2 + 1]) / 2 - park_gap_;
+  int l = bar * 2, r = l + 1;
+  float edge = lines_set_ ? (lines_.wide[l] + lines_.wide[r]) / 2 : park_gap_;
+  float mm = (shown_.pos[l] + shown_.pos[r]) / 2 - edge;
   return mm < 0 ? 0 : mm;
 }
 
@@ -283,6 +396,16 @@ void AutoMask::loop() {
              low_load_[3], (unsigned) gen_.underruns());
   was_cruising_ = s.cruising;
 
+  if (lines_step_) {
+    // A stop while homing, a fault or a driver problem: the masks no longer know where they are
+    bool lost = false;
+    locked_([&]() { lost = !motion_.busy() && motion_.state() != State::READY; });
+    if (lost) {
+      lines_step_ = 0;
+      lines_note_ = "The masks lost their place, nothing was saved. Start again";
+    }
+  }
+
   bool big = s.state != shown_.state || s.fault != shown_.fault || s.busy != shown_.busy || note_changed_;
   note_changed_ = false;
   if (big || (!(s == shown_) && now - shown_at_ >= 200)) {
@@ -301,10 +424,44 @@ bool AutoMask::canHandle(AsyncWebServerRequest *request) const {
   if (captive_portal::global_captive_portal != nullptr && captive_portal::global_captive_portal->is_active()) return false;
 #endif
   char buf[AsyncWebServerRequest::URL_BUF_SIZE];
-  return request->method() == HTTP_GET && request->url_to(buf) == "/";
+  auto url = request->url_to(buf);
+  if (request->method() == HTTP_POST) return url == "/lines";
+  return request->method() == HTTP_GET && (url == "/" || url == "/lines" || url == "/test.png");
 }
 
 void AutoMask::handleRequest(AsyncWebServerRequest *request) {
+  char buf[AsyncWebServerRequest::URL_BUF_SIZE];
+  auto url = request->url_to(buf);
+  if (request->method() == HTTP_POST) {
+    // This runs in the web server's task, so hand the work to the main loop
+    std::string what = request->arg("do");
+    if (what == "start") {
+      this->defer([this]() { this->lines_start(); });
+    } else if (what == "save") {
+      this->defer([this]() { this->lines_save(); });
+    } else if (what == "cancel") {
+      this->defer([this]() { this->lines_cancel(); });
+    } else if (what == "forget") {
+      this->defer([this]() { this->lines_forget(); });
+    } else if (what == "jog") {
+      int corners = atoi(request->arg("corners").c_str());
+      float mm = (float) atof(request->arg("mm").c_str());
+      this->defer([this, corners, mm]() { this->lines_jog(corners, mm); });
+    } else {
+      request->send(400);
+      return;
+    }
+    request->send(200);
+    return;
+  }
+  if (url == "/lines") {
+    request->send(200, "application/json", this->lines_json_().c_str());
+    return;
+  }
+  if (url == "/test.png") {
+    request->send(request->beginResponse(200, "image/png", picture_, picture_len_));
+    return;
+  }
   auto *r = request->beginResponse(200, "text/html; charset=utf-8", page_, page_len_);
   r->addHeader("Content-Encoding", "gzip");
   request->send(r);

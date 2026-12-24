@@ -1,9 +1,11 @@
 #pragma once
+#include "calibration.h"
 #include "motion.h"
 #include "stepgen.h"
 #include "tmc2209.h"
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
 #include "esphome/components/uart/uart.h"
 #include "esphome/components/web_server_base/web_server_base.h"
 #include "freertos/semphr.h"
@@ -30,11 +32,9 @@ class AutoMask final : public Component, public uart::UARTDevice, public AsyncWe
   }
   void set_enable_pin(uint8_t pin) { enable_pin_ = pin; }
   void set_rsense(float r) { rsense_ = r; }
-  void set_screen(float w, float h, float park_gap, float overlap) {
+  void set_screen(float w, float park_gap) {
     width_ = w;
-    height_ = h;
     park_gap_ = park_gap;
-    overlap_ = overlap;
   }
   void set_limits(float max_travel, float rest_min) {
     motion_.set.max_travel = max_travel;
@@ -45,7 +45,12 @@ class AutoMask final : public Component, public uart::UARTDevice, public AsyncWe
     page_ = data;
     page_len_ = len;
   }
+  void set_test_picture(const uint8_t *data, size_t len) {
+    picture_ = data;
+    picture_len_ = len;
+  }
   Trigger<> *on_change() { return &change_; }
+  Trigger<> *on_lines_saved() { return &lines_saved_; }
 
   // ---- commands (web page, Home Assistant) ----
   void select(const std::string &option);        // "16:9", "2.39" ... or "Custom"
@@ -55,9 +60,17 @@ class AutoMask final : public Component, public uart::UARTDevice, public AsyncWe
   void stop();
   void nudge(int corner);
 
+  // ---- ratios from the lines of the test picture ----
+  void lines_start();                            // go close to the 16:9 line
+  void lines_jog(int corners, float mm);         // corners: bit n = corner n
+  void lines_save();                             // this is the line; go on to the next one, or finish
+  void lines_cancel();
+  void lines_forget();                           // back to the screen size of the YAML file
+
   // ---- settings ----
   void set_speed(float mm_s);
   void set_trim(int bar, float mm);              // + = further into the picture
+  void set_overlap(float mm);                    // how far a mask goes past the edge of the film's picture
   void set_level(int corner, float mm);          // + = that end further into the picture
   void set_stall_level(int level) { stall_level_ = level; }
   void set_home_at_boot(bool on) { home_at_boot_ = on; }
@@ -67,6 +80,7 @@ class AutoMask final : public Component, public uart::UARTDevice, public AsyncWe
   std::string option() const { return option_; }
   float ratio() const { return ratio_; }
   float bar_inset(int bar);                      // mm the bar covers of the picture, 0 when parked
+  std::string picture_size();
   bool moving() { return shown_.busy; }
   bool problem() { return shown_.fault != Fault::NONE || !driver_note_.empty(); }
   int load(int corner) const { return low_load_[corner]; }
@@ -91,7 +105,8 @@ class AutoMask final : public Component, public uart::UARTDevice, public AsyncWe
 
  protected:
   static void task_(void *arg);
-  float target_mm_(int bar) const;
+  float target_mm_(int corner) const;
+  std::string lines_json_();
   void apply_(bool only_if_out = false);
   bool write_(int c, uint8_t reg, uint32_t value);
   bool read_(int c, uint8_t reg, uint32_t *value);
@@ -124,15 +139,23 @@ class AutoMask final : public Component, public uart::UARTDevice, public AsyncWe
   SemaphoreHandle_t lock_;
   Snap snap_, shown_;
   uint32_t shown_at_{0};
-  Trigger<> change_;
+  Trigger<> change_, lines_saved_;
   web_server_base::WebServerBase *web_{nullptr};
   const uint8_t *page_{nullptr};
   size_t page_len_{0};
+  const uint8_t *picture_{nullptr};
+  size_t picture_len_{0};
 
   uint8_t step_[CORNERS]{}, dir_[CORNERS]{}, sensor_[CORNERS]{}, addr_[CORNERS]{}, invert_{0}, enable_pin_{0};
   float run_[CORNERS]{}, hold_[CORNERS]{};
   float rsense_{0.11f};
-  float width_{0}, height_{0}, park_gap_{7}, overlap_{3.5};
+  float width_{0}, park_gap_{7}, overlap_{3.5};
+
+  Calibration lines_{}, new_lines_{};
+  bool lines_set_{false};
+  uint8_t lines_step_{0};                        // 0 = not busy with it, 1 = at the 16:9 line, 2 = at the 2.39 line
+  const char *lines_note_{""};
+  ESPPreferenceObject lines_store_;
 
   std::string option_;
   float ratio_{0}, custom_{2.39f};

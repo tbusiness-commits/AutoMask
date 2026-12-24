@@ -1,0 +1,33 @@
+# FYSETC E4: ESP32 and four TMC2209 drivers on one board (the recommended one).
+# Pins from Marlin's pins_FYSETC_E4.h and the V1.0 schematic. Plug the motors into X, Y, Z and E as below.
+esp32:
+  variant: esp32
+  flash_size: 4MB      # the board has 16 MB; 4 MB is plenty
+
+uart:
+  tx_pin: 22
+  rx_pin: 21
+  baud_rate: 115200
+
+automask:
+  enable_pin: 25
+  bottom_left:         # motor plug X, sensor on X_MIN
+    step_pin: 27
+    dir_pin: 26
+    address: 1
+    sensor_pin: 34
+  bottom_right:        # motor plug Y, sensor on Y_MIN
+    step_pin: 33
+    dir_pin: 32
+    address: 3
+    sensor_pin: 35
+  top_left:            # motor plug Z, sensor on Z_MIN
+    step_pin: 14
+    dir_pin: 12
+    address: 0
+    sensor_pin: 15
+  top_right:           # motor plug E, sensor on the hotend thermistor plug (TE)
+    step_pin: 16
+    dir_pin: 17
+    address: 2
+    sensor_pin: 36

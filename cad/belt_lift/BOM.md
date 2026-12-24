@@ -1,6 +1,6 @@
 # Belt-lift BOM (both units, 4 corners, 113.8 in screen on a 1x3 wrapped frame)
 
-The bought parts come to about $1,460 before tax and shipping. About $170 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts of the box for other settings are in `out/parts_list.md` (generated).
+The bought parts come to about $1,480 before tax and shipping. About $185 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts of the box for other settings are in `out/parts_list.md` (generated).
 
 ## Drive
 
@@ -99,15 +99,16 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
-| 4 | TMC2209 stepper driver | [BIQU, BTT TMC2209](https://biqu.equipment/products/btt-tmc2209-stepper-driver) | 1 pack of 4 | $24.58 | One per motor. |
-| 1 | ESP32 board | [Grid Connect, DevKitC-32E](https://www.gridconnect.com/products/esp32-devkitc-32e-wroom-module-development-kit) | 1 | $9.95 | Any ESP32 DevKit works. |
-| 1 | 24 V supply, 100 W, fanless | [TRC, Mean Well LRS-100-24](https://www.trcelectronics.com/products/mean-well-lrs-100-24) | 1 | $16.48 | Bare screw terminals, so it needs a cover and an AC cord (see "Not designed yet" below). |
-| 1 | 24 V to 5 V converter | [Pololu 2858 (D24V22F5)](https://www.pololu.com/product/2858) | 1 | $26.95 | 5.3 to 36 V in, 5 V 2.5 A out. Runs the ESP32 off the 24 V supply. Any 24 V to 5 V module of 1 A or more works. |
+| 1 | Controller, ESP32 with four TMC2209 | [FYSETC E4](https://www.fysetc.com/products/e4-board-built-in-wi-fi-bluetooth-4-pcs-tmc2209-240mhz-16m-flash) | 1 | $28.80 | Replaces the ESP32 board, four driver sticks, 5 V converter and carrier board. Wiring and the second option: `firmware/wiring/README.md`. |
+| 1 | 24 V supply, 60 W, sealed brick | [TRC, Mean Well GST60A24-P1J](https://trcelectronics.com/products/mean-well-gst60a24-p1j) | 1 | $24.86 | 5.5 x 2.1 mm plug. No mains wiring, fuse or cover to make. |
+| 1 | AC cord, C13, 6 ft | [TRC-C13-06-3-NA](https://trcelectronics.com/products/ac-cord-trc-c13-06-3-na) | 1 | EST $6 | Any computer power cord fits. |
+| 1 | DC jack to screw terminal | [Pololu 2449](https://www.pololu.com/product/2449) | 1 | $2.95 | 5.5 x 2.1 mm. |
+| 13 m | Cable, 22 AWG, 4 wires | [Walmart 5297450286 (Uxcell)](https://www.walmart.com/ip/Uxcell-22-Gauge-4-Conductor-Electrical-Wire-Tinned-Copper-Cable-25FT-Stranded-Wire-for-LED-Strips-Lamps-Residential-Wiring/5297450286) | 2 x 25 ft | $14.29 each | Two motor extensions and all four sensors. Lengths are EST. |
+| 1 kit | JST-XH plugs, 2.54 mm, 2 to 4 pins | Any | 1 | EST $10 | For the motor and sensor plugs on the board. |
 | 4 | Hall switch, A3144 | [eBay 396682475142](https://www.ebay.com/itm/396682475142) | 1 pack of 10 | $7.65 | A3144E, TO-92. Home sensor in each corner block. In the front of the block, above the axle slot, at the 16:9 end. |
 | 4 | Magnet, 6 x 3 mm disc | [Apex Magnets, 6 x 3 mm N48](https://www.apexmagnets.com/magnets/6mm-x-3mm-disc-neodymium-magnets) | 1 pack of 50 | $10.99 | One in each carriage. Check which side the sensor sees before you glue it. N48 gives about 590 gauss at the sensor and it needs 350 (EST). |
 | 1 | TVS diode, P6KE27A | [DigiKey P6KE27A](https://www.digikey.ca/en/products/detail/stmicroelectronics/P6KE27A/1038950) | 2 | EST $1.10 each | Listed at CAD 1.51. Across the 24 V rail, for when the power cuts and the bottom bar drops. 23.1 V standoff. Scope the rail on the bench during a drop. |
 | 1 | Capacitor, 1000 uF 35 V | [DigiKey ECA-1VM102](https://www.digikey.com/en/products/detail/panasonic-electronic-components/ECA-1VM102/184363) | 1 | EST $1 | 12.5 x 22 mm. On the 24 V rail, next to the drivers. |
-|  | Driver board, cables, AC cord, fuse, cover | Not designed yet |  |  | See "Not designed yet" below. |
 
 ## Tools
 
@@ -118,12 +119,7 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 
 ## Not designed yet
 
-These are not in the total:
-
-- A carrier board for the four drivers and the ESP32, and something to mount it on behind the screen.
-- Cables: 4 wires from each motor (they come with 1 m of cable) and 3 from each hall sensor, plus connectors.
-- An AC cord, a fuse and a cover for the 24 V supply. Its screw terminals are bare.
-- How a move is started: remote, button or home automation.
+Not in the total: something to mount the controller board on behind the screen. Measure the board first.
 
 ## What to order first
 

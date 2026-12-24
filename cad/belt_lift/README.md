@@ -110,7 +110,7 @@ It is elastic and goes away when the screen hangs down. The printed joints hardl
 - **Struts:** two 20 in, 120 lb gas struts (12 in closed), behind the screen just inside the side tubes, so they don't show. Wall pivot 205 mm below the hinge line, tube pivot 525 mm below it: 320 mm long closed, 458 mm at 60 deg (EST: check your struts before drilling). They about balance the weight for the first 5 deg, push it open with up to 53 N m near 30 deg, and hold it at 60 deg with about 16 N m to spare. So it needs **two latches at the bottom** and a chain stop at 60 deg. Each strut pushes with up to about 660 N, so its wall bracket has to be tied to studs.
 - **Swing:** `build.py` turns everything about the hinge line to 90 deg and checks it against the ledger and the wall: no contact. At 60 deg the highest point is 67 mm above the hinge line, below the top of the ledger. The bottom reaches 1.41 m out from the wall.
 - **Weight (EST):** about 32 kg swings, with its center about 0.76 m below the hinge. Holding torque is about 206 N m at 60 deg.
-- **Wiring:** cables cross from the box to the space behind the screen through a 12 mm hole in each side tube, one box joint past each motor, clear of the struts. There is 43 mm between the wall and the screen frame: put the 24 V supply on the wall inside the ring (it is 30 mm deep) and the ESP32 and drivers on a plate screwed to a tube. Then only the 24 V lead loops across the hinge.
+- **Wiring:** cables cross from the box to the space behind the screen through a 12 mm hole in each side tube, one box joint past each motor, clear of the struts. There is 43 mm between the wall and the screen frame: the controller board goes on the left side tube (from the seats), halfway up, and the 24 V supply is a brick outside the screen. Then only the 24 V lead loops across the hinge. See `firmware/wiring/README.md`.
 - **Other versions:** `shell_max = 250` prints the whole box on a P2S (34 sections). `flip = False` leaves out the hinge arms, their slots and the ledger; screw the top tube to the studs before the screen goes on. The older wood backing and the Mini V wheel carriage don't fit in the narrower border, so the model no longer builds them; they are in commit 4c11f8d.
 
 ## Slide shoe wear life (estimate)
@@ -205,6 +205,8 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 To change the fabric or a spring later: take off that lid (16 screws), move the mask about 100 mm in, hold the roll, peel the fabric off the bar and let the roll turn back slowly. Take out the two M4 x 30 screws and the roller comes out the front. For a motor: take off the side lid, flip the screen up, pull the pulley, and the motor comes out through the window in the back. The corner blocks stay put.
 
 ## Electrical and firmware notes (from the doc, not new decisions)
+
+The program and the wiring are in [`firmware/`](../../firmware/README.md).
 
 - One TMC2209 per motor in StealthChop, 24 V, S-curve moves. Bottom motors at 65% current for moves (70% at 135 in), top motors at 40%. The bottom ones hold the mask up through the film, so set the hold current to about 40%: that still holds about twice the load and keeps each motor near 1.5 W, which matters inside a closed PETG box.
 - Home each corner slowly on its hall sensor at the 16:9 end (it switches near the park position, before the soft stop), then square the bar by moving each side to its own offset. StallGuard as backup and pinch stop.

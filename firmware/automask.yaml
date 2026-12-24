@@ -1,0 +1,278 @@
+# AutoMask: web page and Home Assistant control for the belt-lift masking.
+# Settings to check first: the board, the screen size and the motor currents.
+substitutions:
+  screen_diagonal: "113.8"     # inches, 16:9. Same number as diag_in in cad/belt_lift/params.py
+  bottom_run: 1.3A             # 65% of the motor's 2 A. Use 1.4A at 135 in
+  bottom_hold: 0.8A            # holds the bottom mask up through the film
+  top_run: 0.8A                # 40%
+  top_hold: 0.4A
+
+packages:
+  board: !include boards/fysetc-e4.yaml        # or boards/devkit-btt.yaml
+
+esphome:
+  name: automask
+  friendly_name: Screen masking
+  min_version: 2026.12.0
+  merge_warnings: false
+
+esp32:
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: { type: local, path: components }
+
+logger:
+  baud_rate: 115200
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: Masking setup
+    password: !secret fallback_password
+
+captive_portal:
+
+api:                           # Home Assistant finds the masking by itself through this
+  encryption:
+    key: !secret api_key
+  actions:
+    - action: set_ratio        # esphome.automask_set_ratio, any ratio from 1.78 to 2.76
+      variables:
+        ratio: float
+      then:
+        - lambda: id(mask).set_ratio(ratio);
+
+ota:
+  - platform: esphome
+    encryption:                # uses the same key as api
+    on_begin:
+      - lambda: id(mask).stop();
+
+web_server:                    # the page itself is components/automask/web/index.html
+  port: 80
+  version: 2
+  local: true
+  log: false
+  ota: false                   # no updates through the page
+  # Everyone on your Wi-Fi can use the page. To ask for a password, add:
+  # auth: { type: digest, username: admin, password: !secret web_password }
+
+automask:
+  id: mask
+  screen_diagonal: ${screen_diagonal}
+  park_gap: 7                  # mm, same as the CAD
+  image_overlap: 3.5           # mm the mask covers of the picture's edge
+  motors_off_after: 10         # minutes at 16:9 (0 = never)
+  # `inverted` turns a motor round. The guide says how to check each one.
+  bottom_left: { run_current: "${bottom_run}", hold_current: "${bottom_hold}", inverted: false }
+  bottom_right: { run_current: "${bottom_run}", hold_current: "${bottom_hold}", inverted: true }
+  top_left: { run_current: "${top_run}", hold_current: "${top_hold}", inverted: true }
+  top_right: { run_current: "${top_run}", hold_current: "${top_hold}", inverted: false }
+  on_change:
+    - lambda: |-
+        id(status).publish_state(id(mask).status());
+        id(moving).publish_state(id(mask).moving());
+        id(problem).publish_state(id(mask).problem());
+        id(bottom_inset).publish_state(id(mask).bar_inset(0));
+        id(top_inset).publish_state(id(mask).bar_inset(1));
+
+# ---------------------------------------------------------------- everyday controls
+
+select:
+  - platform: template
+    id: aspect
+    name: Aspect ratio
+    icon: mdi:aspect-ratio
+    options: ["16:9", "1.85", "2.00", "2.20", "2.35", "2.39", "Custom"]
+    update_interval: 500ms
+    lambda: |-
+      auto now = id(mask).option();
+      if (now.empty() || (id(aspect).has_state() && id(aspect).current_option() == now)) return {};
+      return now;
+    set_action:
+      - lambda: id(mask).select(x);
+
+number:
+  - platform: template
+    id: custom_ratio
+    name: Custom ratio
+    icon: mdi:aspect-ratio
+    min_value: 1.78
+    max_value: 2.76
+    step: 0.01
+    initial_value: 2.39
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(mask).set_custom_ratio(x);
+
+  # -------------------------------------------------------------- settings, kept when the power is off
+  - &setting
+    platform: template
+    name: Speed
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: mm/s
+    min_value: 20
+    max_value: 120
+    step: 5
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(mask).set_speed(x);
+  - &mm
+    platform: template
+    name: Top trim
+    icon: mdi:arrow-expand-vertical
+    entity_category: config
+    unit_of_measurement: mm
+    min_value: -10
+    max_value: 10
+    step: 0.5
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(mask).set_trim(1, x);
+  - <<: *mm
+    name: Bottom trim
+    on_value:
+      - lambda: id(mask).set_trim(0, x);
+  - &level
+    platform: template
+    name: Level bottom left
+    icon: mdi:spirit-level
+    entity_category: config
+    unit_of_measurement: mm
+    min_value: -2
+    max_value: 3
+    step: 0.1
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(mask).set_level(0, x);
+  - <<: *level
+    name: Level bottom right
+    on_value:
+      - lambda: id(mask).set_level(1, x);
+  - <<: *level
+    name: Level top left
+    on_value:
+      - lambda: id(mask).set_level(2, x);
+  - <<: *level
+    name: Level top right
+    on_value:
+      - lambda: id(mask).set_level(3, x);
+  - platform: template
+    name: Pinch stop level
+    icon: mdi:hand-back-left-off
+    entity_category: config
+    min_value: 0                # 0 = off, until you have set it on the bench
+    max_value: 300
+    step: 2
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(mask).set_stall_level((int) x);
+
+switch:
+  - platform: template
+    name: Home at power-up
+    icon: mdi:home-import-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF    # turn it on when the motors are set up
+    on_turn_on:
+      - lambda: id(mask).set_home_at_boot(true);
+    on_turn_off:
+      - lambda: id(mask).set_home_at_boot(false);
+
+button:
+  - platform: template
+    name: Stop
+    icon: mdi:stop
+    on_press:
+      - lambda: id(mask).stop();
+  - platform: template
+    name: Home
+    icon: mdi:home
+    on_press:
+      - lambda: id(mask).home();
+  - &nudge
+    platform: template
+    name: Nudge bottom left
+    icon: mdi:gesture-tap
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(mask).nudge(0);
+  - <<: *nudge
+    name: Nudge bottom right
+    on_press:
+      - lambda: id(mask).nudge(1);
+  - <<: *nudge
+    name: Nudge top left
+    on_press:
+      - lambda: id(mask).nudge(2);
+  - <<: *nudge
+    name: Nudge top right
+    on_press:
+      - lambda: id(mask).nudge(3);
+
+# ---------------------------------------------------------------- what it is doing
+
+text_sensor:
+  - platform: template
+    id: status
+    name: Status
+    icon: mdi:information-outline
+    update_interval: never
+
+binary_sensor:
+  - platform: template
+    id: moving
+    name: Moving
+    device_class: moving
+  - platform: template
+    id: problem
+    name: Problem
+    device_class: problem
+
+sensor:
+  - platform: template
+    id: top_inset
+    name: Top mask
+    icon: mdi:arrow-collapse-down
+    unit_of_measurement: mm
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: bottom_inset
+    name: Bottom mask
+    icon: mdi:arrow-collapse-up
+    unit_of_measurement: mm
+    accuracy_decimals: 0
+    update_interval: never
+  - &loadsens
+    platform: template
+    name: Load bottom left
+    entity_category: diagnostic
+    disabled_by_default: true
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(mask).load(0);
+    filters: [delta: 1]
+  - <<: *loadsens
+    name: Load bottom right
+    lambda: return id(mask).load(1);
+  - <<: *loadsens
+    name: Load top left
+    lambda: return id(mask).load(2);
+  - <<: *loadsens
+    name: Load top right
+    lambda: return id(mask).load(3);

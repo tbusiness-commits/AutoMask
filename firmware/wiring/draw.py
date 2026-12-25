@@ -33,8 +33,8 @@ t(800, 473, "four TMC2209", 18, "middle")
 
 # power
 box(60, 130, 250, 84)
-t(185, 165, "Mean Well GST60A24", 20, "middle", 700)
-t(185, 192, "24 V, 2.5 A brick", 18, "middle")
+t(185, 165, "Mean Well SGA40U24", 20, "middle", 700)
+t(185, 192, "24 V, 1.67 A, at the outlet", 18, "middle")
 box(400, 130, 130, 84)
 t(465, 165, "Jack to", 18, "middle")
 t(465, 189, "screw terminal", 18, "middle")

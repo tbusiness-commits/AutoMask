@@ -2,8 +2,9 @@
 a full assembly STEP of both units, a clearance check and the design check sheet.
 
     pip install cadquery==2.8.0
-    python build.py            # writes out/
-    python build.py --no-assy  # parts only (fast)
+    python build.py                 # both versions: the bolted one in out/, printed joints in out_printed_joints/
+    python build.py joints=printed  # only one of them (or joints=bolted)
+    python build.py --no-assy       # parts only (fast)
 
 Change dimensions in params.py, then run again.
 """
@@ -11,6 +12,7 @@ import dataclasses
 import itertools
 import math
 import os
+import subprocess
 import sys
 
 import cadquery as cq
@@ -49,39 +51,62 @@ def mirror_x(wp):
 
 
 def shell_print_parts(p: P):
-    """Box sections print back down, lids face down: no supports."""
+    """Box sections print back down, lids face down: no supports. What has printed joints is named for them (shell_*_keyed,
+    lid_*_snap), so the files of the two versions can't be mixed up."""
     back_down, face_down = [("x", 90)], [("x", -90)]
+    shell = lambda name, hand="": "shell_" + name + ("_keyed" if p.keyed else "") + hand
+    lid = lambda name, hand="": "lid_" + name + ("_snap" if p.keyed else "") + hand
     tray, mot = pt.shell_corner(p), pt.shell_side(p, p.motor_seg, "motor")
+    tray_l, mot_l = (pt.shell_corner(p, True), pt.shell_side(p, p.motor_seg, "motor", True)) if p.keyed else (tray, mot)
     kinds = [pt.side_kind(p, j) for j in range(p.n_side)]
     nh = len(p.hinge_segs) if p.flip else 0
     lr, ls = pt.lid_rail_x(p), pt.lid_side_z(p)
     nlr, nls = len(p.inserts(p.grow_w, p.lid_ins_max)), len(p.inserts(p.grow_h, p.lid_ins_max))
     out = {
-        "shell_corner_L": (flat(mirror_x(tray), back_down), 2, "PETG", "bottom-left and top-right, holds a corner block"),
-        "shell_corner_R": (flat(tray, back_down), 2, "PETG", "bottom-right and top-left, holds a corner block"),
-        "shell_rail": (flat(pt.shell_rail(p), back_down), 2 * (p.n_rail0 - 2) - nh, "PETG", "top and bottom box sections"),
+        shell("corner", "_L"): (flat(mirror_x(tray_l), back_down), 2, "PETG", "bottom-left and top-right, holds a corner block"),
+        shell("corner", "_R"): (flat(tray, back_down), 2, "PETG", "bottom-right and top-left, holds a corner block"),
+        shell("rail"): (flat(pt.shell_rail(p), back_down), 2 * (p.n_rail0 - 2) - nh, "PETG", "top and bottom box sections"),
     }
     if nh:
-        out["shell_rail_hinge"] = (flat(pt.shell_rail(p, p.hinge_segs[0], True), back_down), nh, "PETG", "top sections with a slot for a steel hinge arm")
+        out[shell("rail_hinge")] = (flat(pt.shell_rail(p, p.hinge_segs[0], True), back_down), nh, "PETG", "top sections with a slot for a steel hinge arm")
     out.update({
-        "shell_side_motor_L": (flat(mirror_x(mot), back_down), 2, "PETG", "bottom-left and top-right, holds a motor block"),
-        "shell_side_motor_R": (flat(mot, back_down), 2, "PETG", "bottom-right and top-left, holds a motor block"),
-        "shell_side": (flat(pt.shell_side(p), back_down), 2 * kinds.count("plain"), "PETG", "side box sections next to the corners"),
+        shell("side_motor", "_L"): (flat(mirror_x(mot_l), back_down), 2, "PETG", "bottom-left and top-right, holds a motor block"),
+        shell("side_motor", "_R"): (flat(mot, back_down), 2, "PETG", "bottom-right and top-left, holds a motor block"),
+        shell("side"): (flat(pt.shell_side(p), back_down), 2 * kinds.count("plain"), "PETG", "side box sections next to the corners"),
     })
     if "post" in kinds:
-        out["shell_side_post"] = (flat(pt.shell_side(p, p.n_side - 1 - kinds[::-1].index("post"), "post"), back_down), 2 * (kinds.count("post") - p.n_side + p.n_side0), "PETG",
-                                  "middle side sections, with a rest for the lid")
-    out["lid_rail"] = (flat(pt.lid_rail(p, *lr[0]), face_down), 2 * (len(lr) - nlr), "PETG", "top and bottom front lids")
-    out["lid_side"] = (flat(pt.lid_side(p, *ls[0]), face_down), 2 * (len(ls) - nls), "PETG", "side front lids")
+        out[shell("side_post")] = (flat(pt.shell_side(p, p.n_side - 1 - kinds[::-1].index("post"), "post"), back_down), 2 * (kinds.count("post") - p.n_side + p.n_side0), "PETG",
+                                   "middle side sections, with a rest for the lid")
+    for name, make, row, extra, what in (("rail", pt.lid_rail, lr, nlr, "top and bottom front lids"), ("side", pt.lid_side, ls, nls, "side front lids")):
+        ends = 2 if p.keyed else 0                                  # a strip that clicks together ends in a lid with no slot and one with no key
+        if ends:
+            out[lid(name, "_R")] = (flat(make(p, *row[0]), face_down), 2, "PETG", f"{what}, the end at the bottom-right and top-left corners")
+        out[lid(name)] = (flat(make(p, *row[ends // 2]), face_down), 2 * (len(row) - extra - ends), "PETG", what + (", between the ends" if ends else ""))
+        if ends:
+            out[lid(name, "_L")] = (flat(make(p, *row[-1]), face_down), 2, "PETG", f"{what}, the end at the bottom-left and top-right corners")
     if p.grow_w:
         i, k = p.n_rail0 - 4, math.ceil((len(lr) - nlr) / 2)
-        out["shell_rail_insert"] = (flat(pt.shell_rail(p, i), back_down), 2 * (p.n_rail - p.n_rail0), "PETG", "upgrade: goes into the middle of the top and the bottom")
-        out["lid_rail_insert"] = (flat(pt.lid_rail(p, *lr[k]), face_down), 2 * nlr, "PETG", "upgrade: lid for the top and bottom inserts")
+        out[shell("rail_insert")] = (flat(pt.shell_rail(p, i), back_down), 2 * (p.n_rail - p.n_rail0), "PETG", "upgrade: goes into the middle of the top and the bottom")
+        out[lid("rail_insert")] = (flat(pt.lid_rail(p, *lr[k]), face_down), 2 * nlr, "PETG", "upgrade: lid for the top and bottom inserts")
     if p.grow_h:
         j, k = 2, (len(ls) - nls) // 2
-        out["shell_side_insert"] = (flat(pt.shell_side(p, j, "post"), back_down), 2 * (p.n_side - p.n_side0), "PETG", "upgrade: goes into the middle of each side")
-        out["lid_side_insert"] = (flat(pt.lid_side(p, *ls[k]), face_down), 2 * nls, "PETG", "upgrade: lid for the side inserts")
+        out[shell("side_insert")] = (flat(pt.shell_side(p, j, "post"), back_down), 2 * (p.n_side - p.n_side0), "PETG", "upgrade: goes into the middle of each side")
+        out[lid("side_insert")] = (flat(pt.lid_side(p, *ls[k]), face_down), 2 * nls, "PETG", "upgrade: lid for the side inserts")
     return out
+
+
+def joint_tests(p: P):
+    """Short pieces cut from the real parts, to try the printed joints on before printing the rest: the two ends of a box
+    section, and the two ends of a lid with a spring finger on each."""
+    if not p.keyed:
+        return {}
+    (a0, a1), (b0, b1) = pt.rail_x(p, 1), pt.lid_rail_x(p)[1]
+    section, lid, n = pt.shell_rail(p), pt.lid_rail(p, b0, b1), 60.0
+    piece = lambda w, u0, u1: w.intersect(pt.box(u0, u1, -200, 200, -200, 200))
+    return {"test_box_key": (flat(piece(section, a1 - 40, a1 + 20), [("x", 90)]), 1, "PETG", "print first: end of a box section with its keys"),
+            "test_box_slot": (flat(piece(section, a0 - 1, a0 + 40), [("x", 90)]), 1, "PETG", "print first: the other end, with the slots. Both together take the lid pieces"),
+            "test_lid_key": (flat(piece(lid, b1 - n, b1 + 20), [("x", -90)]), 1, "PETG", "print first: end of a lid with its key and a spring finger"),
+            "test_lid_slot": (flat(piece(lid, b0 - 1, b0 + n), [("x", -90)]), 1, "PETG", "print first: the other end of a lid, with the slot")}
 
 
 def glue_up_parts(p: P):
@@ -123,6 +148,7 @@ def printed_parts(p: P):
         "bumper": (flat(pt.bumper(), []), 8, "TPU 95A", "soft end stops, 2 per track"),
         **shell_print_parts(p),
         **({"tube_plug": (flat(pt.tube_plug(p), []), len(pt.tube_plugs(p)), "PETG", "joins the pieces of the aluminum tube ring")} if pt.tube_plugs(p) else {}),
+        **joint_tests(p),
         "slot_fit_test": (flat(fit, []), 1, "PETG", "print first, test in your V-slot"),
         "slide_shoe": (flat(pt.slide_shoe(p), [("x", 90)]), 18, "iglidur i180 or PETG", "4 per carriage + 2 spare; test one in the front slot first"),
     }
@@ -133,11 +159,11 @@ def box_hardware(p: P):
     nr, ns = p.n_rail, p.n_side
     rail, side = ring_cuts(p)
     mm = lambda cuts: " + ".join(f"{c:.0f}" for c in cuts)
-    rails = [pt.rail_holes(p, i)[0] for i in range(nr // 2 + 1)]
-    tube = 2 * (2 * len(rails[0]) + (nr - 2) * len(rails[1])) + 2 * ns * 2
-    lid_r = 2 * (2 * sum(x > 5 for x in pt.lid_holes(*pt.rail_x(p, 0))) + 2 * (nr - 2))
-    lid_s = 2 * (2 * ns + 2)
     na = len(p.hinge_segs) if p.flip else 0
+    corner, plain, arm = (len(pt.rail_holes(p, *a)[0]) for a in ((0,), (1,), (1, True)))
+    tube = 4 * corner + (2 * (nr - 2) - na) * plain + na * arm + 2 * sum(len(pt.side_holes(p, j, pt.side_kind(p, j))[0]) for j in range(ns))
+    lid_r = 2 * (2 * len(pt.rail_lid_screws(p, 0)) + sum(len(pt.rail_lid_screws(p, i)) for i in range(1, nr - 1)))
+    lid_s = 2 * (sum(len(pt.side_lid_screws(p, j)) for j in range(ns)) + 2)
     leg1, leg2 = p.ring_in - p.z_out + p.hinge_arm_t, p.y_pivot - p.knuckle_r - (p.y_shell - p.hinge_arm_t)
     rows = [
         (2, f"Aluminum tube 1 x 1.5 x 0.062 in, {mm(rail)} mm", f"ring, top and bottom ({sum(rail):.0f} mm each once joined)"),
@@ -148,11 +174,11 @@ def box_hardware(p: P):
         (16, "#10 x 3/4 in self-drilling screw, pan or hex washer head", "corner braces to the ring"),
         (tube, "#8 x 1/2 in flat head self-drilling screw", "box sections to the ring, from behind"),
         (2 * nr + 2 * ns, "#8 x 2 in pan head wood screw", "ring to the screen frame, from behind (drill 4.5 mm through the tube)"),
-        (2 * (nr - 1) * len(pt.rail_bolts(p)) + 2 * (ns + 1) * len(pt.SIDE_BOLTS), "M4 x 16 socket head, nut, 2 washers", "section to section"),
+        *([] if p.keyed else [(2 * (nr - 1) * len(pt.rail_bolts(p)) + 2 * (ns + 1) * len(pt.SIDE_BOLTS), "M4 x 16 socket head, nut, 2 washers", "section to section")]),
         (4 * 4, "M4 x 10 flat head and nut", "corner blocks to the box, from behind"),
         (4 * 3, "M4 x 16 flat head, washer and nut", "motor blocks to the box, from behind"),
-        (lid_r + lid_s, "M3 x 8 flat head", "lids, through the outer wall (drill 2.5 mm into the lid flange)"),
-        (2 * (len(pt.lid_rail_x(p)) - 1) * len(pt.lid_rail_bolts(p)) + 2 * (len(pt.lid_side_z(p)) - 1), "M3 x 10 and nut", "lid piece to lid piece"),
+        (lid_r + lid_s, "M3 x 8 flat head", ("ends of the lid strips" if p.keyed else "lids") + ", through the outer wall (drill 2.5 mm into the lid flange)"),
+        *([] if p.keyed else [(2 * (len(pt.lid_rail_x(p)) - 1) * len(pt.lid_rail_bolts(p)) + 2 * (len(pt.lid_side_z(p)) - 1), "M3 x 10 and nut", "lid piece to lid piece")]),
     ]
     if na:
         rows += [(na, f"Steel flat bar 1/8 x 1-1/2 in, bent 90 deg into {leg1:.0f} and {leg2:.0f} mm legs (outside sizes)", "hinge arms"),
@@ -194,6 +220,7 @@ def export_parts(p: P):
     if p.flip:                                                      # bent from steel bar, not printed: STEP only
         cq.exporters.export(pt.hinge_arm(p, p.hinge_segs[0]), os.path.join(OUT, "step", "hinge_arm.step"))
     with open(os.path.join(OUT, "parts_list.md"), "w") as f:
+        f.write("# Version with printed joints\n\nParts called `_keyed` or `_snap` only fit this version. All others are the same as in the bolted one.\n\n" if p.keyed else "")
         f.write("| Part | Qty | Material | Print size (mm) | Volume each (cm3) | Note |\n|---|---|---|---|---|---|\n")
         for r in rows:
             f.write("| " + " | ".join(str(c) for c in r) + " |\n")
@@ -213,7 +240,7 @@ def upgrade_list(p: P):
     old, new = printed_parts(p0), printed_parts(p)
     keep, add, change = [], [], []
     for n, (s, q, _, note) in new.items():
-        tool = note.startswith("tool") or n == "slot_fit_test"
+        tool = note.startswith(("tool", "print first"))
         if n in old and size(old[n][0]) == size(s):
             glued = {"bar_shoe": 2, "roller_joint": 2}.get(n, 0)            # glued into bars and rollers that get longer
             if not tool and old[n][1] > glued:
@@ -264,8 +291,9 @@ def box_items(p: P):
     """Printed box, aluminum tube ring and hinge arms, as (name, shape, color)."""
     rot, mir = placers(p)
     tray, plain = pt.shell_corner(p), pt.shell_rail(p, 1).val()
-    items = [("shell_corner_br", tray.val(), "printed"), ("shell_corner_bl", mir(tray), "printed"),
-             ("shell_corner_tl", rot(tray.val()), "printed"), ("shell_corner_tr", rot(mir(tray)), "printed")]
+    tray_l = pt.shell_corner(p, True) if p.keyed else tray
+    items = [("shell_corner_br", tray.val(), "printed"), ("shell_corner_bl", mir(tray_l), "printed"),
+             ("shell_corner_tl", rot(tray.val()), "printed"), ("shell_corner_tr", rot(mir(tray_l)), "printed")]
     hs = p.hinge_segs if p.flip else []
     hinge = pt.shell_rail(p, hs[0], True).val() if hs else None
     for i in range(1, p.n_rail - 1):
@@ -278,15 +306,21 @@ def box_items(p: P):
                       (f"hinge_arm_{i}", rot(pt.hinge_arm(p, hs[0]).val().translate(dx)), "steel")]
         else:
             items.append((f"shell_top_{i}", rot(s), "printed"))
+    right, left = [], []
     for j in range(p.n_side):
         k = pt.side_kind(p, j)
         if k == "motor2":                                           # the top unit's motor section
-            w = pt.shell_side(p, p.n_side - 1 - j, "motor")
-            right, left = rot(mir(w)), rot(w.val())
+            w = pt.shell_side(p, p.n_side - 1 - j, "motor", True)
+            right.append(rot(mir(w)))
+            left.append(rot(w.val()))
         else:
             w = pt.shell_side(p, j, k)
-            right, left = w.val(), mir(w)
-        items += [(f"shell_right_{j}", right, "printed"), (f"shell_left_{j}", left, "printed")]
+            right.append(w.val())
+            left.append(mir(w))
+    if p.keyed:                                                     # keys go one way round the frame: the left side is the right one turned
+        left = [rot(s) for s in reversed(right)]
+    for j in range(p.n_side):
+        items += [(f"shell_right_{j}", right[j], "printed"), (f"shell_left_{j}", left[j], "printed")]
     items += [(n, w.val(), "alu") for n, w in pt.ring_parts(p)] + [(n, w.val(), "printed") for n, w in pt.tube_plugs(p)]
     br = pt.ring_braces(p)
     items += [("ring_brace_br", br.val(), "steel"), ("ring_brace_bl", mir(br), "steel"),
@@ -357,9 +391,10 @@ def covers(p: P):
     for i, (x0, x1) in enumerate(pt.lid_rail_x(p)):
         s = pt.lid_rail(p, x0, x1).val()
         items += [(f"lid_bottom_{i}", s, "velvet"), (f"lid_top_{i}", rot(s), "velvet")]
-    for i, (z0, z1) in enumerate(pt.lid_side_z(p)):
-        w = pt.lid_side(p, z0, z1)
-        items += [(f"lid_right_{i}", w.val(), "velvet"), (f"lid_left_{i}", mir(w), "velvet")]
+    right = [pt.lid_side(p, z0, z1) for z0, z1 in pt.lid_side_z(p)]
+    left = [rot(w.val()) for w in reversed(right)] if p.keyed else [mir(w) for w in right]
+    for i, w in enumerate(right):
+        items += [(f"lid_right_{i}", w.val(), "velvet"), (f"lid_left_{i}", left[i], "velvet")]
     return items
 
 
@@ -384,7 +419,7 @@ def build_assembly(p: P):
     for n, sh, c in flip_items(p) + fixed_items(p):
         a.add(sh, name=n, color=COL[c], loc=turn)
     os.makedirs(OUT, exist_ok=True)
-    a.save(os.path.join(OUT, "belt_lift_assembly.step"))
+    a.save(os.path.join(OUT, f"belt_lift{'_printed_joints' if p.keyed else ''}_assembly.step"))
     return a
 
 
@@ -447,6 +482,66 @@ def joint_check(p: P):
                 if v > 0.05:
                     out.append((g[i][0], g[j][0], v))
     return out
+
+
+def left_corner(p: P, base):
+    """corner_parts for the bottom-left corner, mirrored so that the same checks run on it. Bolted, it is the mirror image of
+    the bottom-right one. With printed joints it has keys where the other has slots."""
+    _, mir = placers(p)
+    clip = pt.box(-300, 250, -200, 200, -300, 500)
+    items = {n: s for n, s, _ in box_items(p) + covers(p)}
+    back = lambda *names: cq.Workplane(obj=cq.Compound.makeCompound([k for n in names for k in mir(cq.Workplane(obj=items[n])).Solids()])).intersect(clip)
+    return dict(base, shell_corner=back("shell_corner_bl"), shell_rail=back(f"shell_bottom_{p.n_rail - 2}"), shell_side=back("shell_left_0"),
+                shell_side_motor=back(f"shell_left_{p.motor_seg}"), box_front=back(f"lid_bottom_{len(pt.lid_rail_x(p)) - 1}"),
+                side_trim=back("lid_left_0", "lid_left_1", "lid_left_2"))
+
+
+def overlaps(moved, still, what=""):
+    """Solids of one list of (name, workplane) that run into those of another, as (name, name, mm3)."""
+    out = []
+    for m, a in moved:
+        ba = a.val().BoundingBox()
+        for f, b in still:
+            if m != f and not bb_apart(ba, b.val().BoundingBox()):
+                v = sum(k.Volume() for k in a.intersect(b).vals())
+                if v > 0.05:
+                    out.append((m + what, f, v))
+    return out
+
+
+def keyed_check(p: P, base):
+    """Printed joints only. Every key sits free in its slot and every lid free on its wall, along the bottom, up the right
+    side and round three corners (the rest is the same, turned). The lids come straight off with their spring fingers bent,
+    past the parts behind them. A section in the middle of the bottom, and a motor section, comes out backwards between its
+    neighbours, which is how an insert goes in. Returns (joints checked, clashes)."""
+    wp = lambda s: cq.Workplane(obj=s)
+    nr, lids = p.n_rail, len(pt.lid_rail_x(p))
+    box = {n: wp(s) for n, s, _ in box_items(p)}
+    lid = {n: wp(s) for n, s, _ in covers(p)}
+    mine = [n for n in box if n.startswith(("shell_bottom", "shell_right", "shell_corner", "tube_bottom", "tube_right", "tube_plug_bottom", "tube_plug_right"))
+            and n != "shell_corner_tl"] + ["shell_left_0", f"shell_top_{nr - 2}"]
+    covering = [n for n in lid if n.startswith(("lid_bottom", "lid_right"))] + ["lid_left_0", f"lid_top_{lids - 1}"]
+    every = [(n, box[n]) for n in mine] + [(n, lid[n]) for n in covering]
+    out = []
+    for k, one in enumerate(every):
+        out += overlaps([one], every[k + 1:])
+    joints = 2 * (p.n_rail - 1 + p.n_side + 1)
+    # lids off, one strip at a time, the others still on
+    still = [(n, w) for n, w in base.items() if n not in ("box_front", "side_trim", "wall")]
+    strips = {"bottom lids": ("x", pt.lid_rail, pt.lid_rail_x(p)[:2]), "side lids": ("z", pt.lid_side, pt.lid_side_z(p)[:3])}
+    for name, (axis, make, row) in strips.items():
+        stiff = [(name, make(p, *r, clips=False)) for r in row]
+        bent = [(name + ", bent finger", w) for r in row for w in pt.bent_clips(p, axis, *r)]
+        other = [("side_trim", base["side_trim"])] if axis == "x" else [("box_front", base["box_front"])]
+        for dy in (0.0, 0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 12.0, 16.0, 20.0, 24.0):
+            out += overlaps([(n, w.translate((0, dy, 0))) for n, w in stiff + bent], still + other, f", {dy:g} mm off")
+    # one section out from behind
+    i, m = p.n_rail0 // 2, p.motor_seg
+    for name, near in ((f"shell_bottom_{i}", (f"shell_bottom_{i - 1}", f"shell_bottom_{i + 1}")), (f"shell_right_{m}", (f"shell_right_{m - 1}", f"shell_right_{m + 1}"))):
+        near = [(n, box[n]) for n in near + ("tube_bottom", "tube_right")] + [("frame", pt.screen_frame(p))]
+        for dy in (1.0, 5.0, 12.0, 20.0, 30.0, 45.0, 60.0, 80.0, 95.0):
+            out += overlaps([(name, box[name].translate((0, -dy, 0)))], near, f", {dy:g} mm back")
+    return joints, out
 
 
 def module_check(p: P, base):
@@ -665,25 +760,57 @@ def strut_lines(p: P, m, arm):
 
 
 def main():
-    """python build.py [--no-assy] [--out=folder] [name=value ...], for example frame_w=2988.7 frame_h=1681.5"""
+    """python build.py [--no-assy] [--out=folder] [name=value ...], for example frame_w=2988.7 frame_h=1681.5
+
+    Makes both versions side by side, so a change to params.py or parts.py always goes through the checks of both. The one with
+    printed joints goes to folder_printed_joints. Add joints=bolted or joints=printed to make only that one."""
+    given = [a for a in sys.argv[1:] if a.startswith("joints=")]
+    if given:
+        build([a for a in sys.argv[1:] if a not in given], given[-1].split("=")[1])
+        return
+    runs = [(k, subprocess.Popen([sys.executable, os.path.abspath(__file__), *sys.argv[1:], f"joints={k}"],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in ("bolted", "printed")]
+    for k, run in runs:
+        print(f"======== {k} joints ========\n{run.communicate()[0]}")
+    if any(run.returncode for _, run in runs):
+        sys.exit(1)
+
+
+def build(args, joints):
     global OUT
-    OUT = next((a[6:] for a in sys.argv if a.startswith("--out=")), OUT)
-    p = P(**{k: float(v) for k, v in (a.split("=") for a in sys.argv[1:] if not a.startswith("--"))})
-    lines = ["# Belt-lift design check (generated by build.py)", "",
+    OUT = next((a[6:] for a in args if a.startswith("--out=")), OUT) + ("_printed_joints" if joints == "printed" else "")
+    p = P(joints=joints, **{k: float(v) for k, v in (a.split("=") for a in args if not a.startswith("--"))})
+    printed = p
+    if p.keyed:                                                     # the checks and the assembly show the lids clicked on
+        p = dataclasses.replace(p, clip_pull=0.0)
+    lines = ["# Belt-lift design check" + (", printed joints" if p.keyed else "") + " (generated by build.py)", "",
              f"Screen {p.diag_in:.0f} in, {p.W:.0f} x {p.H:.0f} mm, masks to {p.aspect_scope}:1.", "",
              "| Check | Value | Pass | Note |", "|---|---|---|---|"]
-    for n, v, good, note in checks(p):
+    for n, v, good, note in checks(printed):
         lines.append(f"| {n} | {v} | {'yes' if good else 'NO'} | {note} |")
     base = corner_parts(p)
     clashes = clearance_check(p, base) + [(0.0, *c) for c in roller_end_check(p) + joint_check(p) + module_check(p, base)]
-    lines += ["", "Clearance check, glued joints, both kinds of roller end, corner module on its way into the box, and the bottom-right corner at park and at full travel "
+    left = left_corner(p, base) if p.keyed else None
+    if left:
+        clashes += clearance_check(p, left) + [(0.0, *c) for c in module_check(p, left)]
+    lines += ["", "Clearance check, glued joints, both kinds of roller end, corner module on its way into the box, and the "
+              + ("bottom-right and bottom-left corners" if left else "bottom-right corner") + " at park and at full travel "
               f"({p.travel_max:.0f} mm): " + ("no clashes." if not clashes else "")]
     for t, a, b, v in clashes:
         lines.append(f"- CLASH at travel {t:.0f}: {a} / {b}, {v:.1f} mm3")
     n, bad = fastener_check(p, base)
+    if left:
+        bad += fastener_check(p, left)[1]
     lines.append(f"\nFastener check, {n} screw heads, nuts, tool paths and the way in and out for the roller: " + ("all clear." if not bad else ""))
     for what, h, v in bad:
         lines.append(f"- BLOCKED: {what} / {h}, {v:.1f} mm3")
+    if p.keyed:
+        nk, badk = keyed_check(p, base)
+        lines.append(f"\nPrinted joints check, {nk} joints between box sections and all lids; lids coming off, and a section coming out backwards for an insert: "
+                     + ("all clear." if not badk else ""))
+        for a, b, v in badk:
+            lines.append(f"- CLASH: {a} / {b}, {v:.1f} mm3")
+        bad = bad + badk
     nm, badm = midspan_check(p)
     if nm:
         lines.append(f"\nMid-span check (hinge arm, box, tube and lid; roller sagging 2 mm and bar 3.5 mm either way), {nm} bolts: "
@@ -698,18 +825,18 @@ def main():
     if fl:
         lines += fl[0]
         clashes = clashes + [(t, a, b, v) for t, a, b, v in fl[1]]
-    rows = export_parts(p)
-    if "--no-assy" not in sys.argv:
+    rows = export_parts(printed)
+    if "--no-assy" not in args:
         build_assembly(p)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "design_check.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
     if p.grow_w or p.grow_h:
         with open(os.path.join(OUT, "upgrade.md"), "w") as f:
-            f.write("\n".join(upgrade_list(p)))
+            f.write("\n".join(upgrade_list(printed)))
     print("\n".join(lines))
     print(f"\n{len(rows)} printed parts written to {OUT}")
-    if clashes or not all(good for _, _, good, _ in checks(p)):
+    if clashes or not all(good for _, _, good, _ in checks(printed)):
         sys.exit(1)
 
 

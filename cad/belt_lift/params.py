@@ -80,6 +80,35 @@ class P:
     trim_inner: float = 5.0         # side trim inner edge, from the image edge (no screen border to hide behind)
     velvet_gap: float = 1.5         # printed top and bottom lids stop this short of the side lids: room for the wrapped velvet
 
+    # ---------------- joints between the printed parts ----------------
+    # Two versions of the same machine. "bolted": M4 bolts between the box sections, M3 screws and bolts on the lids.
+    # "printed": dovetail keys between the box sections, and lids that click on. All other dimensions are shared, so a change
+    # to anything else in this file or in parts.py reaches both. build.py makes both unless you name one.
+    joints: str = "bolted"
+    # dovetail keys, running front to back: a section slides onto its neighbour from behind
+    key_root: float = 5.5           # width where the key leaves the part
+    key_tip: float = 10.5           # width at its far end
+    key_len: float = 5.0
+    key_gap: float = 0.2            # clearance on every face, EST: print the test pieces first
+    lid_key_root: float = 4.5       # the same between two lids, superglued
+    lid_key_tip: float = 8.5
+    lid_key_len: float = 4.0
+    # lids: a bevel along the front edge of the wall and a small rib inside it, both at 45 deg, pull the lid's flange tight
+    # against the wall as it goes on. Spring fingers click behind the rib and keep it there.
+    snap_flange_d: float = 17.0     # depth of the flange; its 45 deg end drops behind the rib
+    snap_bevel: float = 2.0         # bevel on the outside of the wall, and the matching lip on the lid: finds its way on even 1 mm off
+    snap_seat: float = 0.3          # the wall stops this short of the lid, so the bevel and the rib touch first
+    snap_fit: float = 0.05          # gap at the 45 deg faces and between flange and wall
+    snap_rib_h: float = 1.6         # how far the rib stands in from the wall (the roller needs 2 mm to come out)
+    snap_rib_t: float = 2.0         # rib thickness, front to back
+    clips_rail: int = 3             # spring fingers on each top or bottom lid
+    clips_side: int = 2             # and on each side lid, whose inner edge sits on fastener dots as well
+    clip_w: float = 30.0
+    clip_t: float = 1.4
+    clip_bite: float = 0.95         # how far a finger reaches in behind the rib
+    clip_pull: float = 0.25         # the finger is printed this much too short, so it keeps pulling the lid home, EST
+    petg_e: float = 2000.0          # N/mm2, EST
+
     # ---------------- 2020 V-slot track ----------------
     track_len: float = 400.0        # buy 400 mm precut: no cutting
     ext: float = 20.0
@@ -230,6 +259,15 @@ class P:
     clr: float = 0.2                # printed fit clearance per side
 
     # ================= derived =================
+    def __post_init__(self):
+        if self.joints not in ("bolted", "printed"):
+            raise ValueError(f'joints has to be "bolted" or "printed", not "{self.joints}"')
+
+    @property
+    def keyed(self):
+        """True for the version with printed joints."""
+        return self.joints == "printed"
+
     @property
     def W(self):
         return self.frame_w - 2 * self.frame_border
@@ -752,6 +790,17 @@ def fabric_bow(p: P):
     return math.sqrt(3 * free * slack / 8), slack
 
 
+def clip_forces(p: P, mu=0.2):
+    """A spring finger on a lid that clicks on: (N/mm2 where it bends, N to push it over the rib, N to pull it straight back
+    out, N at the lid's inner edge that does the same by tipping the lid). EST: plain bending, friction mu."""
+    n = p.snap_flange_d + p.snap_rib_t - p.snap_rib_h + p.clip_bite / 2 - 1.0      # free length, from the chamfer at its root
+    f = p.petg_e * p.clip_w * p.clip_t ** 3 * p.clip_bite / (4 * n ** 3)
+    ramp, out = 1 / 1.7, f * (1 + mu) / (1 - mu)
+    lever = (p.box_h - p.shell_t) / (p.snap_flange_d - 1.5)                         # inner edge against the rib, about the front of the wall
+    return (1.5 * p.petg_e * p.clip_t * p.clip_bite / n ** 2, f * (ramp + mu) / (1 - mu * ramp), out,
+            out / (1 + lever * ((1 - mu) / (1 + mu) - mu)))
+
+
 def magnet_gauss(p: P, gap, off=0.0):
     """Field of the N52 home magnet along its axis at the hall element, 0.5 mm under the sensor face and off mm to the
     side: the two pole faces, summed."""
@@ -885,6 +934,12 @@ def checks(p: P):
     secs = p.rail_secs + p.side_secs
     out.append(("Longest box section (mm)", f"{max(secs):.0f}", max(secs) <= 330,
                 f"{2 * len(secs)} sections: " + ", ".join(f"{2 * sum(abs(s - c) < 0.05 for s in secs)} of {c:.0f} mm" for c in sorted({round(s, 1) for s in secs}, reverse=True))))
+    if p.keyed:
+        bend, push, hold, tip = clip_forces(p)
+        n = p.clips_rail
+        out.append(("Lid fingers, stress while they click on (N/mm2)", f"{bend:.0f}", bend < 18, "bent across the printed layers, where PETG breaks near 25 to 30 (EST)"))
+        out.append(("Top or bottom lid: push to click it on / pull straight off (N)", f"{n * push:.0f} / {n * hold:.0f}", n * hold > 20, f"{n} fingers, EST; one lid with its velvet weighs about 1 N"))
+        out.append(("The same lid, pulled at its inner edge until it lets go (N)", f"{n * tip:.0f}", n * tip > 5, "EST; that is how the strips come off, after the screw at each end"))
     out.append(("Shortest box section with a motor block in it (mm)", f"{p.seg_side:.0f}", p.motor_seg == 1 and p.seg_rail >= 238, "a smaller frame than about 2000 x 1000 mm has no room for the hinges or the motor blocks"))
     return out
 

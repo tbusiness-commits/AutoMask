@@ -118,6 +118,24 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 |---|---|---|---|---|---|
 | 1 | Luggage scale | Any | 1 | EST $10 | Reads to 5 kg or more. Sets the spring pull (1.7 kg) and the belt tension. |
 
+## Second version: printed joints
+
+The list above is for the bolted version. The version with printed joints (`out_printed_joints/`, see the README) takes the same parts except for these rows. It has **412 screws, nuts and washers instead of 896** and comes to **about $1,218, $24 less**.
+
+| Part | Bolted | Printed joints | Buy | Saves |
+|---|---|---|---|---|
+| M4 x 16 socket head screw | 88 | none | 0 | $8.88 |
+| M3 x 10 socket head screw | 32 | none | 0 | $4.40 |
+| M3 x 8 flat head screw | 72 | 20: 8 for the lids, 8 for the front slide shoes, 4 for the roller end plugs | 25 at $0.16 | $4.48 |
+| M4 washer | 188 | 12, motor blocks | 1 bag of 100 | $2.56 |
+| M4 nut | 132 | 44: 16 corner blocks, 12 motor blocks, 12 hinge, 4 axle locks | 1 bag of 100 | $2.54 |
+| M3 nut | 44 | 12: 8 for the carriages, 4 in the printed pulleys | 15 at $0.05 | $1.55 |
+| #8 x 1/2 in flat head self-drilling screw | 88 | 72: 48 for the box to the tube ring, 24 for the joints in the ring | 1 bag of 100 | nothing |
+
+It prints from the same 13 rolls: the box and lids weigh the same within 0.1 kg (EST), and the four test pieces take 0.1 kg.
+
+The upgrade to 135 in comes to about $498 instead of $506: the 22 extra #8 x 1/2 in are left over from the first bag, and it takes no M4 x 16.
+
 ## Not designed yet
 
 Not in the total: something to mount the controller board on behind the screen. Measure the board first.
@@ -133,15 +151,15 @@ About $506 before tax and shipping, not counting the new screen's own frame and 
 | 2 + 2 | Roller tube 2 in, 6 ft and 4 ft, cut to 1820 and 1209 mm | The old rollers are glued together, so they can't be made longer |
 | 1 set | Mask fabric, velvet, 1 x 4 board 3143 mm long | Full width, so new |
 | 2 | Gas struts, about 160 lb (EST) | Weigh the finished screen first |
-| 16 | Printed pieces: 4 `shell_rail_insert`, 2 `shell_side_insert`, 4 `tube_plug`, 6 lids, plus 2 `roller_joint`, 2 `bar_shoe` and the cores of both bars | See `out/upgrade_135/upgrade.md` |
+| 16 | Printed pieces: 4 `shell_rail_insert`, 2 `shell_side_insert`, 4 `tube_plug`, 6 lids, plus 2 `roller_joint`, 2 `bar_shoe` and the cores of both bars | See `out/upgrade_135/upgrade.md`. With printed joints: 4 `shell_rail_insert_keyed`, 2 `shell_side_insert_keyed`, 4 `lid_rail_insert_snap`, 2 `lid_side_insert_snap`, see `out_printed_joints/upgrade_135/upgrade.md` |
 
 ## What to order first
 
 1. The 3 in roller tube sample, one roller spring and the V-slot. Print `roller_plug`, `roller_joint`, `spring_anchor` and `slot_fit_test` and try them on the real parts. When the belt, a motor and the 693ZZ bearings are there, try one `pulley_20T` and one `idler_20T` before you print the others.
-2. Filament for one `shell_rail`. It should come out 297.0 mm long: set the shrinkage from that one.
+2. Filament for one `shell_rail`. It should come out 297.0 mm long: set the shrinkage from that one. For the version with printed joints, print its four test pieces first (`test_box_key`, `test_box_slot`, `test_lid_key`, `test_lid_slot`, about 100 g).
 3. Two or three lengths of the flat bar and the epoxy, for a test joint and the first edge of a mask bar. Then the rest.
 4. The gas struts last, once the finished screen has been weighed.
 
 ## Printed parts
 
-See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.9 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.
+See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.9 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S. With printed joints it is `out_printed_joints/parts_list.md`: 46 parts, 185 pieces, four of them test pieces, and the same beds (302 mm with the keys).

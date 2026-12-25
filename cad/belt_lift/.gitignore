@@ -1,4 +1,2 @@
-out/preview/
-__pycache__/
-node_modules/
-viewer/*.json
+# made by build.py --zip from the files next to it
+*_print_files.zip

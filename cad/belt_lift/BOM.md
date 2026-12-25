@@ -134,6 +134,8 @@ The list above is for the bolted version. The version with printed joints (`out_
 
 It prints from the same 13 rolls: the box and lids weigh the same within 0.1 kg (EST), and the four test pieces take 0.1 kg.
 
+The upgrade to 135 in comes to about $498 instead of $506: the 22 extra #8 x 1/2 in are left over from the first bag, and it takes no M4 x 16.
+
 ## Not designed yet
 
 Not in the total: something to mount the controller board on behind the screen. Measure the board first.

@@ -12,15 +12,20 @@ right hand versions of the corner parts).
 Values marked EST are estimates: measure your own part and change them here.
 """
 from dataclasses import dataclass
-import itertools
 import math
 
 
 @dataclass
 class P:
     # ---------------- screen and room ----------------
-    diag_in: float = 113.8          # screen diagonal, inches (Tyler's current screen)
-    aspect_screen: float = 16 / 9
+    # Type the outside size of the wrapped screen frame: that is the image, there is no border. Any width and height.
+    frame_w: float = 2519.4         # Tyler's current screen, 113.8 in. 135 in: 2988.7
+    frame_h: float = 1417.5         # 135 in: 1681.5
+    # The size the box was FIRST built for. While frame_w x frame_h is the same or smaller, everything is laid out for the
+    # frame. When the frame gets bigger, the first build stays as it is and insert sections go into the middle of every side.
+    start_w: float = 2519.4
+    start_h: float = 1417.5
+    insert_min: float = 160.0       # shortest insert. Grow less than this and the whole box is laid out anew
     aspect_scope: float = 2.39
     # Screen fabric wrapped around a 1x3 frame laid flat: the image runs to the frame edge.
     frame_border: float = 0.0       # visible border outside the image, each side (0 = wrapped frame)
@@ -31,7 +36,9 @@ class P:
     shell_t: float = 3.0            # printed box walls
     shell_max: float = 320.0        # longest top or bottom box section: H2S bed (340 x 320). Use 250 to print all of it on a P2S
     side_max: float = 250.0         # longest side box section: fits a P2S, so both printers can work
+    side_ins_max: float = 320.0     # longest insert in a side: one 264 mm piece takes the sides from 113.8 to 135 in (H2S bed)
     lid_max: float = 250.0          # longest lid piece: fits a P2S (256 x 256)
+    lid_ins_max: float = 320.0      # longest insert lid (H2S bed)
     joint_t: float = 4.0            # end flanges, bolted together with M4
     roll_clear: float = 2.5         # end flanges stay this far off the full fabric roll
     lid_flange_d: float = 12.0      # lid flange depth, tucked inside the outer wall
@@ -45,7 +52,7 @@ class P:
     hinge_arm_w: float = 38.1       # steel flat bar, 1/8 x 1-1/2 in: from the top tube up to the hinge
     hinge_arm_t: float = 3.175
     hinge_len: float = 762.0        # two 1-1/2 x 30 in steel piano hinges
-    module_pad: float = 0.0         # raises the corner and motor blocks off the back of the box (2 mm at 135 in)
+    module_pad: float = 3.0         # raises the corner and motor blocks off the back of the box, goes with bar_back_gap (0 at 8)
     # ---------------- flip-up (whole screen + masking swings up on a top hinge) ----------------
     flip: bool = True               # False: the ring screws straight to the studs
     rib_inset: float = 3.0          # tube ring outer face, inside the image edge
@@ -61,13 +68,13 @@ class P:
     strut_stile: float = 525.0      # pivot on the side tube, below the hinge line
     strut_stop: float = 60.0        # deg, open position the struts and the chain are set for
     swing_max: float = 90.0         # deg, swing the clearance check covers
-    park_gap: float = 7.0           # bar top sits this far outside the image at 16:9 (2 mm below the cover edge)
+    park_gap: float = 8.0           # bar top sits this far outside the image at 16:9 (3 mm below the cover edge). 7 is enough at 113.8 in
     image_overlap: float = 3.5      # bar overlaps the image edge by this at a preset (firmware can go down to about 1.5)
 
     # ---------------- velvet covers (stealth) ----------------
     # front lids, wrapped in black velvet
     cover_t: float = 3.0            # printed lid
-    box_h: float = 60.0             # top and bottom lids. The floor is the roller: 5 gap + 54 roll + 3 free + 3 wall = 65 mm off the image
+    box_h: float = 61.0             # top and bottom lids. The floor is the roller: 6 gap + 54 roll + 3 free + 3 wall = 66 mm off the image
     trim_w: float = 72.0            # side lids. The floor is the motor block, 72 mm outside the image
     cover_edge_gap: float = 5.0     # cover edge stays this far outside the image (projector shadow)
     trim_inner: float = 5.0         # side trim inner edge, from the image edge (no screen border to hide behind)
@@ -159,7 +166,7 @@ class P:
     # piece of strip in a pocket of the core backs each joint, and the joints of the two edges never line up.
     bar_h: float = 38.1             # outside height, 1-1/2 in
     bar_d: float = 12.7             # outside depth, 1/2 in: the width of the strips
-    bar_back_gap: float = 8.0       # bar back face in front of the screen face (fabric runs behind the bar)
+    bar_back_gap: float = 11.0      # bar back face in front of the screen face (fabric runs behind the bar). 8 is enough at 113.8 in, 135 in needs 11
     strip_t: float = 4.7625         # 6061-T6511 flat bar, 3/16 x 1/2 in
     strip_len: float = 900.0        # full pieces, all trimmed to the same length (a 36 in stick is 914 +/- 13)
     splice_len: float = 66.0        # the piece behind each joint: two come from the offcut of a short piece
@@ -186,7 +193,7 @@ class P:
     fabric_t: float = 0.6           # EST: 12 oz duvetyne
     roll_max_d: float = 54.0        # fabric roll at full stroke (handoff sizer)
     tube_past_image: float = 20.0   # tube and fabric run 20 mm past each image edge (W + 40)
-    roller_gap: float = 5.0         # full roll to the screen frame edge (the top roller sags toward the frame)
+    roller_gap: float = 6.0         # full roll to the screen frame edge (the top roller sags toward the frame). 5 is enough at 113.8 in
     flange_t: float = 1.5           # end plug flange, outside the tube
     cheek_gap: float = 3.0          # end plug to the corner block's cheek
 
@@ -225,16 +232,37 @@ class P:
     # ================= derived =================
     @property
     def W(self):
-        return self.diag_in * 25.4 * 0.8716
+        return self.frame_w - 2 * self.frame_border
 
     @property
     def H(self):
-        return self.diag_in * 25.4 * 0.4904
+        return self.frame_h - 2 * self.frame_border
+
+    @property
+    def diag_in(self):
+        return math.hypot(self.W, self.H) / 25.4
+
+    # ---- upgrade to a bigger screen: what the first build was made for, and what the inserts add ----
+    @property
+    def grow_w(self):
+        """Width of the inserts in the top and bottom."""
+        d = self.frame_w - self.start_w
+        return d if d >= self.insert_min else 0.0
+
+    @property
+    def grow_h(self):
+        d = self.frame_h - self.start_h
+        return d if d >= self.insert_min else 0.0
+
+    def inserts(self, grow, longest):
+        """Lengths of the insert pieces that fill grow."""
+        n = math.ceil(grow / longest - 1e-9)
+        return [grow / n] * n if n else []
 
     @property
     def travel(self):
         """Mask travel 16:9 to scope, plus the overlap and the park gap."""
-        t = (self.H - self.W / self.aspect_scope) / 2
+        t = max(0.0, self.H - self.W / self.aspect_scope) / 2           # 0 if the screen is wider than scope already
         return t + self.image_overlap + self.park_gap
 
     @property
@@ -481,27 +509,51 @@ class P:
         return self.rib_inset + self.ring_w
 
     @property
-    def n_rail(self):
-        """Box sections along the top (or bottom), corners included."""
-        return math.ceil((self.W - 2 * self.x_out) / self.shell_max)
+    def n_rail0(self):
+        """Box sections along the top (or bottom) of the first build, corners included. 9 leave room for both hinges."""
+        return max(9, math.ceil((self.W - self.grow_w - 2 * self.x_out) / self.shell_max))
 
     @property
     def seg_rail(self):
-        return (self.W - 2 * self.x_out) / self.n_rail
+        return (self.W - self.grow_w - 2 * self.x_out) / self.n_rail0
 
     @property
-    def n_side(self):
-        """Box sections along a side, between the corners. No joint may land behind a motor block."""
-        span = self.H - 2 * self.ring_in
+    def rail_secs(self):
+        """Lengths of the box sections along the bottom from its right end (along the top from its left end). The inserts
+        go in just before the four sections at the far end, so they never split a hinge."""
+        a = self.n_rail0 - 4
+        return [self.seg_rail] * a + self.inserts(self.grow_w, self.shell_max) + [self.seg_rail] * (self.n_rail0 - a)
+
+    @property
+    def n_rail(self):
+        return len(self.rail_secs)
+
+    @property
+    def n_side0(self):
+        """Box sections along a side of the first build, between the corners. No joint may land behind a motor block."""
+        span = self.H - self.grow_h - 2 * self.ring_in
         lo, hi = self.z_te - 44.0 - 8.0, self.z_p + self.motor_w / 2 + 14.0
         n = max(4, math.ceil(span / self.side_max))
         while any(lo < self.ring_in + j * span / n < hi for j in range(1, n)):
             n += 1
+            if n > 40:
+                raise ValueError("the frame is too low for two motor blocks one above the other")
         return n
 
     @property
     def seg_side(self):
-        return (self.H - 2 * self.ring_in) / self.n_side
+        return (self.H - self.grow_h - 2 * self.ring_in) / self.n_side0
+
+    @property
+    def side_secs(self):
+        """Lengths of the box sections along the right side from its lower end (along the left side from its upper end).
+        The inserts go in right after the motor section."""
+        a = 2
+        return [self.seg_side] * a + self.inserts(self.grow_h, self.side_ins_max) + [self.seg_side] * (self.n_side0 - a)
+
+    @property
+    def n_side(self):
+        return len(self.side_secs)
 
     @property
     def motor_seg(self):
@@ -556,14 +608,16 @@ def strip_joints(p: P):
     """Where the strips of a mask bar meet, mm from the bar's right end: (edge toward the image, edge toward the roller).
     Both edges are cut the same way and laid in opposite directions, so their joints don't line up. If they came too close
     for the pieces of core behind them, the full pieces are cut a little shorter."""
-    run, full = p.strip_run, p.strip_len
-    while full > p.strip_len / 2:
-        a = [k * full for k in range(1, math.ceil(run / full))]
-        b = [run - x for x in reversed(a)]
-        if all(abs(x - y) >= p.core_joint for x in a for y in b) and (not a or b[0] >= p.core_joint):
-            return a, b
-        full -= 5.0
-    raise ValueError("no way to cut the strips: change strip_len")
+    run, n = p.strip_run, math.ceil(p.strip_run / p.strip_len) - 1
+    if n < 1:
+        return [], []
+    full = p.strip_len
+    if run - n * full < p.core_joint:                       # the piece that fills up the edge comes out too short
+        full = (run - p.core_joint) / n
+    elif full - (run - n * full) < p.core_joint:            # or almost as long as a full one
+        full = (run + p.core_joint) / (n + 1)
+    a = [k * full for k in range(1, n + 1)]
+    return a, [run - x for x in reversed(a)]
 
 
 def strip_cuts(p: P):
@@ -615,22 +669,27 @@ def between(a, joints, b):
     return [y - x for x, y in zip(ends, ends[1:])]
 
 
+def ring_joints0(p: P):
+    """Where the ring's tubes are joined in the first build: (x along the bottom tube, z along the side tubes). The pieces
+    come from 36 in sticks. The first joint of each end sits behind a joint of the box sections, so the screws at the ends
+    of those sections go into its plug as well. What lies between is cut into equal pieces."""
+    def split(a, b):
+        n = math.ceil((b - a) / p.ring_stick)
+        return [a + k * (b - a) / n for k in range(1, n)]
+    x0, x1 = p.x_out + 3 * p.seg_rail, p.W - p.grow_w - p.x_out - 3 * p.seg_rail
+    z0, z1 = p.ring_in + 2 * p.seg_side, p.H - p.grow_h - p.ring_in
+    return (x0, *split(x0, x1), x1), (z0, *split(z0, z1))
+
+
 def ring_joints(p: P):
-    """Where the ring's tubes are joined: (x along the top and bottom tubes, z along the side tubes). The pieces come from
-    36 in sticks. A joint sits behind a joint of the box sections, so the screws at the ends of those sections go into its
-    plug as well. A side that would need one more piece that way is joined 30 mm past a screen frame screw instead."""
-    def best(a, b, at, spare=()):
-        n = math.ceil((b - a) / p.ring_stick) - 1
-        while True:
-            for pool in (at, spare):
-                fits = [j for j in itertools.combinations(pool, n) if max(between(a, j, b)) <= p.ring_stick]
-                if fits:
-                    return min(fits, key=lambda j: (sticks(2 * between(a, j, b), 914.4), max(between(a, j, b))))
-            n += 1
-    rail = [p.x_out + k * p.seg_rail for k in range(1, p.n_rail)]
-    side = [p.ring_in + k * p.seg_side for k in range(1, p.n_side)]
-    past = [p.ring_in + (k + 0.5) * p.seg_side + 30.0 for k in range(p.n_side)]
-    return best(p.rib_inset, p.W - p.rib_inset, rail), best(p.ring_in, p.H - p.ring_in, side, past)
+    """The same with the inserts of an upgrade in: x along the bottom tube (the top one is the bottom one turned, so W - x),
+    z along both sides. The last joint of the bottom and the first one of the sides are screwed and not glued. That is where
+    they come apart."""
+    def grown(joints, k, grow):
+        cut = p.inserts(grow, p.ring_stick)
+        return (*joints[:k + 1], *(joints[k] + sum(cut[:i + 1]) for i in range(len(cut))), *(j + grow for j in joints[k + 1:]))
+    x, z = ring_joints0(p)
+    return grown(x, len(x) - 1, p.grow_w) if x else x, grown(z, 0, p.grow_h) if z else z
 
 
 def ring_cuts(p: P):
@@ -823,8 +882,10 @@ def checks(p: P):
     out.append(("Motor back to the back of the box (mm)", f"{motor_back - p.y_wall:.1f}", motor_back - p.y_wall >= 5,
                 f"mounting face {-p.y_wall:.1f} mm behind the screen face"))
     out.append(("Front of the surround, off the wall (mm)", f"{p.cover_back_y + p.cover_t - p.y_real_wall:.0f}", True, "printed box on aluminum tube"))
-    out.append(("Longest box section (mm)", f"{max(p.seg_rail, p.seg_side):.0f}", max(p.seg_rail, p.seg_side) <= 330,
-                f"{2 * p.n_rail + 2 * p.n_side} sections: {2 * p.n_rail} of {p.seg_rail:.0f} mm (H2S), {2 * p.n_side} of {p.seg_side:.0f} mm"))
+    secs = p.rail_secs + p.side_secs
+    out.append(("Longest box section (mm)", f"{max(secs):.0f}", max(secs) <= 330,
+                f"{2 * len(secs)} sections: " + ", ".join(f"{2 * sum(abs(s - c) < 0.05 for s in secs)} of {c:.0f} mm" for c in sorted({round(s, 1) for s in secs}, reverse=True))))
+    out.append(("Shortest box section with a motor block in it (mm)", f"{p.seg_side:.0f}", p.motor_seg == 1 and p.seg_rail >= 238, "a smaller frame than about 2000 x 1000 mm has no room for the hinges or the motor blocks"))
     return out
 
 

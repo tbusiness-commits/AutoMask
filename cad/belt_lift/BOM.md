@@ -1,6 +1,6 @@
 # Belt-lift BOM (both units, 4 corners, 113.8 in screen on a 1x3 wrapped frame)
 
-The bought parts come to about $1,220 before tax and shipping. About $165 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts for other settings are in `out/parts_list.md` (generated).
+The bought parts come to about $1,242 before tax and shipping. About $126 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts for other settings are in `out/parts_list.md` (generated).
 
 **No aluminum part is longer than 6 ft**, so nothing goes by freight and nothing pays the large package fee that UPS charges over 96 in. Only the ledger board is longer (10 ft): get that one at a store.
 
@@ -12,7 +12,7 @@ The bought parts come to about $1,220 before tax and shipping. About $165 of tha
 | 8 | 693ZZ bearing | [Walmart 20102303656 (Uxcell)](https://www.walmart.com/ip/Uxcell-10-Pack-693ZZ-Deep-Groove-Ball-Bearings-3-x-8-x-4mm-Silent-Chrome-Steel-Double-Shield-Bearing-Electric-Motor-Home-Appliances-Industrial-Machin/20102303656) | 1 pack of 10 | $7.99 | 3 x 8 x 4 mm. 2 in each printed idler. The pulleys and idlers themselves are printed. Shields, not rubber seals, turn easier. See "Printed belt pulleys" in the README. |
 | 3.5 m | GT2 belt, 6 mm wide | [ServoCity 3426-0006-0005](https://www.servocity.com/2mm-pitch-gt2-timing-belt-6mm-width-5-meter-cut-length/) | 1 x 5 m | $14.99 | Rubber with glass cords. Cut 4 pieces of 876 mm. One per corner. No steel core belt. |
 | 4 | 2020 V-slot, black, 400 mm | [eBay 226473552904](https://www.ebay.com/itm/226473552904) | 1 pack of 10 | $42.99 | 20 x 20 x 400 mm, black anodized, no cutting. The track at each corner. 4 packs were left. [OpenBuilds](https://openbuildspartstore.com/v-slot-20x20-linear-rail/) sells V-slot too if this one is gone. Black, so nothing shows past the lid edge. |
-| 8 | Spring for the back slide shoes | [McMaster 2006N203](https://www.mcmaster.com/products/springs/length~10-5-mm/) | 2 packs of 5 | EST $8 each | 302 stainless, 10.5 mm long, 5.4 mm OD, 0.4 mm wire, 0.49 N/mm. 2 per carriage, under the screw heads. Any spring close to this works. They end up squeezed to about 5 mm. |
+| 8 | Spring for the back slide shoes | [McMaster 2006N203](https://www.mcmaster.com/products/springs/length~10-5-mm/) | 2 packs of 5 | $13.66 a pack | 302 stainless, 10.5 mm long, 5.4 mm OD, 0.4 mm wire, 0.49 N/mm. 2 per carriage, under the screw heads. Any spring close to this works. They end up squeezed to about 5 mm. |
 | 1 | Dry PTFE spray | [Home Depot, Blaster 16-TDL](https://www.homedepot.com/p/Blaster-9-3-oz-Advanced-Dry-Lube-Spray-Lubricant-16-TDL/202532762) | 1 x 9.3 oz can | $7.98 | A light coat on the V-slot lips. |
 | optional | Slide shoe filament | [igus I180-BL-PF-0175-0700](https://igus.com/product/700) |  |  | 1.75 mm, black. Wears best, but black PETG works too. Only worth it if the PETG shoes wear out. Needs an enclosed printer (P2S and H2S are). See the wear table in the README. |
 
@@ -36,7 +36,7 @@ The bought parts come to about $1,220 before tax and shipping. About $165 of tha
 
 ## Printed box and lids
 
-The box and lids read as one black frame 65 mm wide top and bottom and 77 mm at the sides, 33 mm deep in front of the screen face and 95 mm off the wall. The aluminum tube for the ring inside it is under "Rollers, bars and fabric".
+The box and lids read as one black frame 66 mm wide top and bottom and 77 mm at the sides, 36 mm deep in front of the screen face and 98 mm off the wall. The aluminum tube for the ring inside it is under "Rollers, bars and fabric".
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
@@ -51,12 +51,13 @@ The box and lids read as one black frame 65 mm wide top and bottom and 77 mm at 
 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
-| 3 | Steel flat bar, 1/8 x 1-1/2 x 36 in | [Zoro G407044499](https://zoro.com/zoro-select-0125-x-15-carbon-steel-rectangle-bar-commercial-quality-hot-rolled-10001360/i/G407044499) | 4 (sold in twos) | $7.59 each | One bar makes the 6 hinge arms (109 mm each, one 90 degree bend, see hinge_arm.step). Two stay whole. The two whole ones are the wall plates for the struts. Home Depot has the same bar at $24.75. Each arm has 4 countersunk #10 holes and 2 holes of 4.4 mm (`out/step/hinge_arm.step`). |
+| 1 | Steel flat bar, 1/8 x 1-1/2 x 36 in | [Zoro G407044499](https://zoro.com/zoro-select-0125-x-15-carbon-steel-rectangle-bar-commercial-quality-hot-rolled-10001360/i/G407044499) | 2 (sold in twos) | $7.59 each | One bar makes the 6 hinge arms (109 mm each, one 90 degree bend, see hinge_arm.step). The other one is spare. Home Depot has the same bar at $24.75. Each arm has 4 countersunk #10 holes and 2 holes of 4.4 mm (`out/step/hinge_arm.step`). |
+| 2 | Steel flat bar, 1/8 x 2 x 36 in | [Zoro G707043123 (Steelworks)](https://www.zoro.com/steelworks-18x2x36-flt-stl-bar-11662/i/G707043123/) | 2 | $18.79 each | Wall plates for the struts, screwed flat across two studs. They are 2 in wide because the holes of the ball bracket are 1-1/2 in apart. Home Depot 0716 is the same size at $30.45. |
 | 2 | Piano hinge, 1-1/2 x 30 in | [Home Depot, Everbilt 15175](https://www.homedepot.com/p/Everbilt-1-1-2-in-x-30-in-Bright-Nickel-Continuous-Hinge-15175/202034057) | 2 | $10.98 each | Steel, screws included. Between the hinge arms and the wall ledger. Its own screws go into the ledger. The model assumes a knuckle radius of 3 mm (EST). |
 | 1 | 1 x 4 board, 10 ft | [Home Depot 0018492 (poplar)](https://homedepot.com/p/1-in-x-4-in-x-10-ft-S4S-Poplar-Board-0018492/202089160) | 1 | EST $28 | Cut to 2673 mm. An 8 ft board is too short. The wall ledger. It shows above the screen, so paint it. |
 | 2 | Gas struts, 20 in, 120 lb | [RecPro 20 in 120 lb](https://recpro.com/gas-strut-20-and-120lb-for-rv-automotive-and-agricultural-uses-2-or-4-pack/) | 1 pair | $31.95 | 20 in open, 12 in closed, 10 mm ball sockets. Order last. The size is worked out for 33 kg (EST), so weigh the finished screen first. About 160 lb at 135 in (EST). |
-| 2 | Flat bracket with 10 mm ball stud | [McMaster 9512K91](https://www.mcmaster.com/product/9512K91/) | 2 | EST $6 each | 1.45 x 2.25 in plate, three #10 holes. Inside face of each side tube. |
-| 2 | 90 degree bracket with 10 mm ball stud | [McMaster 9512K92](https://www.mcmaster.com/products/90-gas-spring-mounts) | 2 | EST $6 each | 1.5 x 2 in, three #10 holes. On the wall plates. |
+| 2 | Flat bracket with 10 mm ball stud | [McMaster 9512K91](https://www.mcmaster.com/product/9512K91/) | 2 | $2.20 each | 1.45 x 2.25 in plate, three #10 holes. Inside face of each side tube, over a 9 mm hole for the rivet of the stud. |
+| 2 | 90 degree bracket with 10 mm ball stud | [McMaster 9512K92](https://www.mcmaster.com/products/90-gas-spring-mounts) | 2 | $2.84 each | 1.5 x 2 in, three #10 holes. On the wall plates. |
 | 2 + 1 | Latches and a stop chain | Any hardware store | 1 set | EST $10 | The latches hold the bottom shut against the struts. The chain stops the swing at 60 degrees. |
 | 1 | Felt pads, 2 mm thick | Any hardware store | 1 pack | EST $5 | Self adhesive. On the back of the box, so it can't buzz on the wall. Heavy duty pads are 5 mm: too thick. |
 
@@ -81,7 +82,7 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 12 | M4 x 16 flat head screw | [Bolt Depot 13260](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 15 | $0.19 each | Black. Motor blocks to the box. |
 | 132 | M4 nut | [Bolt Depot 4784](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 2 bags of 100 | $2.54 each | Zinc. 88 box joints, 16 corner blocks, 12 motor blocks, 12 hinge, 4 axle locks. |
 | 188 | M4 washer | [Bolt Depot 4525](https://boltdepot.com/Metric_flat_washers_Zinc_plated_steel) | 3 bags of 100 | $1.28 each | Zinc. 176 box joints, 12 motor blocks. The rest are shims for the box strips. |
-| 8 | M5 x 10 socket head screw | [Bolt Depot 6519](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 10 | $0.13 each | Black. Tracks to the motor blocks, into the T-nuts. |
+| 8 | M5 x 12 socket head screw | [Bolt Depot 6520](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 10 | $0.13 each | Black. Tracks to the motor blocks, into the T-nuts. 10 mm ones reach only about 0.6 mm into the nut (EST, depends on the T-nut), so take 12. |
 | 8 | M5 drop-in T-nut for 2020 V-slot | [3D Printing USA, M5 drop-in](https://3dprintingusa.com/a/p/products/m5-drop-in-t-nuts-for-v-slot-20-series-10-pack) | 1 pack of 10 | $4.95 | 2 per motor block, in the back slot of the track. |
 | 12 | M8 nut | [Bolt Depot 4788](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 15 | $0.06 each | Zinc, 13 mm. 6 per roller, on the axles. |
 | 2 | M8 x 40 hex bolt, full thread | [Bolt Depot 6092](https://boltdepot.com/Product-Details?product=6092) | 2 | $0.39 each | Zinc, 13 mm head. Plain end of each roller. The thread has to run all the way to the head. |
@@ -91,7 +92,8 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 24 | #10 x 3/4 in flat head self-drilling screw | [Bolt Depot 15919](https://boltdepot.com/Product-Details?product=15919) | 30 | $0.14 each | 410 stainless. Hinge arms to the top tube. |
 | 6 | #10-32 x 1-1/2 in pan head screw | [Bolt Depot 1579](https://boltdepot.com/Product-Details?product=1579) | 8 | $0.12 each | Zinc. Flat ball brackets, right through the side tubes. |
 | 6 | #10-32 nut | [Bolt Depot 2646](https://boltdepot.com/Product-Details?product=2646) | 8 | $0.05 each | Zinc. For the 1-1/2 in screws. |
-| 6 | #10-32 x 1/4 in pan head screw | [Bolt Depot 9249](https://boltdepot.com/Machine_screws_Phillips_pan_head_Zinc_plated_steel_10-32) | 8 | $0.06 each | Zinc. 90 degree ball brackets, into tapped holes in the wall plates. Longer ones would push the plate off the wall. |
+| 6 | #10-32 x 1/4 in pan head screw | [Bolt Depot 9249](https://boltdepot.com/Machine_screws_Phillips_pan_head_Zinc_plated_steel_10-32) | 8 | $0.06 each | Zinc. 90 degree ball brackets, into tapped holes in the wall plates, with a #10 washer under each head. Longer ones would push the plate off the wall. |
+| 6 | #10 washer | [Bolt Depot 2975](https://boltdepot.com/SAE_flat_washers_Zinc_plated_steel) | 8 | $0.05 each | Zinc. Under the heads of the 1/4 in screws. |
 | about 20 | 1/4 x 2-1/2 in lag screw | [Bolt Depot 1049](https://www.boltdepot.com/Product-Details.aspx?product=1049) | 20 | $0.20 each | Zinc. 2 in each stud behind the ledger, 1 in each stud behind the wall plates (EST: depends on your studs). |
 | about 20 | 1/4 in washer | [Bolt Depot 2976](https://boltdepot.com/SAE_flat_washers_Zinc_plated_steel) | 20 | $0.05 each | Zinc. For the lag screws. |
 
@@ -120,6 +122,19 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 
 Not in the total: something to mount the controller board on behind the screen. Measure the board first.
 
+## Later: from 113.8 in to 135 in
+
+About $506 before tax and shipping, not counting the new screen's own frame and fabric (EST $109 of it; prices per line are in the spreadsheet). What the README section "Upgrade to a bigger screen" comes down to in parts to buy. Everything not listed here stays.
+
+| Need | Part | Why |
+|---|---|---|
+| 2 | Aluminum tube 1 x 1.5 x 0.062 x 36 in, cut to 2 x 469.3 and 2 x 264 mm | Pieces that go into the ring |
+| 17 | Aluminum flat bar 3/16 x 1/2 x 36 in | Both mask bars are new |
+| 2 + 2 | Roller tube 2 in, 6 ft and 4 ft, cut to 1820 and 1209 mm | The old rollers are glued together, so they can't be made longer |
+| 1 set | Mask fabric, velvet, 1 x 4 board 3143 mm long | Full width, so new |
+| 2 | Gas struts, about 160 lb (EST) | Weigh the finished screen first |
+| 16 | Printed pieces: 4 `shell_rail_insert`, 2 `shell_side_insert`, 4 `tube_plug`, 6 lids, plus 2 `roller_joint`, 2 `bar_shoe` and the cores of both bars | See `out/upgrade_135/upgrade.md` |
+
 ## What to order first
 
 1. The 3 in roller tube sample, one roller spring and the V-slot. Print `roller_plug`, `roller_joint`, `spring_anchor` and `slot_fit_test` and try them on the real parts. When the belt, a motor and the 693ZZ bearings are there, try one `pulley_20T` and one `idler_20T` before you print the others.
@@ -129,4 +144,4 @@ Not in the total: something to mount the controller board on behind the screen. 
 
 ## Printed parts
 
-See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.7 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.
+See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.9 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.

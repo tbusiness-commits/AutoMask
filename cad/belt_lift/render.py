@@ -2,7 +2,6 @@
 
     python render.py             -> out/preview/*.glb
     python render.py --section   -> out/section.png, two slices through the model (needs matplotlib)
-    python render.py --viewer    -> model files for viewer/index.html
 
 tools/shot.mjs turns the previews into the PNGs in out/ (needs Node, three and Playwright).
 """
@@ -204,7 +203,7 @@ def main():
     pulley_scenes(p, d)
 
 
-if __name__ == "__main__" and not {"--viewer", "--section"} & set(sys.argv):
+if __name__ == "__main__" and "--section" not in sys.argv:
     main()
 
 
@@ -326,79 +325,3 @@ def section(p: P, path):
 
 if __name__ == "__main__" and "--section" in sys.argv:
     section(P(), os.path.join(OUT, "section.png"))
-
-
-# ---------------------------------------------------------------- web viewer models
-def viewer_models(p: P, d):
-    """GLBs for viewer/index.html: static assembly, the two moving groups, and the printed parts. The page draws the
-    fabric and the two roller springs itself."""
-    from build import printed_parts
-    groups = {k: cq.Assembly(name=k) for k in ("static", "move_bottom", "move_top")}
-    for top in (False, True):
-        for n, s, c in unit(p, top):
-            base = n.rsplit("_", 1)[0] if n.endswith(("_L", "_R")) else n
-            if base in ("fabric", "roller_spring"):
-                continue
-            g = ("move_top" if top else "move_bottom") if base in MOVING else "static"
-            groups[g].add(s, name=("t_" if top else "b_") + n, color=COL[c])
-    groups["static"].add(pt.screen_frame(p).val(), name="frame", color=COL["frame"])
-    groups["static"].add(pt.screen_surface(p).val(), name="screen", color=COL["screen"])
-    for n, s, c in flip_items(p):
-        groups["static"].add(s, name=n, color=COL[c])
-    groups["fixed"] = cq.Assembly(name="fixed")
-    for n, s, c in fixed_items(p) or [("none", pt.box(0, 1, 0, 1, 0, 1).val(), "steel")]:
-        groups["fixed"].add(s, name=n, color=COL[c])
-    groups["covers"] = cq.Assembly(name="covers")
-    for n, s, c in covers(p):
-        groups["covers"].add(s, name=n, color=COL[c])
-    for k, a in groups.items():
-        fine = 0.2 if k.startswith("move") else 0.6                   # the box has hundreds of small holes: keep the download small
-        a.export(os.path.join(d, f"{k}.glb"), tolerance=0.3, angularTolerance=fine)
-        glb_to_json(os.path.join(d, f"{k}.glb"))
-    pa = cq.Assembly(name="parts")
-    for name, (shape, qty, mat, note) in printed_parts(p).items():
-        pa.add(shape, name=name, color=cq.Color(0.85, 0.45, 0.2) if "TPU" in mat else cq.Color(0.3, 0.42, 0.6))
-    pa.export(os.path.join(d, "parts.glb"), tolerance=0.08, angularTolerance=0.3)
-    glb_to_json(os.path.join(d, "parts.glb"))
-
-
-def glb_to_json(path):
-    """The artifact host serves .json but not .glb, so wrap the GLB bytes as base64 in JSON."""
-    import base64
-    import json
-    with open(path, "rb") as f:
-        data = base64.b64encode(f.read()).decode()
-    with open(path[:-4] + ".json", "w") as f:
-        json.dump({"glb_base64": data}, f)
-    os.remove(path)
-
-
-if __name__ == "__main__" and "--viewer" in sys.argv:
-    vd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer")
-    os.makedirs(vd, exist_ok=True)
-    viewer_models(P(), vd)
-
-
-def viewer_meta(p: P, d):
-    import json
-    from build import printed_parts
-    from params import checks
-    parts = []
-    for name, (shape, qty, mat, note) in printed_parts(p).items():
-        bb = shape.BoundingBox()
-        parts.append({"name": name, "qty": qty, "mat": mat, "note": note,
-                      "size": f"{bb.xlen:.0f} x {bb.ylen:.0f} x {bb.zlen:.0f}"})
-    meta = {"W": p.W, "H": p.H, "park_gap": p.park_gap, "overlap": p.image_overlap, "travel_max": p.travel_max,
-            "y_fab": p.y_roller + p.roll_max_d / 2, "y_roller": p.y_roller, "z_roller": p.z_roller,
-            "roll_r": p.roll_max_d / 2, "tube_r": p.tube_od / 2, "x_tube0": p.x_tube_end,
-            "bar_bottom_park": p.z_bar_c - p.bar_h / 2, "parts": parts,
-            "joints": {"roller": tube_joint(p), "bar": p.x_bar_end + sum(pt.near_joints(p)) / 2},
-            "spring": {"x0": pt.spring_ends_x(p)[0], "x1": pt.spring_ends_x(p)[1], "r": p.spr_d / 2, "wire": p.spr_wire / 2, "coils": round(p.spr_coils)},
-            "flip": p.flip, "y_pivot": p.y_pivot, "z_pivot": p.z_hinge, "diag": p.diag_in,
-            "checks": [{"n": n, "v": v, "ok": ok} for n, v, ok, _ in checks(p)]}
-    with open(os.path.join(d, "model.json"), "w") as f:
-        json.dump(meta, f)
-
-
-if __name__ == "__main__" and "--viewer" in sys.argv:
-    viewer_meta(P(), os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer"))

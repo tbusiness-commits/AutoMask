@@ -2,4 +2,3 @@ out/preview/
 __pycache__/
 node_modules/
 viewer/*.json
-!viewer/model.json

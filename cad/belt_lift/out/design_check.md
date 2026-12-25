@@ -5,42 +5,43 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Check | Value | Pass | Note |
 |---|---|---|---|
 | Pulley pitch dia vs slot spacing (mm) | 12.73 vs 12.80 | yes | handoff rule: within 1.5 mm |
-| Mask travel needed (mm) | 192.2 | yes | 16:9 to 2.39:1 plus 3.5 overlap and 7.0 park gap |
+| Mask travel needed (mm) | 193.2 | yes | 16:9 to 2.39:1 plus 3.5 overlap and 8.0 park gap |
 | Carriage travel available (mm) | 293.0 | yes | 400 mm track covers screens to about 173 in |
 | Roller spring, pull for each turn wound in (N) | 4.7 | yes | 0.127 N m per turn, 152 coils (EST from the listed rate). Parked, 4.5 turns are wound in at the top and 1 at the bottom; about 1 of them comes from pulling the fabric up to the bar |
-| Fabric pull, top, parked / masked in (N) | 21.2 / 27.2 | yes | 4.5 turns |
+| Fabric pull, top, parked / masked in (N) | 21.2 / 27.3 | yes | 4.5 turns |
 | Fabric pull, bottom, parked / masked in (N) | 4.7 / 10.4 | yes | 1 turn; at least 3 N parked with a weak spring |
 | Top bar held up on a power cut, weak spring (N spare) | 3.7 | yes | parked, where the pull is lowest: spring 21.2 N nominal, bar and fabric 15.3 N |
-| Roller spring stress at full travel, top (N/mm2) | 957 | yes | 61% of the tensile strength of the weakest spring wire grade (A227); it barely cycles, so it should not tire |
+| Roller spring stress at full travel, top (N/mm2) | 958 | yes | 61% of the tensile strength of the weakest spring wire grade (A227); it barely cycles, so it should not tire |
 | Wound spring bore around the 9.5 mm sleeve on the axle (mm) | 14.4 | yes | the coils close up as it winds |
 | Axle nut on the slot walls (N/mm2, peak) | 12 | yes | PETG yields near 45; the cross screw ties the slot together |
 | Bottom corner, 65% current: torque margin | 1.63x | yes | worst load 12.4 N + 4.5 N friction on 20T |
-| Top corner, 40% current: torque margin | 1.69x | yes | worst load 5.5 N + 4.5 N friction on 20T |
+| Top corner, 40% current: torque margin | 1.69x | yes | worst load 5.6 N + 4.5 N friction on 20T |
 | Printed pulley teeth, motor stalled (N/mm2) | 14 | yes | 46 N of belt pull at 65% current on 5 of the 10 teeth the belt wraps, each 0.50 mm wide; PETG yields near 45 |
 | Shaft flat in the printed bore, motor stalled (N/mm2, peak) | 21 | yes | without the set screw's help; 6 while it holds the mask |
 | Bow glued into the mask bars, bottom / top (mm) | 2.0 / 1.1 | yes | toward the image, at mid span. The bar's weight and the fabric pull (20 / 11 N) take it out |
 | Test after gluing: bar hung by its ends, middle off a straight line, bottom / top (mm) | +0.7 / -2.4 | yes | no fabric on it yet, + is above the line, image side the right way round |
-| Bend left over as the pull changes over the travel (+/- mm) | 0.30 | yes | 1 part in 8,516 of the bar's length; the bow is set for the middle of the travel |
+| Bend left over as the pull changes over the travel (+/- mm) | 0.30 | yes | 1 part in 8,471 of the bar's length; the bow is set for the middle of the travel |
 | Glue on the strip splices, 50 N push on the middle of a bar (N/mm2) | 2.8 | yes | 0.5 in normal use; epoxy on scuffed aluminum breaks near 15 (EST) |
 | Mask bar tipping over sideways, load it would take | 4.6x | yes | the core's three printed walls resist the twist |
 | Mask bar front to back, swung open and unsupported (mm) | 22 | yes | it lies against the parked fabric roll instead, 2 mm behind it |
-| Top roller, gap left to the screen frame when parked (mm) | 3.0 | yes | sags 2.0 mm of the 5 mm |
+| Top roller, gap left to the screen frame when parked (mm) | 4.0 | yes | sags 2.0 mm of the 6 mm |
 | Bottom roller, gap left to the box wall when parked (mm) | 2.1 | yes | sags 0.9 mm of the 3 mm |
-| Fabric bow toward the screen at mid width (mm) | 5.6 | yes | gap 6.0 mm; 0.42 mm of slack from the changing pull, with the fabric fitted in place |
+| Fabric bow toward the screen at mid width (mm) | 5.6 | yes | gap 9.0 mm; 0.43 mm of slack from the changing pull, with the fabric fitted in place |
 | Home magnet at the hall sensor, parked (gauss) | 614 | yes | A3144 needs 70 to 350 G to switch; 847 G at the soft stop, 2 mm on |
 | Slide shoe wear life, PETG (moves the springs take up) | 153,846 | yes | EST: 0.4 mm at 13.0 um/km, 0.2 m per move |
 | Back shoe spring force (N each) | 2.7 | yes | 2006N203, max 3.6 N |
-| Surround depth in front of the screen (mm) | 33.2 | yes | carriage front 27.9 mm |
+| Surround depth in front of the screen (mm) | 36.2 | yes | carriage front 30.9 mm |
 | Mask bar length, shoe to shoe (mm) | 2563 | yes | strips 2560, one shoe slides |
 | Roller tube length (mm) | 2559 | yes | 1820 from the spring end and 739, joined inside |
 | Longest piece of metal (mm) | 1820 | yes | the rollers. Ring tubes 907 at most (9 sticks of 36 in), strips 900 (14 sticks) |
 | Belt cut length per corner (mm) | 876 | yes | loop 880, 4 corners = 3.50 m |
-| Mechanism below the image edge (mm) | 60.6 | yes | velvet border 65 mm top and bottom |
+| Mechanism below the image edge (mm) | 61.6 | yes | velvet border 66 mm top and bottom |
 | Mechanism outside the side image edge (mm) | 71.7 | yes | velvet border 77 mm at the sides |
 | Roller back to the back of the box (mm) | 8.2 | yes | roller sits behind the parked bar, partly behind the screen face |
-| Motor back to the back of the box (mm) | 14.0 | yes | mounting face 57.2 mm behind the screen face |
-| Front of the surround, off the wall (mm) | 95 | yes | printed box on aluminum tube |
-| Longest box section (mm) | 297 | yes | 30 sections: 18 of 297 mm (H2S), 12 of 227 mm |
+| Motor back to the back of the box (mm) | 14.0 | yes | mounting face 54.2 mm behind the screen face |
+| Front of the surround, off the wall (mm) | 98 | yes | printed box on aluminum tube |
+| Longest box section (mm) | 297 | yes | 30 sections: 18 of 297 mm, 12 of 227 mm |
+| Shortest box section with a motor block in it (mm) | 227 | yes | a smaller frame than about 2000 x 1000 mm has no room for the hinges or the motor blocks |
 
 Clearance check, glued joints, both kinds of roller end, corner module on its way into the box, and the bottom-right corner at park and at full travel (293 mm): no clashes.
 
@@ -48,12 +49,12 @@ Fastener check, 94 screw heads, nuts, tool paths and the way in and out for the 
 
 Mid-span check (hinge arm, box, tube and lid; roller sagging 2 mm and bar 3.5 mm either way), 4 bolts: all clear.
 
-Tightest running gaps: bar_shoe to corner_block 2.0 mm, carriage to corner_block 2.0 mm, hem_bar to fabric 2.2 mm, carriage to side_trim 2.3 mm, hem_bar to corner_block 3.2 mm, bar_shoe to fabric 3.6 mm.
+Tightest running gaps: bar_shoe to corner_block 2.0 mm, carriage to corner_block 2.0 mm, hem_bar to fabric 2.2 mm, carriage to side_trim 2.4 mm, hem_bar to corner_block 3.2 mm, bar_shoe to fabric 3.6 mm.
 
-Flip-up: hinge line 70 mm above the image top edge, 22 mm off the wall.
+Flip-up: hinge line 71 mm above the image top edge, 22 mm off the wall.
 Swing check to 90 deg (top-right corner, top unit, lids, printed box): no contact.
-- at 30 deg: highest point 33 mm above the hinge line, reaches 862 mm out from the wall
-- at 60 deg: highest point 61 mm above the hinge line, reaches 1403 mm out from the wall
-- at 90 deg: highest point 73 mm above the hinge line, reaches 1574 mm out from the wall
-- swinging mass about 33 kg (EST), center 757 mm below the hinge line; holding torque 121 N m at 30 deg, 209 N m at 60 deg, 242 N m at 90 deg
-- two 120 lb struts (EST), wall pivot 205 mm and moving pivot 525 mm below the hinge line: length 320 mm closed, 458 mm at 60 deg (strut 305 to 508); net opening torque -0 N m at 5 deg, +51 N m at 30 deg, +13 N m at 60 deg. It opens by itself past a few degrees, so it needs latches when closed and a chain stop at 60 deg
+- at 30 deg: highest point 34 mm above the hinge line, reaches 865 mm out from the wall
+- at 60 deg: highest point 64 mm above the hinge line, reaches 1406 mm out from the wall
+- at 90 deg: highest point 76 mm above the hinge line, reaches 1576 mm out from the wall
+- swinging mass about 33 kg (EST), center 758 mm below the hinge line; holding torque 122 N m at 30 deg, 211 N m at 60 deg, 244 N m at 90 deg
+- two 120 lb struts (EST), wall pivot 205 mm and moving pivot 525 mm below the hinge line: length 320 mm closed, 458 mm at 60 deg (strut 305 to 508); net opening torque -1 N m at 5 deg, +50 N m at 30 deg, +10 N m at 60 deg. It opens by itself past a few degrees, so it needs latches when closed and a chain stop at 60 deg

@@ -823,7 +823,7 @@ def wire_zs(p: P):
     """Where the cables cross the side tubes to the space behind the screen: 12 mm holes in the second box section past the
     motors, between its screws and clear of the tube's joint, so the top ones stay clear of the gas struts too."""
     z = side_z(p, p.motor_seg)[1] + 0.68 * p.seg_side
-    return z, p.H - z
+    return z + p.grow_h, p.H - z                            # after an upgrade both sit in the upper piece of the tube, already drilled
 
 
 def rail_body(p: P, i, windows=True):
@@ -850,7 +850,8 @@ def rail_body(p: P, i, windows=True):
 
 
 def rail_x(p: P, i):
-    return p.x_out + i * p.seg_rail, p.x_out + (i + 1) * p.seg_rail
+    x = p.x_out + sum(p.rail_secs[:i])
+    return x, x + p.rail_secs[i]
 
 
 def shell_rail(p: P, i=1, hinge=False):
@@ -894,7 +895,8 @@ def shell_corner(p: P):
 
 
 def side_z(p: P, j):
-    return p.ring_in + j * p.seg_side, p.ring_in + (j + 1) * p.seg_side
+    z = p.ring_in + sum(p.side_secs[:j])
+    return z, z + p.side_secs[j]
 
 
 def shell_side(p: P, j=0, kind="plain"):
@@ -941,16 +943,22 @@ def side_kind(p: P, j):
 
 
 # ---- front lids: printed face down, bolted end to end into one strip, then wrapped in velvet
+def lid_row(p: P, a0, a1, grow, half):
+    """Ends of the lid pieces from a0 to a1, with the inserts of an upgrade near the middle (half: how to round it)."""
+    n = math.ceil((a1 - a0 - grow) / p.lid_max)
+    one, k = [(a1 - a0 - grow) / n], half(n / 2)
+    ends = [a0]
+    for c in one * k + p.inserts(grow, p.lid_ins_max) + one * (n - k):
+        ends.append(ends[-1] + c)
+    return list(zip(ends, ends[1:]))
+
+
 def lid_rail_x(p: P):
-    x0, x1 = p.velvet_gap - p.trim_inner, p.W + p.trim_inner - p.velvet_gap
-    n = math.ceil((x1 - x0) / p.lid_max)
-    return [(x0 + i * (x1 - x0) / n, x0 + (i + 1) * (x1 - x0) / n) for i in range(n)]
+    return lid_row(p, p.velvet_gap - p.trim_inner, p.W + p.trim_inner - p.velvet_gap, p.grow_w, math.ceil)
 
 
 def lid_side_z(p: P):
-    z0, z1 = p.z_out, p.H - p.z_out
-    n = math.ceil((z1 - z0) / p.lid_max)
-    return [(z0 + i * (z1 - z0) / n, z0 + (i + 1) * (z1 - z0) / n) for i in range(n)]
+    return lid_row(p, p.z_out, p.H - p.z_out, p.grow_h, math.floor)
 
 
 def lid_rail(p: P, x0, x1):
@@ -1001,9 +1009,10 @@ def ring_parts(p: P):
     at_x, at_z = ring_joints(p)
     for x in at_x:
         rail = rail.cut(box(x - i - 0.15, x - i + 0.15, y0 - 1, y1 + 1, -1, w + 1))
+    top = rail.mirror("YZ", (L / 2, 0, 0))
     for z in at_z:
         side = side.cut(box(-1, w + 1, y0 - 1, y1 + 1, z - i - w - 0.15, z - i - w + 0.15))
-    return [("tube_bottom", rail.translate((i, 0, i))), ("tube_top", rail.translate((i, 0, p.H - i - w))),
+    return [("tube_bottom", rail.translate((i, 0, i))), ("tube_top", top.translate((i, 0, p.H - i - w))),
             ("tube_right", side.translate((i, 0, i + w))), ("tube_left", side.translate((p.W - i - w, 0, i + w)))]
 
 
@@ -1025,7 +1034,7 @@ def tube_plugs(p: P):
     at_x, at_z = ring_joints(p)
     b, y, m = tube_plug(p), (p.y_shell - p.frame_depth) / 2, p.rib_inset + p.ring_w / 2
     up = b.rotate((0, 0, 0), (0, 1, 0), 90)
-    out = [(f"tube_plug_{n}_{k}", b.translate((x, y, z))) for k, x in enumerate(at_x) for n, z in (("bottom", m), ("top", p.H - m))]
+    out = [(f"tube_plug_{n}_{k}", b.translate((x, y, z))) for k, a in enumerate(at_x) for n, x, z in (("bottom", a, m), ("top", p.W - a, p.H - m))]
     return out + [(f"tube_plug_{n}_{k}", up.translate((x, y, z))) for k, z in enumerate(at_z) for n, x in (("right", m), ("left", p.W - m))]
 
 

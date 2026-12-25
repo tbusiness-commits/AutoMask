@@ -1,6 +1,6 @@
 # Belt-lift BOM (both units, 4 corners, 113.8 in screen on a 1x3 wrapped frame)
 
-The bought parts come to about $1,220 before tax and shipping. About $165 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts for other settings are in `out/parts_list.md` (generated).
+The bought parts come to about $1,242 before tax and shipping. About $126 of that is estimated, because the listing showed no price. Prices are from December 2026 and change often, so check each listing before ordering. "EST" marks a price or a size that is not from a listing: measure the part and change `params.py` if it differs. Cut lengths and screw counts for other settings are in `out/parts_list.md` (generated).
 
 **No aluminum part is longer than 6 ft**, so nothing goes by freight and nothing pays the large package fee that UPS charges over 96 in. Only the ledger board is longer (10 ft): get that one at a store.
 
@@ -52,7 +52,7 @@ The box and lids read as one black frame 66 mm wide top and bottom and 77 mm at 
 | Need | Part | Seller and part number | Buy | Price | Notes |
 |---|---|---|---|---|---|
 | 1 | Steel flat bar, 1/8 x 1-1/2 x 36 in | [Zoro G407044499](https://zoro.com/zoro-select-0125-x-15-carbon-steel-rectangle-bar-commercial-quality-hot-rolled-10001360/i/G407044499) | 2 (sold in twos) | $7.59 each | One bar makes the 6 hinge arms (109 mm each, one 90 degree bend, see hinge_arm.step). The other one is spare. Home Depot has the same bar at $24.75. Each arm has 4 countersunk #10 holes and 2 holes of 4.4 mm (`out/step/hinge_arm.step`). |
-| 2 | Steel flat bar, 1/8 x 2 x 36 in | Home Depot, Zoro or a local steel yard | 2 | EST $10 each | Wall plates for the struts, screwed flat across two studs. They are 2 in wide because the holes of the ball bracket are 1-1/2 in apart. |
+| 2 | Steel flat bar, 1/8 x 2 x 36 in | [Zoro G707043123 (Steelworks)](https://www.zoro.com/steelworks-18x2x36-flt-stl-bar-11662/i/G707043123/) | 2 | $18.79 each | Wall plates for the struts, screwed flat across two studs. They are 2 in wide because the holes of the ball bracket are 1-1/2 in apart. Home Depot 0716 is the same size at $30.45. |
 | 2 | Piano hinge, 1-1/2 x 30 in | [Home Depot, Everbilt 15175](https://www.homedepot.com/p/Everbilt-1-1-2-in-x-30-in-Bright-Nickel-Continuous-Hinge-15175/202034057) | 2 | $10.98 each | Steel, screws included. Between the hinge arms and the wall ledger. Its own screws go into the ledger. The model assumes a knuckle radius of 3 mm (EST). |
 | 1 | 1 x 4 board, 10 ft | [Home Depot 0018492 (poplar)](https://homedepot.com/p/1-in-x-4-in-x-10-ft-S4S-Poplar-Board-0018492/202089160) | 1 | EST $28 | Cut to 2673 mm. An 8 ft board is too short. The wall ledger. It shows above the screen, so paint it. |
 | 2 | Gas struts, 20 in, 120 lb | [RecPro 20 in 120 lb](https://recpro.com/gas-strut-20-and-120lb-for-rv-automotive-and-agricultural-uses-2-or-4-pack/) | 1 pair | $31.95 | 20 in open, 12 in closed, 10 mm ball sockets. Order last. The size is worked out for 33 kg (EST), so weigh the finished screen first. About 160 lb at 135 in (EST). |
@@ -82,7 +82,7 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 12 | M4 x 16 flat head screw | [Bolt Depot 13260](https://boltdepot.com/Metric_socket_flat_head_Class_12.9_alloy_steel_black_oxide_finish_4mm_x_0.7mm) | 15 | $0.19 each | Black. Motor blocks to the box. |
 | 132 | M4 nut | [Bolt Depot 4784](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 2 bags of 100 | $2.54 each | Zinc. 88 box joints, 16 corner blocks, 12 motor blocks, 12 hinge, 4 axle locks. |
 | 188 | M4 washer | [Bolt Depot 4525](https://boltdepot.com/Metric_flat_washers_Zinc_plated_steel) | 3 bags of 100 | $1.28 each | Zinc. 176 box joints, 12 motor blocks. The rest are shims for the box strips. |
-| 8 | M5 x 12 socket head screw | [Bolt Depot, M5 socket cap](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 10 | $0.13 each | Black. Tracks to the motor blocks, into the T-nuts. 10 mm ones reach only about 0.6 mm into the nut (EST, depends on the T-nut), so take 12. |
+| 8 | M5 x 12 socket head screw | [Bolt Depot 6520](https://boltdepot.com/Metric_socket_cap_Class_12.9_alloy_steel_black_oxide_finish_5mm_x_0.8mm) | 10 | $0.13 each | Black. Tracks to the motor blocks, into the T-nuts. 10 mm ones reach only about 0.6 mm into the nut (EST, depends on the T-nut), so take 12. |
 | 8 | M5 drop-in T-nut for 2020 V-slot | [3D Printing USA, M5 drop-in](https://3dprintingusa.com/a/p/products/m5-drop-in-t-nuts-for-v-slot-20-series-10-pack) | 1 pack of 10 | $4.95 | 2 per motor block, in the back slot of the track. |
 | 12 | M8 nut | [Bolt Depot 4788](https://boltdepot.com/Metric_hex_nuts_Zinc_plated_class_8.8_steel) | 15 | $0.06 each | Zinc, 13 mm. 6 per roller, on the axles. |
 | 2 | M8 x 40 hex bolt, full thread | [Bolt Depot 6092](https://boltdepot.com/Product-Details?product=6092) | 2 | $0.39 each | Zinc, 13 mm head. Plain end of each roller. The thread has to run all the way to the head. |
@@ -93,6 +93,7 @@ Everything here except the T-nuts is one [Bolt Depot](https://boltdepot.com/) or
 | 6 | #10-32 x 1-1/2 in pan head screw | [Bolt Depot 1579](https://boltdepot.com/Product-Details?product=1579) | 8 | $0.12 each | Zinc. Flat ball brackets, right through the side tubes. |
 | 6 | #10-32 nut | [Bolt Depot 2646](https://boltdepot.com/Product-Details?product=2646) | 8 | $0.05 each | Zinc. For the 1-1/2 in screws. |
 | 6 | #10-32 x 1/4 in pan head screw | [Bolt Depot 9249](https://boltdepot.com/Machine_screws_Phillips_pan_head_Zinc_plated_steel_10-32) | 8 | $0.06 each | Zinc. 90 degree ball brackets, into tapped holes in the wall plates, with a #10 washer under each head. Longer ones would push the plate off the wall. |
+| 6 | #10 washer | [Bolt Depot 2975](https://boltdepot.com/SAE_flat_washers_Zinc_plated_steel) | 8 | $0.05 each | Zinc. Under the heads of the 1/4 in screws. |
 | about 20 | 1/4 x 2-1/2 in lag screw | [Bolt Depot 1049](https://www.boltdepot.com/Product-Details.aspx?product=1049) | 20 | $0.20 each | Zinc. 2 in each stud behind the ledger, 1 in each stud behind the wall plates (EST: depends on your studs). |
 | about 20 | 1/4 in washer | [Bolt Depot 2976](https://boltdepot.com/SAE_flat_washers_Zinc_plated_steel) | 20 | $0.05 each | Zinc. For the lag screws. |
 
@@ -123,7 +124,7 @@ Not in the total: something to mount the controller board on behind the screen. 
 
 ## Later: from 113.8 in to 135 in
 
-What the README section "Upgrade to a bigger screen" comes down to in parts to buy. Everything not listed here stays.
+About $506 before tax and shipping, not counting the new screen's own frame and fabric (EST $109 of it; prices per line are in the spreadsheet). What the README section "Upgrade to a bigger screen" comes down to in parts to buy. Everything not listed here stays.
 
 | Need | Part | Why |
 |---|---|---|
@@ -143,4 +144,4 @@ What the README section "Upgrade to a bigger screen" comes down to in parts to b
 
 ## Printed parts
 
-See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.7 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.
+See `out/parts_list.md` (generated): 38 parts, 181 pieces, about 11.9 kg of plastic (EST). All black PETG except the 8 TPU bumpers (5 g of TPU 95A). The 297 mm box sections need an H2S size bed; everything else fits a P2S.

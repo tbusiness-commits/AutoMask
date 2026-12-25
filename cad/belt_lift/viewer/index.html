@@ -228,7 +228,7 @@ const world = new THREE.Group(); scene.add(world);
 const loaded = {}, hidden = new Set(); let base, insOn = true, ver = 'bolted';
 // The second version is the first one with other box sections, lids and screws: its files hold only those shapes, but every place.
 const VER = {
-  bolted: {dir: '', name: 'bolted', note: 'Fusion document "Belt-lift Masking", version 13. 896 screws, nuts and washers at 113.8 in.'},
+  bolted: {dir: '', name: 'bolted', note: 'Fusion document "Belt-lift Masking", version 14. 896 screws, nuts and washers at 113.8 in.'},
   printed: {dir: 'printed/', name: 'printed joints', note: 'Fusion document "Belt-lift Masking, printed joints". 412 screws, nuts and washers at 113.8 in: box sections slide together on two keys, lids click on.'}};
 const sets = {}, shapeSet = f => sets[f] ??= getJson(f).then(L => L.map(r => [r.name, shape(r)]));
 async function load(v, id) {

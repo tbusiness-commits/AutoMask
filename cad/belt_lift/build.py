@@ -5,6 +5,7 @@ a full assembly STEP of both units, a clearance check and the design check sheet
     python build.py                 # both versions: the bolted one in out/, printed joints in out_printed_joints/
     python build.py joints=printed  # only one of them (or joints=bolted)
     python build.py --no-assy       # parts only (fast)
+    python build.py --zip           # also pack the print files, one folder for each print setting
 
 Change dimensions in params.py, then run again.
 """
@@ -14,6 +15,8 @@ import math
 import os
 import subprocess
 import sys
+import textwrap
+import zipfile
 
 import cadquery as cq
 
@@ -22,6 +25,29 @@ import parts as pt  # noqa: E402
 from params import P, checks, ring_cuts, roller_weight, sticks, strip_cuts, tube_joint  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+
+
+# How to slice each part (README, "Print settings"), and the share of a solid print's weight that is left at the light
+# setting, from test slices: box sections, lids, lids that click on
+SETTINGS = {
+    "solid": "4 walls, 100% infill",
+    "light": "3 walls, 15% gyroid infill, 4 top and 4 bottom layers",
+    "strong": "4 walls, 40% gyroid infill",
+    "fine": "0.12 mm layers, 4 walls, 100% infill, Arachne wall generator",
+    "soft": "TPU 95A, 100% infill",
+}
+LIGHT_SHELL, LIGHT_LID, LIGHT_LID_SNAP = 0.79, 0.65, 0.69
+
+
+def print_setting(name):
+    """Which of the SETTINGS a printed part takes."""
+    if name.startswith(("shell_corner", "shell_side_motor")):       # the sections that carry the corner and motor blocks
+        return "solid"
+    if name.startswith(("shell_", "lid_", "test_", "bar_core", "glue_")):
+        return "light"
+    if name.startswith(("pulley", "idler")):
+        return "fine"
+    return "soft" if name == "bumper" else "strong"
 
 
 def once(fn):
@@ -215,21 +241,48 @@ def export_parts(p: P):
         cq.exporters.export(shape, os.path.join(OUT, "step", f"{name}.step"))
         cq.exporters.export(shape, os.path.join(OUT, "3mf", f"{name}.3mf"), tolerance=0.02, angularTolerance=0.15)
         bb = shape.BoundingBox()
-        rows.append((name, qty, mat, f"{bb.xlen:.0f} x {bb.ylen:.0f} x {bb.zlen:.0f}",
+        rows.append((name, qty, mat, print_setting(name), f"{bb.xlen:.0f} x {bb.ylen:.0f} x {bb.zlen:.0f}",
                      f"{shape.Volume() / 1000:.1f}", note))
     if p.flip:                                                      # bent from steel bar, not printed: STEP only
         cq.exporters.export(pt.hinge_arm(p, p.hinge_segs[0]), os.path.join(OUT, "step", "hinge_arm.step"))
     with open(os.path.join(OUT, "parts_list.md"), "w") as f:
         f.write("# Version with printed joints\n\nParts called `_keyed` or `_snap` only fit this version. All others are the same as in the bolted one.\n\n" if p.keyed else "")
-        f.write("| Part | Qty | Material | Print size (mm) | Volume each (cm3) | Note |\n|---|---|---|---|---|---|\n")
+        f.write("| Part | Qty | Material | Print setting | Print size (mm) | Volume each (cm3) | Note |\n|---|---|---|---|---|---|---|\n")
         for r in rows:
             f.write("| " + " | ".join(str(c) for c in r) + " |\n")
+        f.write("\n## Print settings\n\n0.4 mm nozzle, 0.2 mm layers unless it says otherwise.\n\n| Print setting | What to set | Pieces |\n|---|---|---|\n")
+        for k, what in SETTINGS.items():
+            f.write(f"| {k} | {what} | {sum(r[1] for r in rows if r[3] == k)} |\n")
         for title, hw in (("Cut list for the mask bars and rollers", cut_list(p)), ("Metal and fasteners for the printed box", box_hardware(p))):
             f.write(f"\n## {title}\n\n| Qty | Item | Where |\n|---|---|---|\n")
             for r in hw:
                 f.write("| " + " | ".join(str(c) for c in r) + " |\n")
         f.write(f"\n{sticks_to_buy(p)}\n")
     return rows
+
+
+def pack_prints(p: P, rows):
+    """Zip the print files: the 3MF files in one folder for each print setting, all STL and STEP files next to them, and a
+    sheet that says how many to print and how."""
+    name, pieces = "belt_lift_printed_joints" if p.keyed else "belt_lift_bolted", sum(r[1] for r in rows)
+    sheet = [f"Belt lift, version with {'printed joints' if p.keyed else 'bolted joints'}, {p.diag_in:.1f} in screen: {len(rows)} parts, {pieces} pieces", "",
+             "Each folder is one print setting. 0.4 mm nozzle, 0.2 mm layers, black PETG unless it says otherwise.",
+             "The files lie the way they print. 5 mm brim on the long box sections (shell_*).",
+             "Supports only for the motor blocks, from the build plate.", "",
+             textwrap.fill("Print first: " + ", ".join(r[0] for r in rows if r[-1].startswith("print first")) + " and one slide_shoe. Then one roller_plug, "
+                           "one spring_anchor, one roller_joint and one shell_rail" + ("_keyed" if p.keyed else "") + ". Try them before you print the rest "
+                           "(README, \"Read before printing\").", 100)]
+    with zipfile.ZipFile(os.path.join(OUT, f"{name}_print_files.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        for k, what in SETTINGS.items():
+            sheet += ["", f"{k}: {what}"]
+            for r in (r for r in rows if r[3] == k):
+                sheet.append(f"  {r[1]:3d} x {r[0]}")
+                z.write(os.path.join(OUT, "3mf", f"{r[0]}.3mf"), f"{name}/{k}/{r[0]}.3mf")
+        for kind in ("stl", "step"):
+            for n in [r[0] for r in rows] + (["hinge_arm"] if p.flip and kind == "step" else []):
+                z.write(os.path.join(OUT, kind, f"{n}.{kind}"), f"{name}/{kind}/{n}.{kind}")
+        z.write(os.path.join(OUT, "parts_list.md"), f"{name}/parts_list.md")
+        z.writestr(f"{name}/how_to_print.txt", "\n".join(sheet) + "\n")
 
 
 def upgrade_list(p: P):
@@ -262,10 +315,10 @@ def upgrade_list(p: P):
             f"Generated by build.py. The top and bottom grow by {p.grow_w:.1f} mm and the sides by {p.grow_h:.1f} mm.", "",
             "**Stays, printed parts:** " + ", ".join(keep) + ".", "",
             "**Stays, bought parts:** motors, tracks, belts, bearings, roller springs, axles, hinges and hinge arms, corner braces, electronics, "
-            + (f"all {len(a)} ring tubes" if len(tubes) + len(a) == len(cut(p)) else "ring tubes") + ".", "",
+            + (f"all {len(a)} ring tubes" if len(tubes) + len(a) == len(cut(p)) else "ring tubes") + ", the velvet on the lids (the new lids take the rest of it).", "",
             "**Add, printed:** " + ", ".join(add) + ".", "",
             "**Add, ring tube 1 x 1.5 x 0.062 in:** " + " + ".join(f"{c:.1f}" for c in tubes) + f" mm ({sticks(tubes, 914.4)} sticks of 36 in).", "",
-            "**Replace:** both mask bars (longer, and glued to a different bow" + (", new prints " + ", ".join(change) if change else "") + f"), the mask fabric, the roller tubes (2 x " + (f"{x:.0f} and 2 x {p.tube_len - x:.0f}" if x else f"{p.tube_len:.0f}") + " mm, the old ones are glued together), the velvet, "
+            "**Replace:** both mask bars (longer, and glued to a different bow" + (", new prints " + ", ".join(change) if change else "") + f"), the mask fabric, the roller tubes (2 x " + (f"{x:.0f} and 2 x {p.tube_len - x:.0f}" if x else f"{p.tube_len:.0f}") + " mm, the old ones are glued together), "
             "the wall ledger, the screen frame and its fabric.", ""]
 
 
@@ -675,7 +728,17 @@ def tight_gaps(p: P, base):
 
 def mass_items(p: P):
     """Rough masses (kg) of what swings, with their center heights (mm), for the strut sizing note."""
-    g_al = 2.7e-6
+    g_al, g_petg = 2.7e-6, 1.28e-6
+    lid = g_petg * (LIGHT_LID_SNAP if p.keyed else LIGHT_LID) + 0.17e-6                      # plus velvet and tape
+
+    def printed(n):
+        """Printed parts of the box as they are sliced: solid where the corner and motor blocks sit, light elsewhere."""
+        if n.startswith("tube_plug"):
+            return 0.5e-6                                                                    # mostly infill
+        kind, k = n.split("_")[1:3]
+        solid = kind == "corner" or (kind in ("right", "left") and pt.side_kind(p, int(k)).startswith("motor"))
+        return g_petg * (1 if solid else LIGHT_SHELL)
+
     items = []
     bar = (p.bar_weight - p.bar_fittings / 2) / 9.81
     roll = roller_weight(p) / 9.81 + 0.6                                                    # with bearings, nuts and plugs
@@ -683,11 +746,11 @@ def mass_items(p: P):
     items += [(0.28 * 2 + 0.49 * 0.8 + 0.6, 150), (0.28 * 2 + 0.49 * 0.8 + 0.6, p.H - 150)]     # motors, tracks, printed
     for n, sh, c in covers(p):
         bb = sh.BoundingBox()
-        items.append((sh.Volume() * 1.45e-6, (bb.zmin + bb.zmax) / 2))                       # PETG plus velvet and glue
+        items.append((sh.Volume() * lid, (bb.zmin + bb.zmax) / 2))
     for n, sh, c in flip_items(p):
         bb = sh.BoundingBox()
-        rho = {"printed": 0.5e-6 if n.startswith("tube_plug") else 1.28e-6, "alu": g_al}         # the plugs are mostly infill
-        items.append((sh.Volume() * rho.get(c, 7.85e-6), (bb.zmin + bb.zmax) / 2))
+        rho = printed(n) if c == "printed" else g_al if c == "alu" else 7.85e-6
+        items.append((sh.Volume() * rho, (bb.zmin + bb.zmax) / 2))
     frame = pt.screen_frame(p).val()
     items.append((frame.Volume() * 0.45e-6 + p.W * p.H * 0.25e-6, p.H / 2))               # 1x3 frame + screen fabric
     return items
@@ -767,7 +830,7 @@ def strut_lines(p: P, m, arm):
 
 
 def main():
-    """python build.py [--no-assy] [--out=folder] [name=value ...], for example frame_w=2988.7 frame_h=1681.5
+    """python build.py [--no-assy] [--zip] [--out=folder] [name=value ...], for example frame_w=2988.7 frame_h=1681.5
 
     Makes both versions side by side, so a change to params.py or parts.py always goes through the checks of both. The one with
     printed joints goes to folder_printed_joints. Add joints=bolted or joints=printed to make only that one."""
@@ -833,6 +896,8 @@ def build(args, joints):
         lines += fl[0]
         clashes = clashes + [(t, a, b, v) for t, a, b, v in fl[1]]
     rows = export_parts(printed)
+    if "--zip" in args:
+        pack_prints(printed, rows)
     if "--no-assy" not in args:
         build_assembly(p)
     os.makedirs(OUT, exist_ok=True)

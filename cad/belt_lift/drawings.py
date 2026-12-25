@@ -64,11 +64,11 @@ BOUGHT = {
     23: ("Belt", "GT2, 6 mm, 876 mm", "GT2 belt, 6 mm wide"),
     24: ("693ZZ bearing", "3 x 8 x 4", "693ZZ bearing"),
     25: ("608 bearing", "8 x 22 x 7", "608-2RS bearing"),
-    26: ("Shoe spring", "2006N203", "Spring for the back slide shoes"),
+    26: ("Shoe spring", "5 x 20, cut in half", "Spring for the back slide shoes"),
     27: ("Roller tube, long", "2 in, 1820 mm", "Roller tube, 2 in, with fabric tape on it, 6 ft"),
     28: ("Roller spring", "9662K44, 36 in", "Roller spring"),
     29: ("Axle rod", "M8 x 1 m", "Threaded rod, M8 x 1 m"),
-    30: ("Sleeve on the rod", "heat shrink, 860 mm", "Heat shrink, 3/8 in x 4 ft"),
+    30: ("Sleeve on the rod", "heat shrink, 860 mm", "Heat shrink, 3/8 in, 860 mm"),
     31: ("Small washer", "8.5 x 12 x 1", "Small washer, 8 mm hole"),
     32: ("Bar strip", "3/16 x 1/2 flat bar", "Aluminum flat bar, 3/16 x 1/2 x 36 in"),
     33: ("Ring tube", "1 x 1.5 x 0.062 tube", "Aluminum tube, 1 x 1.5 x 0.062 x 36 in"),
@@ -103,7 +103,7 @@ SCREWS = {
     64: ("M4 x 16", "flat head", "M4 x 16 flat head screw"),
     66: ("M4 nut", "", "M4 nut"),
     67: ("M4 washer", "", "M4 washer"),
-    68: ("M5 x 10", "socket head", "M5 x 10 socket head screw"),
+    68: ("M5 x 12", "socket head", "M5 x 12 socket head screw"),
     69: ("M5 T-nut", "drop-in", "M5 drop-in T-nut for 2020 V-slot"),
     70: ("M8 nut", "", "M8 nut"),
     71: ("M8 x 40", "hex, full thread", "M8 x 40 hex bolt, full thread"),
@@ -159,7 +159,7 @@ def corner_screws(p):
         for dz in (-h, h):
             add("motor_screws", 51, screw("y", (xt + dx, p.z_p + dz), ymf + p.motor_wall_t, -1, 3, 8))
     for z in pt.tnut_zs(p):
-        add("tnut_screws", 68, screw("y", (xt, z), ymf, 1, 5, 10))
+        add("tnut_screws", 68, screw("y", (xt, z), ymf, 1, 5, 12))
         yf = yt - p.ext / 2
         add("tnuts", 69, pt.box(xt - 4.8, xt + 4.8, yf + 2.0, yf + 5.0, z - 3.8, z + 3.8).cut(pt.cyl("y", (xt, z), 2.5, yf, yf + 9)))
     for sy in (1, -1):
@@ -426,7 +426,7 @@ def sheet_general(s, m):
     rows = [("Screen", f"{p.diag_in:.1f} in, image {W:.0f} x {H:.0f}"), ("Border, top and bottom / sides", f"{-p.z_out:.0f} / {-p.x_out:.0f}"),
             ("Front of the lids, off the wall", f"{yf - p.y_real_wall:.0f}"), ("Front of the lids, ahead of the screen", f"{yf:.1f}"),
             ("Travel per mask, 16:9 to 2.39", f"{t:.1f}"), ("Travel the track allows", f"{p.travel_max:.0f}"),
-            ("Weight that swings", "about 33 kg (EST)"), ("Longest piece of aluminum", f"{p.tube_cut:.0f}, the rollers"), ("Masking units", "2, the top one turned half a turn"), ("Motors, tracks, belts", "4, one at each corner")]
+            ("Weight that swings", "about 31 kg (EST)"), ("Longest piece of aluminum", f"{p.tube_cut:.0f}, the rollers"), ("Masking units", "2, the top one turned half a turn"), ("Motors, tracks, belts", "4, one at each corner")]
     s.text(322, 257, "Key sizes", 3.6, "B")
     y = s.table(322, 254, (52, 44), rows)
     y -= 9
@@ -1032,7 +1032,7 @@ def sheet_swing(s, m):
     y = s.table(252, 135, (74, 88), [("Wall bracket (47), ball center", f"{bw - (pz - H):.0f} below the top image edge, about 55 mm inside the side edge"),
                                      ("Tube bracket (46), ball center", f"{bs - (pz - H):.0f} below the top image edge, inside face of the side tube"),
                                      ("Strut length closed / at 60 deg", f"{bs - bw:.0f} / {ln:.0f} (the strut goes from {p.strut_closed:.0f} to {p.strut_open:.0f})"),
-                                     ("Weight that swings", "about 33 kg, with its center 0.76 m below the hinge (EST)"),
+                                     ("Weight that swings", "about 31 kg, with its center 0.76 m below the hinge (EST)"),
                                      ("Strut force on its wall bracket", "up to about 660 N each: lag its plate into two studs"),
                                      ("Chain stop", "at 60 deg"), ("Latches", "2 at the bottom: the struts push it open past about 5 deg")], row_h=4.6)
     y -= 9
@@ -1054,7 +1054,7 @@ def bom_rows():
             bom[f[1]] = (f[0], l[1] if l else f[2], l[2] if l else None)
     for line in open(os.path.join(HERE, "out", "parts_list.md")):
         f = [x.strip() for x in line.strip().strip("|").split("|")]
-        if len(f) == 6 and f[1].isdigit():
+        if len(f) == 7 and f[1].isdigit():
             qty[f[0]] = (int(f[1]), f[2])
     return bom, qty
 
@@ -1078,7 +1078,7 @@ def sheet_list(s, m, where=None):
     s.table(217, 257, (8, 66, 33, 74, 21), rows[half:], head, row_h=5.35, size=2.4)
     left = [b for b in bom if b not in {v[2] for v in (*BOUGHT.values(), *SCREWS.values())}]
     y = 257 - 5.35 * (len(rows) - half + 1) - 6
-    s.wrap(218, y, "In BOM.md but not on the drawings: electronics, filament, velvet and its glue, superglue, tape, felt pads, latches and chain, lubricant, tools, #10-32 screws of the ball brackets and lag washers.", 196, 2.4)
+    s.wrap(218, y, "In BOM.md but not on the drawings: electronics, filament, velvet, superglue, tape, felt pads, latches and chain, lubricant, #10-32 screws of the ball brackets and lag washers.", 196, 2.4)
     return left
 
 
@@ -1124,7 +1124,7 @@ def main(names):
         sys.exit(f"parts that can't be seen in the view that names them: {bad}")
 
 
-MODEL, DATE = "Model: cad/belt_lift, bars, ring and rollers from short pieces", "2026-12-24"
+MODEL, DATE = "Model: cad/belt_lift, bars, ring and rollers from short pieces", "2026-12-25"
 
 if __name__ == "__main__":
     main(sys.argv[1:])

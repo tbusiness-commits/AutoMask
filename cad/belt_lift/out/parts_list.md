@@ -1,43 +1,55 @@
-| Part | Qty | Material | Print size (mm) | Volume each (cm3) | Note |
-|---|---|---|---|---|---|
-| corner_block_L | 2 | PETG | 60 x 57 x 86 | 94.4 | bottom-left and top-right |
-| corner_block_R | 2 | PETG | 60 x 57 x 86 | 94.4 | bottom-right and top-left |
-| motor_block_L | 2 | PETG | 63 x 81 x 86 | 66.1 | bottom-left and top-right |
-| motor_block_R | 2 | PETG | 63 x 81 x 86 | 66.1 | bottom-right and top-left |
-| carriage_L | 2 | PETG | 27 x 29 x 54 | 20.8 | bottom-left and top-right |
-| carriage_R | 2 | PETG | 27 x 29 x 54 | 20.8 | bottom-right and top-left |
-| bar_shoe | 4 | PETG | 76 x 23 x 44 | 13.0 | same part at all four bar ends |
-| bar_core_end | 4 | PETG | 230 x 12 x 28 | 70.6 | ends of the mask bars, with the socket for the bar shoe |
-| bar_core_230 | 8 | PETG | 230 x 12 x 28 | 79.7 | mask bar core |
-| bar_core_joint | 8 | PETG | 139 x 12 x 28 | 43.4 | mask bar core behind a joint of the strips, pocket toward that edge |
-| bar_core_206 | 6 | PETG | 206 x 12 x 28 | 71.6 | mask bar core |
-| glue_cradle_1 | 2 | PETG | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
-| glue_cradle_2 | 2 | PETG | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
-| glue_cradle_3 | 2 | PETG | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
-| glue_cradle_4 | 2 | PETG | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
-| glue_cradle_5 | 2 | PETG | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
-| glue_cradle_6 | 1 | PETG | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
-| glue_wedge | 11 | PETG | 48 x 10 x 10 | 3.3 | tool: presses the bar against the cradle's wall |
-| roller_plug | 4 | PETG | 51 x 51 x 47 | 25.0 | tube end with its bearing and the spring's cone, same part at all four roller ends |
-| spring_anchor | 2 | PETG | 22 x 22 x 38 | 6.5 | holds the inner end of the spring on the axle |
-| axle_ring | 2 | PETG | 47 x 47 x 10 | 9.6 | carries the inner end of the axle in the tube |
-| roller_joint | 2 | PETG | 46 x 46 x 200 | 133.9 | joins the two pieces of a roller tube, with four strips glued in |
-| pulley_20T | 4 | PETG | 17 x 17 x 19 | 2.6 | GT2 drive pulley on the motor shaft, same part at all four corners |
-| idler_20T | 4 | PETG | 16 x 16 x 9 | 0.6 | GT2 idler for two 693ZZ bearings, same part at all four corners |
-| bumper | 8 | TPU 95A | 8 x 8 x 10 | 0.4 | soft end stops, 2 per track |
-| shell_corner_L | 2 | PETG | 297 x 94 x 93 | 198.0 | bottom-left and top-right, holds a corner block |
-| shell_corner_R | 2 | PETG | 297 x 94 x 93 | 198.0 | bottom-right and top-left, holds a corner block |
-| shell_rail | 8 | PETG | 297 x 94 x 93 | 154.8 | top and bottom box sections |
-| shell_rail_hinge | 6 | PETG | 297 x 94 x 93 | 168.6 | top sections with a slot for a steel hinge arm |
-| shell_side_motor_L | 2 | PETG | 105 x 227 x 93 | 168.9 | bottom-left and top-right, holds a motor block |
-| shell_side_motor_R | 2 | PETG | 105 x 227 x 93 | 168.9 | bottom-right and top-left, holds a motor block |
-| shell_side | 4 | PETG | 105 x 227 x 93 | 155.2 | side box sections next to the corners |
-| shell_side_post | 4 | PETG | 105 x 227 x 93 | 164.0 | middle side sections, with a rest for the lid |
-| lid_rail | 22 | PETG | 230 x 61 x 15 | 54.9 | top and bottom front lids |
-| lid_side | 14 | PETG | 72 x 221 x 15 | 60.2 | side front lids |
-| tube_plug | 6 | PETG | 160 x 35 x 22 | 119.6 | joins the pieces of the aluminum tube ring |
-| slot_fit_test | 1 | PETG | 11 x 29 x 20 | 2.7 | print first, test in your V-slot |
-| slide_shoe | 18 | iglidur i180 or PETG | 10 x 14 x 6 | 0.6 | 4 per carriage + 2 spare; test one in the front slot first |
+| Part | Qty | Material | Print setting | Print size (mm) | Volume each (cm3) | Note |
+|---|---|---|---|---|---|---|
+| corner_block_L | 2 | PETG | strong | 60 x 57 x 86 | 94.4 | bottom-left and top-right |
+| corner_block_R | 2 | PETG | strong | 60 x 57 x 86 | 94.4 | bottom-right and top-left |
+| motor_block_L | 2 | PETG | strong | 63 x 81 x 86 | 66.1 | bottom-left and top-right |
+| motor_block_R | 2 | PETG | strong | 63 x 81 x 86 | 66.1 | bottom-right and top-left |
+| carriage_L | 2 | PETG | strong | 27 x 29 x 54 | 20.8 | bottom-left and top-right |
+| carriage_R | 2 | PETG | strong | 27 x 29 x 54 | 20.8 | bottom-right and top-left |
+| bar_shoe | 4 | PETG | strong | 76 x 23 x 44 | 13.0 | same part at all four bar ends |
+| bar_core_end | 4 | PETG | light | 230 x 12 x 28 | 70.6 | ends of the mask bars, with the socket for the bar shoe |
+| bar_core_230 | 8 | PETG | light | 230 x 12 x 28 | 79.7 | mask bar core |
+| bar_core_joint | 8 | PETG | light | 139 x 12 x 28 | 43.4 | mask bar core behind a joint of the strips, pocket toward that edge |
+| bar_core_206 | 6 | PETG | light | 206 x 12 x 28 | 71.6 | mask bar core |
+| glue_cradle_1 | 2 | PETG | light | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
+| glue_cradle_2 | 2 | PETG | light | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
+| glue_cradle_3 | 2 | PETG | light | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
+| glue_cradle_4 | 2 | PETG | light | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
+| glue_cradle_5 | 2 | PETG | light | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
+| glue_cradle_6 | 1 | PETG | light | 32 x 83 x 18 | 23.0 | tool: holds a mask bar in its bow while the glue sets, number from either end |
+| glue_wedge | 11 | PETG | light | 48 x 10 x 10 | 3.3 | tool: presses the bar against the cradle's wall |
+| roller_plug | 4 | PETG | strong | 51 x 51 x 47 | 25.0 | tube end with its bearing and the spring's cone, same part at all four roller ends |
+| spring_anchor | 2 | PETG | strong | 22 x 22 x 38 | 6.5 | holds the inner end of the spring on the axle |
+| axle_ring | 2 | PETG | strong | 47 x 47 x 10 | 9.6 | carries the inner end of the axle in the tube |
+| roller_joint | 2 | PETG | strong | 46 x 46 x 200 | 133.9 | joins the two pieces of a roller tube, with four strips glued in |
+| pulley_20T | 4 | PETG | fine | 17 x 17 x 19 | 2.6 | GT2 drive pulley on the motor shaft, same part at all four corners |
+| idler_20T | 4 | PETG | fine | 16 x 16 x 9 | 0.6 | GT2 idler for two 693ZZ bearings, same part at all four corners |
+| bumper | 8 | TPU 95A | soft | 8 x 8 x 10 | 0.4 | soft end stops, 2 per track |
+| shell_corner_L | 2 | PETG | solid | 297 x 94 x 93 | 198.0 | bottom-left and top-right, holds a corner block |
+| shell_corner_R | 2 | PETG | solid | 297 x 94 x 93 | 198.0 | bottom-right and top-left, holds a corner block |
+| shell_rail | 8 | PETG | light | 297 x 94 x 93 | 154.8 | top and bottom box sections |
+| shell_rail_hinge | 6 | PETG | light | 297 x 94 x 93 | 168.6 | top sections with a slot for a steel hinge arm |
+| shell_side_motor_L | 2 | PETG | solid | 105 x 227 x 93 | 168.9 | bottom-left and top-right, holds a motor block |
+| shell_side_motor_R | 2 | PETG | solid | 105 x 227 x 93 | 168.9 | bottom-right and top-left, holds a motor block |
+| shell_side | 4 | PETG | light | 105 x 227 x 93 | 155.2 | side box sections next to the corners |
+| shell_side_post | 4 | PETG | light | 105 x 227 x 93 | 164.0 | middle side sections, with a rest for the lid |
+| lid_rail | 22 | PETG | light | 230 x 61 x 15 | 54.9 | top and bottom front lids |
+| lid_side | 14 | PETG | light | 72 x 221 x 15 | 60.2 | side front lids |
+| tube_plug | 6 | PETG | strong | 160 x 35 x 22 | 119.6 | joins the pieces of the aluminum tube ring |
+| slot_fit_test | 1 | PETG | strong | 11 x 29 x 20 | 2.7 | print first, test in your V-slot |
+| slide_shoe | 18 | iglidur i180 or PETG | strong | 10 x 14 x 6 | 0.6 | 4 per carriage + 2 spare; test one in the front slot first |
+
+## Print settings
+
+0.4 mm nozzle, 0.2 mm layers unless it says otherwise.
+
+| Print setting | What to set | Pieces |
+|---|---|---|
+| solid | 4 walls, 100% infill | 8 |
+| light | 3 walls, 15% gyroid infill, 4 top and 4 bottom layers | 106 |
+| strong | 4 walls, 40% gyroid infill | 51 |
+| fine | 0.12 mm layers, 4 walls, 100% infill, Arachne wall generator | 8 |
+| soft | TPU 95A, 100% infill | 8 |
 
 ## Cut list for the mask bars and rollers
 

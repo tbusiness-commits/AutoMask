@@ -233,7 +233,7 @@ def carriage(p: P, with_head=True, half_z=None, zc=None):
             c = c.cut(cyl("y", (xt, zc + dz), 3.1, yo - 1.8, yo + 1))
             yo = yt - yb - p.arm_t_back
             c = c.cut(cyl("y", (xt, zc + dz), M3 / 2, yo - 1, yt - yb + 1))
-            c = c.cut(cyl("y", (xt, zc + dz), p.shoe_spring_od / 2 + 0.4, yo - 1, yo + p.shoe_spring_seat))
+            c = c.cut(cyl("y", (xt, zc + dz), p.shoe_spring_seat_d / 2, yo - 1, yo + p.shoe_spring_seat))
     hl = p.head_len / 2 if half_z is None else min(p.head_len / 2, hz)
     # neck
     xf = xt + p.ext / 2
@@ -1266,7 +1266,7 @@ def fastener_checks(p: P):
             out.append((f"  hex key path ({dx:+.1f}, {dz:+.1f})", cyl("y", c, 1.6, y_mw[1] + 3, y_mw[1] + 70), ["motor_block", "extrusion_2020x400", "pulley_20T"]))
     out.append(("motor body in from behind", box(xt - m, xt + m, p.y_wall - 50, y_mw[0] - 0.01, p.z_p - m, p.z_p + m), ["motor_block"]))
     for z in tnut_zs(p):
-        out.append((f"T-nut screw M5 x 10 head, z {z:.0f}", cyl("y", (xt, z), 4.25, y_mw[0] - 5, y_mw[0] - 0.01), ["motor_block", "motor_17HS16"]))
+        out.append((f"T-nut screw M5 x 12 head, z {z:.0f}", cyl("y", (xt, z), 4.25, y_mw[0] - 5, y_mw[0] - 0.01), ["motor_block", "motor_17HS16"]))
         out.append(("  driver path from behind", cyl("y", (xt, z), 3.5, p.y_wall - 60, y_mw[0] - 5), ["motor_block"]))
     # bar shoe to carriage
     zs = p.shoe_screw_z

@@ -513,7 +513,7 @@ def keyed_check(p: P, base):
     """Printed joints only. Every key sits free in its slot and every lid free on its wall, along the bottom, up the right
     side and round three corners (the rest is the same, turned). The lids come straight off with their spring fingers bent,
     past the parts behind them. A section in the middle of the bottom, and a motor section, comes out backwards between its
-    neighbours, which is how an insert goes in. Returns (joints checked, clashes)."""
+    neighbours, which is how an insert goes in. Then the way the strips go together. Returns (joints checked, clashes)."""
     wp = lambda s: cq.Workplane(obj=s)
     nr, lids = p.n_rail, len(pt.lid_rail_x(p))
     box = {n: wp(s) for n, s, _ in box_items(p)}
@@ -541,6 +541,13 @@ def keyed_check(p: P, base):
         near = [(n, box[n]) for n in near + ("tube_bottom", "tube_right")] + [("frame", pt.screen_frame(p))]
         for dy in (1.0, 5.0, 12.0, 20.0, 30.0, 45.0, 60.0, 80.0, 95.0):
             out += overlaps([(name, box[name].translate((0, -dy, 0)))], near, f", {dy:g} mm back")
+    # strips are put together on a table: a section goes down onto its neighbour from the front, a lid from behind
+    for names, way, items in (([f"shell_bottom_{k}" for k in range(1, nr - 1)], 1, box), ([f"shell_right_{k}" for k in range(p.n_side)], 1, box),
+                              ([f"lid_bottom_{k}" for k in range(lids)][::-1], -1, lid), ([f"lid_right_{k}" for k in range(len(pt.lid_side_z(p)))][::-1], -1, lid)):
+        names = ["shell_corner_br"] + names + ["shell_corner_bl"] if names[0] == "shell_bottom_1" else names
+        for a, b in list(zip(names, names[1:]))[:2] + [tuple(names[-2:])]:
+            for dy in (1.0, 5.0, 12.0, 20.0, 30.0):
+                out += overlaps([(b, items[b].translate((0, way * dy, 0)))], [(a, items[a])], f", {dy:g} mm to go")
     return joints, out
 
 
@@ -806,7 +813,7 @@ def build(args, joints):
         lines.append(f"- BLOCKED: {what} / {h}, {v:.1f} mm3")
     if p.keyed:
         nk, badk = keyed_check(p, base)
-        lines.append(f"\nPrinted joints check, {nk} joints between box sections and all lids; lids coming off, and a section coming out backwards for an insert: "
+        lines.append(f"\nPrinted joints check, {nk} joints between box sections and all lids; lids coming off, a section coming out backwards for an insert, sections and lids going together into strips: "
                      + ("all clear." if not badk else ""))
         for a, b, v in badk:
             lines.append(f"- CLASH: {a} / {b}, {v:.1f} mm3")

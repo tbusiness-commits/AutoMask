@@ -2,11 +2,14 @@
 
     python render.py             -> out/preview/*.glb
     python render.py --section   -> out/section.png, two slices through the model (needs matplotlib)
+    python render.py --joints    -> out_printed_joints/printed_joints.png, how the second version clicks together
+                                    (needs matplotlib and a screen: on a server run it with xvfb-run -a)
 
 tools/shot.mjs turns the previews into the PNGs in out/ (needs Node, three and Playwright).
 """
 import os
 import sys
+from dataclasses import replace
 
 import cadquery as cq
 
@@ -203,7 +206,7 @@ def main():
     pulley_scenes(p, d)
 
 
-if __name__ == "__main__" and "--section" not in sys.argv:
+if __name__ == "__main__" and not {"--section", "--joints"} & set(sys.argv):
     main()
 
 
@@ -325,3 +328,115 @@ def section(p: P, path):
 
 if __name__ == "__main__" and "--section" in sys.argv:
     section(P(), os.path.join(OUT, "section.png"))
+
+
+# ---------------------------------------------------------------- the second version's joints
+def shaded(items, eye, target, scale, size):
+    """Picture (rows x columns x 3) of (shape, color) pairs with their edges drawn in, looking from eye to target."""
+    import vtk
+    from vtk.util.numpy_support import vtk_to_numpy
+    ren = vtk.vtkRenderer()
+    ren.SetBackground(1, 1, 1)
+    for w, rgb in items:
+        verts, tris = w.val().tessellate(0.05, 0.2)
+        pts, cells, mesh = vtk.vtkPoints(), vtk.vtkCellArray(), vtk.vtkPolyData()
+        for v in verts:
+            pts.InsertNextPoint(*v.toTuple())
+        for t in tris:
+            cells.InsertNextCell(3, t)
+        mesh.SetPoints(pts)
+        mesh.SetPolys(cells)
+        whole = vtk.vtkCleanPolyData()                       # one point per corner, so the edges between faces are found
+        whole.SetInputData(mesh)
+        smooth = vtk.vtkPolyDataNormals()
+        smooth.SetInputConnection(whole.GetOutputPort())
+        smooth.SetFeatureAngle(25)
+        edges = vtk.vtkFeatureEdges()
+        edges.SetInputConnection(whole.GetOutputPort())
+        edges.SetFeatureAngle(25)
+        edges.ColoringOff()
+        for source, color, width in ((smooth, rgb, 0), (edges, (0.11, 0.13, 0.15), 1.6)):
+            m, a = vtk.vtkPolyDataMapper(), vtk.vtkActor()
+            m.SetInputConnection(source.GetOutputPort())
+            m.ScalarVisibilityOff()
+            if width:
+                m.SetResolveCoincidentTopologyToPolygonOffset()
+                m.SetRelativeCoincidentTopologyLineOffsetParameters(0, -4)
+                a.GetProperty().SetLineWidth(width)
+                a.GetProperty().LightingOff()
+            a.SetMapper(m)
+            a.GetProperty().SetColor(*color)
+            a.GetProperty().SetAmbient(0.35)
+            a.GetProperty().SetDiffuse(0.7)
+            ren.AddActor(a)
+    win = vtk.vtkRenderWindow()
+    win.SetOffScreenRendering(1)
+    win.SetMultiSamples(8)
+    win.SetSize(*size)
+    win.AddRenderer(ren)
+    cam = ren.GetActiveCamera()
+    cam.SetPosition(*eye)
+    cam.SetFocalPoint(*target)
+    cam.SetViewUp(0, 0, 1)
+    cam.ParallelProjectionOn()
+    cam.SetParallelScale(scale)
+    ren.ResetCameraClippingRange()
+    win.Render()
+    grab = vtk.vtkWindowToImageFilter()
+    grab.SetInput(win)
+    grab.ReadFrontBufferOff()
+    grab.Update()
+    img = grab.GetOutput()
+    return vtk_to_numpy(img.GetPointData().GetScalars()).reshape(img.GetDimensions()[1], img.GetDimensions()[0], -1)[::-1, :, :3]
+
+
+def printed_joints(p: P, path):
+    """How the version with printed joints goes together: two box sections, two lids, and slices through a lid on the box."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon
+    ink, dim, box_c, box_2, lid_c, lid_2 = "#1d2126", "#5b636d", "#8f9dab", "#aebac6", "#d98a2b", "#e9ab5c"
+    rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    near = lambda w, x, d=0.0, a=80, b=80: w.intersect(pt.box(x - a, x + b, -200, 200, -200, 200)).translate((d, 0, 0))
+    x, rows = pt.rail_x(p, 1)[1], pt.lid_rail_x(p)
+    xl = rows[1][1]
+    sections = shaded([(near(pt.shell_rail(p, 1), x), rgb(box_c)), (near(pt.shell_rail(p, 2), x, 40.0), rgb(box_2))],
+                      (x + 330, 420, 260), (x + 20, -10, -22), 72, (1300, 900))
+    lids = shaded([(near(pt.lid_rail(p, *rows[1]), xl, 0.0, 95), rgb(lid_c)), (near(pt.lid_rail(p, *rows[2]), xl, 26.0, 1, 95), rgb(lid_2))],
+                  (xl - 190, -420, 210), (xl + 16, 24, -42), 60, (1300, 900))
+    fig = plt.figure(figsize=(15.6, 11.4), facecolor="white")
+    grid = fig.add_gridspec(2, 2, left=0.02, right=0.98, top=0.95, bottom=0.05, wspace=0.05, hspace=0.12, height_ratios=(1, 0.86))
+    for k, (img, title) in enumerate(((sections, "Box sections: two keys slide into two slots, front to back"), (lids, "Lids, seen from behind: one key in each joint, superglued"))):
+        ax = fig.add_subplot(grid[0, k])
+        ax.imshow(img)
+        ax.axis("off")
+        ax.set_title(title, fontsize=15, color=ink, weight="bold", loc="left")
+    on = replace(p, clip_pull=0.0)                          # fingers drawn as they sit behind the rib
+    c = pt.lid_clips(on, "x", *rows[1])
+    wall, lid = pt.shell_rail(on, 1).val(), pt.lid_rail(on, *rows[1]).val()
+    yf, zi = p.cover_back_y, p.z_out + p.shell_t
+    notes = {(c[0] + c[1]) / 2: ("Lid on the box, between two fingers", [((yf - 0.6, p.z_out + 0.9), (yf - 6.5, p.z_out - 4.2), "45° bevel: pulls the lid tight to the wall"),
+                                 ((yf - p.snap_flange_d - 1.1, zi + 1.0), (yf - 24.5, zi + 6.6), "rib, 1.6 mm high: the lid's\nflange drops behind it")]),
+             c[1]: ("Lid on the box, at a spring finger", [((yf - 18.2, zi + 1.4), (yf - 24.5, zi + 7.2), "finger hooks behind the rib\n(3 on each top and bottom lid,\n2 on each side lid)")])}
+    for k, (at, (title, marks)) in enumerate(notes.items()):
+        ax = fig.add_subplot(grid[1, k])
+        for shape, fc in ((wall, box_c), (lid, lid_c)):
+            for rings in slice_x(shape, at):
+                ax.add_patch(Polygon(rings[0], fc=fc, ec=ink, lw=1.0))
+        for tip, to, text in marks:
+            ax.annotate(text, tip, to, fontsize=13, color=ink, ha="center", va="center", arrowprops=dict(arrowstyle="-", color=dim, lw=1.0, shrinkB=2))
+        ax.text(yf + 1.5, zi + 12.3, "lid", fontsize=13, color="white", ha="center", va="center", weight="bold")
+        ax.text(yf - 28.0, zi - 1.5, "outer wall of the box, 3 mm", fontsize=12, color=ink, ha="center", va="center")
+        ax.annotate("SEATS", (yf + 11.5, zi + 6), (yf + 5.6, zi + 6), fontsize=12, weight="bold", color=ink, va="center", arrowprops=dict(arrowstyle="->", color=ink, lw=1.4))
+        ax.set_xlim(yf - 36, yf + 13)
+        ax.set_ylim(p.z_out - 6, zi + 15)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.set_title(title, fontsize=15, color=ink, weight="bold", loc="left")
+    fig.text(0.5, 0.015, "From the CAD model. Put together, the box is no bigger outside than in the bolted version.", ha="center", fontsize=12, color=dim)
+    fig.savefig(path, dpi=130)
+
+
+if __name__ == "__main__" and "--joints" in sys.argv:
+    printed_joints(P(joints="printed"), os.path.join(OUT + "_printed_joints", "printed_joints.png"))

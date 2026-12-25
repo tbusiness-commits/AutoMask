@@ -4,6 +4,8 @@ Parametric CadQuery model of the belt-lift masking design from the research doc 
 
 The whole mechanism sits in a **3D printed box** that wraps the back, the outer edge and the front of the border, on a ring of aluminum tube. The front is a velvet-wrapped lid that screws off. The border is 66 mm wide at the top and bottom and 77 mm at the sides.
 
+**There are two versions, and both stay up to date.** The bolted one is described in this file and lands in `out/`. The second one has joints printed into the box and the lids, so it needs 412 screws, nuts and washers instead of 896. It lands in `out_printed_joints/`; see [Second version: printed joints](#second-version-printed-joints).
+
 **No aluminum part comes longer than 6 ft.** The mask bars and the ring are joined from 36 in sticks, the rollers from a 6 ft and a 3 ft piece, so all of it ships by parcel, with no freight and no large package fee (that starts at 96 in). See [Aluminum in short pieces](#aluminum-in-short-pieces).
 
 ![with the velvet lids on](out/full_covered.png)
@@ -23,11 +25,13 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 |---|---|
 | `params.py` | Every dimension and the engineering checks. Change things here |
 | `parts.py` | The printed parts and simple stand-ins for bought parts |
-| `build.py` | Writes all outputs and fails if parts collide, or if a screw, nut, axle or driver can't get to its place |
+| `build.py` | Writes all outputs of both versions and fails if parts collide, or if a screw, nut, axle or driver can't get to its place |
 | `drawings.py`, `drawing_kit.py` | Assembly drawings, 12 sheets at 11 x 17 in: `python drawings.py` (also needs `pip install reportlab scipy pillow`) |
 | `out/belt_lift_drawings.pdf` | The drawings: general arrangement, sections, exploded corner, roller, mask bar, glue-up and joints, hinge and a numbered parts list |
 | `render.py`, `tools/` | Preview scenes (GLB), the section drawing and the PNGs in this file |
-| `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). It shows the Fusion model (version 13). Its data files are an export of that model and are not in git; they are in the project files under `cad/fusion/viewer/` |
+| `viewer/` | Interactive 3D viewer page ([live copy](https://claude.ai/artifact/2qqYWkmpyqqwSdhTxkLf4n)). It shows both versions, bolted and printed joints, at 113.8 and 135 in. Its data files are not in git; they are in the project files under `cad/fusion/viewer/`: an export of the bolted Fusion model (version 13), and in `printed/` the changed parts from this source with their places |
+| `out/` | The bolted version |
+| `out_printed_joints/` | The version with printed joints: the same files, except for the drawings. Its own parts end in `_keyed` or `_snap` |
 | `out/stl/`, `out/3mf/` | Printable parts, already laid flat in print orientation |
 | `out/step/` | Each printed part as STEP (opens in Fusion 360), and the steel hinge arm |
 | `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The roller springs are green (drawn as plain sleeves). The Front view in Fusion is the view from the seats |
@@ -35,7 +39,7 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `out/parts_list.md` | Generated: printed parts with sizes, cut lists for all the aluminum, box fasteners |
 | `BOM.md` | Everything to buy: quantities, part numbers, links and prices, and all screws |
 
-Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`.
+Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`. That builds both versions, one after the other. `python build.py joints=bolted` or `joints=printed` builds only one.
 
 ## Layout in one paragraph
 
@@ -159,6 +163,45 @@ It is elastic and goes away when the screen hangs down. The printed joints of th
 - **Wiring:** cables cross from the box to the space behind the screen through two 12 mm holes in each side tube, in the second box section past each motor (636 and 781 mm above the bottom image edge), clear of the struts and of the joint in the tube. There is 43 mm between the wall and the screen frame: the controller board goes on the left side tube (from the seats), halfway up, and the 24 V supply is a brick outside the screen. Then only the 24 V lead loops across the hinge. See `firmware/wiring/README.md`.
 - **Other versions:** `shell_max = 250` prints the whole box on a P2S (34 sections). `flip = False` leaves out the hinge arms, their slots and the ledger; screw the top tube to the studs before the screen goes on. The older wood backing and the Mini V wheel carriage don't fit in the narrower border, so the model no longer builds them; they are in commit 4c11f8d.
 
+## Second version: printed joints
+
+![how the printed joints go together](out_printed_joints/printed_joints.png)
+
+The same design, with joints printed into the box and the lids in place of most bolts. The mechanism, the mask bars, the rollers, the tube ring and the hinge use the same parts as the bolted version. The size outside, the borders and the depth don't change, and neither does the amount of plastic (9.0 kg for box and lids). Both versions come from the same `params.py`, so one change reaches both.
+
+| Joint | Bolted version | Printed joints |
+|---|---|---|
+| Box section to box section (30 joints) | 88 M4 x 16, 88 nuts, 176 washers | Two dovetail keys on one end slide front to back into two slots in the next, 0.2 mm of room all round |
+| Lids to the box | 60 M3 x 8 | They click on. A 45 deg bevel on the wall and a small rib behind it pull the lid tight, and spring fingers hook behind the rib: 3 on each top and bottom lid, 2 on each side lid. One M3 x 8 at each end of a strip locks it (8 in all) |
+| Lid to lid (32 joints) | 32 M3 x 10 and nuts | One dovetail key and superglue |
+| Box to the tube ring | 64 #8 x 1/2 in | 48: 3 in each corner section, 2 in each hinge and motor section, 1 in each of the others |
+
+The hinge, the struts, the tube ring, the screen frame and the corner and motor blocks stay screwed, because weight hangs on them or they get tightened.
+
+**Nothing of this has been printed yet. The gap in the keys and the bite of the fingers are estimates (EST).** So print the four test pieces first, about 100 g together: `test_box_key`, `test_box_slot`, `test_lid_key` and `test_lid_slot`. The two box pieces slide into each other, the two lid pieces too, and then the lids click onto the box. If the keys bind or rattle, change `key_gap` (0.2 mm). If a lid is hard to press on or loose, change `clip_bite` (0.95 mm) or `clip_pull` (0.25 mm). Then rebuild.
+
+| Lids (EST) | |
+|---|---|
+| Push to click on one top or bottom lid | 22 N |
+| Straight pull that takes it off again | 37 N; a lid with its velvet weighs about 1 N |
+| Pull at its inner edge that tips it off | 13 N. This is how a strip comes off |
+| Stress in a finger while it clicks | 14 N/mm2, across the printed layers, where PETG breaks near 25 to 30 |
+
+Parts of the two versions don't fit each other. The box sections of this one end in `_keyed`, its lids in `_snap`. The end lids of a strip have a hand: `_R` for bottom right and top left, `_L` for bottom left and top right, like all other parts.
+
+These steps under [Assembly](#assembly) are different:
+
+- **Step 2, strips.** Lay the sections back down on a flat table and lower the keys of each one into the slots of the one before, until both backs touch the table. No bolts, washers or shims: every joint can open about 0.45 mm, so pull the strip out to 2673 mm.
+- **Step 3, onto the ring.** Lay the strips on from behind, top and bottom first. The keys and slots at the ends of the side strips slide into the corners on the way down. Then one #8 x 1/2 in flat head in every countersunk hole (48).
+- **Step 19.** The corners have no bolts. Only turn the frame over.
+- **Step 29, lids into strips.** Lay the `_L` lid face down on a flat table, put superglue in its slot and lower the key of the next lid into it from above. Go on like that and end with the `_R` lid. For the 135 in upgrade leave one joint of each strip without glue: counted from the `_L` lid, the 5th joint at the top and bottom and the 4th at the sides. Sanding and velvet as in the bolted version.
+- **Step 30, lids on.** Put the fastener dots on the lid rests of the sides. Press each strip on, from one end to the other, until every finger clicks. Then drill 2.5 mm through the hole at each end of the strip into the lid and drive one M3 x 8 flat head.
+- **Taking a lid off:** take out its two screws, then pull the inner edge toward the room at one end and work along. That replaces the 16 screws.
+
+**Upgrade to 135 in:** all box sections and lids stay here too. The sections slide apart at the back, the inserts (`shell_rail_insert_keyed`, `shell_side_insert_keyed`, `lid_rail_insert_snap`, `lid_side_insert_snap`) have the same keys and slots, and the lid strips open at the joint without glue. See `out_printed_joints/upgrade_135`.
+
+`build.py` checks more for this version: every joint on its way together, all lids on their way off, and a section coming out at the back for an insert. All clear, at 113.8 and 135 in.
+
 ## Slide shoe wear life (estimate)
 
 The back shoe springs pull about 2.7 N each, so the shoes run at roughly 0.05 to 0.1 MPa on the slot lips, at or under the igus test pressure. One move (16:9 to scope or back) slides them about 0.2 m. The springs take up the first 0.8 mm of wear, 0.4 mm on each side, with nothing to adjust.
@@ -173,7 +216,7 @@ The first version set the preload with the screws alone. That could not work: th
 ## Read before printing
 
 1. **Print `slot_fit_test` and one `slide_shoe` first.** Slide the shoe into the front slot of your extrusion: it should run freely with no rock before the screw is fitted. The head that grips the belt sits inside the V-slot cavity, and the cavity shape in the model is an estimate from public drawings. Slide the test piece into the end of your extrusion with a belt end in its tunnel (teeth toward the core). It should slide with light drag and the belt should not pull out. It prints standing on its end, like the carriage, so it tests the real fit. If it binds, lower `slot_cavity_w` or `slot_neck_w` in `params.py` and rebuild. This is the main unproven detail of the design (the handoff also flagged it).
-2. **Print one `shell_rail` and measure its length.** It should be 297.0 mm. PETG comes out a little short, and nine sections in a row add it up: 0.3% is 8 mm over the top. Work out the percentage and enter it as Shrinkage in the filament settings in Bambu Studio ([how](https://wiki.bambulab.com/en/knowledge-sharing/3d-prints-shrinkage)), then print the rest.
+2. **Print one `shell_rail` and measure its length.** It should be 297.0 mm (`shell_rail_keyed` in the printed-joint version: the same without its keys, 302 mm with them). PETG comes out a little short, and nine sections in a row add it up: 0.3% is 8 mm over the top. Work out the percentage and enter it as Shrinkage in the filament settings in Bambu Studio ([how](https://wiki.bambulab.com/en/knowledge-sharing/3d-prints-shrinkage)), then print the rest.
 3. **Measure and check** before printing the rest: the roller tube (inside diameter 47.6 mm, `tube_wall`; its ribs have to fit gaps 18 mm wide and 4.5 mm deep, `tube_rib_gap` and `tube_rib_h`; AV Outlet sells a 3 in sample), the wrapped screen frame (`frame_w` and `frame_h`, 2519.4 x 1417.5 mm for a 113.8 in image) and the frame board thickness (`frame_depth`, 19 mm for a 1x3 laid flat).
 4. **Roller springs:** the cones are sized for McMaster 9662K44 (0.59 in inside diameter). Print one `roller_plug` and one `spring_anchor`, check that the spring twists on by hand, and see which way it is wound: held upright next to a normal screw, the same slope means right-hand.
 5. **Print one `pulley_20T` and one `idler_20T`** and try them. The belt should drop into the teeth all the way round without rocking or riding up. If it doesn't, raise `tooth_gap` by 0.05. The pulley should push onto the motor shaft by hand (`shaft_fit`; the model assumes 4.5 mm across the shaft's flat, EST) and a bearing should press in with a thumb (`brg_fit`).
@@ -191,6 +234,8 @@ The first version set the preload with the screws alone. That could not work: th
 - **Filament and time (EST):** about 9 kg for the box and lids, 1.2 kg for the mechanism and 1.8 kg for the bar cores, joints and cradles: 13 spools with some spare. About 210 hours at an average 12 mm3/s, so 4 to 5 days with both printers running.
 
 ## Assembly
+
+These are the steps of the bolted version. With printed joints, steps 2, 3, 19, 29 and 30 are shorter: see [Second version: printed joints](#second-version-printed-joints).
 
 Left and right always mean as seen from the seats. `_L` parts go bottom-left and top-right, `_R` parts bottom-right and top-left. Glue the mask bars first (steps 16 to 18): they spend three nights in the epoxy, and they borrow the ledger board and some of the #8 x 1/2 in screws before those are needed. Then build the structure, then the corners and rollers on the bench, then drop everything into the box. The springs and the fabric are set last, with the screen hanging. The full fastener count is in `BOM.md`.
 
@@ -275,5 +320,6 @@ The program and the wiring are in [`firmware/`](../../firmware/README.md).
 - The joints in the ring and the rollers are calculated too. The size of the ribs inside the roller tube is a guess, so try the `roller_joint` in the 3 in sample as well.
 - The box is checked for fit, clashes, screw access and swing, but nothing of it has been printed yet. Its droop, weight, strut size, filament and print time are estimates. Weigh the finished screen before you order struts.
 - No rubber motor mounts: the 23 mm shaft is used up by the pulley. If the bench test is too loud, try a thin cork or TPU gasket between each block and the box first. A thin-walled box can ring more than wood did, so put felt strips on the inside of the back too if you hear it.
+- Printed joints: the fit of the keys and the grip of the lids are calculated, and nothing has been printed. Print the four test pieces first.
 - Slide shoe wear rates are from igus lab tests (linear stroke on hard anodized aluminum), not from this part. Check the shoes for play after the first month.
 - The stand-ins for the extrusion and belt are simplified, so the clearance check skips those contacts on purpose (listed in `build.py`).

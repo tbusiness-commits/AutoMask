@@ -59,7 +59,7 @@ aside>details>summary{cursor:pointer;color:var(--dim);font-weight:600;font-size:
 <body>
 <header>
 <h1>Belt-lift screen masking</h1>
-<p>Fusion version 13 in a light viewer, every screw and strut included. Tap a part to see what it is, hide it or look at it alone.</p>
+<p>Both Fusion models in a light viewer, every screw and strut included. Tap a part to see what it is, hide it or look at it alone.</p>
 </header>
 <main>
 <div id="stage"><div id="load">Loading model, 0 KB</div><div id="hint">Drag to turn, scroll to zoom, right-drag to pan, tap a part to select it</div><div id="mread" hidden></div></div>
@@ -71,6 +71,11 @@ aside>details>summary{cursor:pointer;color:var(--dim);font-weight:600;font-size:
 <div class="row" style="margin-top:8px"><button id="n-add">Add note</button></div>
 </section>
 <section>
+<h2>Version</h2>
+<div class="row"><button id="v-bolted" aria-pressed="true">Bolted</button><button id="v-printed" aria-pressed="false">Printed joints</button></div>
+<p class="note" id="v-note"></p>
+</section>
+<section>
 <h2>Screen size</h2>
 <div class="row"><button id="z-113" aria-pressed="true">113.8 in, now</button><button id="z-135" aria-pressed="false">135 in, upgraded</button></div>
 <label class="chk" id="insbox" hidden><input type="checkbox" id="ins" checked> Color the added frame sections orange</label>
@@ -78,6 +83,7 @@ aside>details>summary{cursor:pointer;color:var(--dim);font-weight:600;font-size:
 <section>
 <h2>View</h2>
 <div class="row" id="views"><button data-v="full">Whole</button><button data-v="front">Front</button><button data-v="back">Back</button><button data-v="right">Side</button><button data-v="top">Top</button><button data-v="corner">Corner</button><button data-v="strut">Hinge and strut</button><button data-v="roller">In the roller</button><button data-v="bar">In the mask bar</button></div>
+<div class="row" style="margin-top:8px" id="joints"><button data-v="boxjoint">Box joint, apart</button><button data-v="lidjoint">Lid joint, apart</button><button data-v="lidon">Lid on the box, cut</button></div>
 <div class="row" style="margin-top:8px"><button id="all">Show all parts</button><button id="lids" aria-pressed="false">Front lids off</button><button id="undo" disabled>Undo hide</button></div>
 </section>
 <section>
@@ -116,7 +122,7 @@ aside>details>summary{cursor:pointer;color:var(--dim);font-weight:600;font-size:
 <label class="chk"><input type="checkbox" id="lite"> Lighter graphics, for a slow laptop</label>
 </section>
 <details><summary>What this leaves out</summary>
-<p class="note">Shapes are meshes for looking and measuring: curves are drawn as short flats (up to about 0.2 mm off), and there are no sketches, features or parameters to edit. The shoe springs are coarser still. Only the two sizes above are here. The added box sections and lids at 135 in come from the source CAD and match Fusion's size and volume.</p>
+<p class="note">Shapes are meshes for looking and measuring: curves are drawn as short flats (up to about 0.2 mm off), and there are no sketches, features or parameters to edit. The shoe springs are coarser still. Only the two sizes above are here. The added box sections and lids at 135 in, and the box sections and lids with printed joints at both sizes, come from the source CAD. Their size, volume and places match the Fusion model.</p>
 <p class="note">Not modeled in Fusion either: wiring, controller, latches, stop chain, lag screws, velvet, and the fabric between roller and bar, which this page draws itself. Roller springs are plain sleeves. The belts don't move along their loop.</p></details>
 <details><summary>Design check at <span id="ck-size"></span></summary><table id="checks"></table></details>
 </aside>
@@ -135,7 +141,7 @@ let kb = 0;
 async function getJson(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
   const rd = r.body.getReader(), out = [];
-  for (;;) { const {done, value} = await rd.read(); if (done) break; out.push(value); kb += value.length / 1024; const l = $('load'); if (l) l.textContent = `Loading model, ${Math.round(kb)} KB`; }
+  for (;;) { const {done, value} = await rd.read(); if (done) break; out.push(value); kb += value.length / 1024; $('load').textContent = `Loading model, ${Math.round(kb)} KB`; }
   return JSON.parse(await new Blob(out).text());
 }
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
@@ -219,17 +225,23 @@ function groupMatrix(name, st, m = size) {
 
 // ---------- one screen size: parts by group and shape, drawn as instances
 const world = new THREE.Group(); scene.add(world);
-const loaded = {}, hidden = new Set(); let base, checks, insOn = true;
-async function load(id) {
-  if (loaded[id]) return loaded[id];
-  const places = await getJson(`place_${id}.json`); let shapes = base;
-  if (id === '135') { shapes = new Map(base); for (const r of await getJson('shapes_135.json')) shapes.set(r.name, shape(r)); }
-  const meta = checks[id === '113' ? 0 : 1], m = {id, W: meta.W, H: meta.H, meta, hinge: V(0, HINGE_Y, meta.z_hinge), org: {}, parts: [], batches: [], groups: {}, root: new THREE.Group()};
+const loaded = {}, hidden = new Set(); let base, insOn = true, ver = 'bolted';
+// The second version is the first one with other box sections, lids and screws: its files hold only those shapes, but every place.
+const VER = {
+  bolted: {dir: '', name: 'bolted', note: 'Fusion document "Belt-lift Masking", version 13. 896 screws, nuts and washers at 113.8 in.'},
+  printed: {dir: 'printed/', name: 'printed joints', note: 'Fusion document "Belt-lift Masking, printed joints". 412 screws, nuts and washers at 113.8 in: box sections slide together on two keys, lids click on.'}};
+const sets = {}, shapeSet = f => sets[f] ??= getJson(f).then(L => L.map(r => [r.name, shape(r)]));
+async function load(v, id) {
+  const key = v + id; if (loaded[key]) return loaded[key];
+  const d = VER[v].dir, [places, [meta], ...more] = await Promise.all([getJson(`${d}place_${id}.json`), v === 'bolted' ? getJson('checks.json').then(c => [c[id === '113' ? 0 : 1]]) : getJson(`${d}checks_${id}.json`),
+    ...(d ? [shapeSet(d + 'shapes.json')] : []), ...(id === '135' ? [shapeSet('shapes_135.json')] : []), ...(id === '135' && d ? [shapeSet(d + 'shapes_135.json')] : [])]);
+  const shapes = new Map([...base, ...more.flat()]);
+  const m = {id, v, W: meta.W, H: meta.H, meta, hinge: V(0, HINGE_Y, meta.z_hinge), org: {}, parts: [], batches: [], groups: {}, root: new THREE.Group()};
   for (const g of GROUPS) { m.groups[g] = new THREE.Group(); m.groups[g].matrixAutoUpdate = false; m.root.add(m.groups[g]); }
   const by = new Map();
   for (const [name, path, ...a] of places) {
     const M = new THREE.Matrix4().set(...a, 0, 0, 0, 1), top = path.split('+')[0], s = shapes.get(name), key = top + '|' + name;
-    const p = {id: m.parts.length, name, path, top, s, M, key: path.replace(/:\d+/g, ''), insert: /insert/i.test(path)}; m.parts.push(p);
+    const p = {id: m.parts.length, name, path, top, s, M, c: s.geo.boundingBox.getCenter(V(0, 0, 0)).applyMatrix4(M), key: path.replace(/:\d+/g, ''), insert: /insert/i.test(path)}; m.parts.push(p);
     if (/^(Roller|Drive|Idler|Gas)/.test(top) && !m.org[top]) m.org[top] = null;
     if (!by.has(key)) by.set(key, {s, top, parts: []}); by.get(key).parts.push(p);
   }
@@ -247,12 +259,14 @@ async function load(id) {
   }
   // fabric from the roll up to the bar: Fusion has only the roll
   m.fab = [0, 1].map(() => { const q = new THREE.Mesh(new THREE.BoxGeometry(W + 38, 0.6, 1), mat(0x24262b)); m.groups['Screen assembly:1'].add(q); return q; });
-  return loaded[id] = m;
+  return loaded[key] = m;
 }
+let apart = null;                                                           // the joint views pull parts away: a function that gives a part's [x, y, z] in mm, or nothing
+const at = p => { const d = apart && apart(p); return d ? new THREE.Matrix4().makeTranslation(...d).multiply(p.M) : p.M; };
 function refresh() {                                                        // redo the instance lists after a hide
   for (const b of size.batches) {
     b.shown = b.parts.filter(p => !hidden.has(pid(p)));
-    b.shown.forEach((p, k) => { b.mesh.setMatrixAt(k, p.M); b.lines.setMatrixAt(k, p.M); });
+    b.shown.forEach((p, k) => { const M = at(p); b.mesh.setMatrixAt(k, M); b.lines.setMatrixAt(k, M); });
     b.mesh.count = b.lines.count = b.shown.length; b.mesh.visible = b.shown.length > 0;
     b.lines.visible = b.mesh.visible && $('edges').checked && !(lite && b.s.fam === SMALL);
     b.mesh.instanceMatrix.needsUpdate = b.lines.instanceMatrix.needsUpdate = true; b.mesh.boundingSphere = null;
@@ -263,7 +277,7 @@ function refresh() {                                                        // r
 }
 const pid = p => p.path;
 const past = [];
-function setHidden(fn) { partial = false; past.push([...hidden]); if (past.length > 50) past.shift(); fn(); if (sel && hidden.has(pid(sel))) select(null); refresh(); }
+function setHidden(fn) { partial = ''; past.push([...hidden]); if (past.length > 50) past.shift(); fn(); if (sel && hidden.has(pid(sel))) select(null); refresh(); }
 
 function pose() {
   for (const [n, g] of Object.entries(size.groups)) { g.matrix.copy(groupMatrix(n, state)); g.matrixWorldNeedsUpdate = true; }
@@ -281,7 +295,7 @@ const count = p => size.parts.filter(q => q.name === p.name).length;
 function select(p) {
   sel = p; $('sel').hidden = !p; $('cut-sel').disabled = !p; selMesh.removeFromParent();
   if (p) {
-    selMesh.geometry = p.s.geo; selMesh.matrix.copy(p.M); size.groups[p.top].add(selMesh); selMesh.updateMatrixWorld(true);
+    selMesh.geometry = p.s.geo; selMesh.matrix.copy(at(p)); size.groups[p.top].add(selMesh); selMesh.updateMatrixWorld(true);
     const n = count(p), d = p.s.size.slice().sort((a, b) => b - a);
     $('s-name').textContent = p.name;
     $('s-info').textContent = `${n === 1 ? 'One' : n} in the assembly at this size. ${d.map(fmt).join(' x ')} mm (${d.map(v => (v / 25.4).toFixed(2)).join(' x ')} in), ${(p.s.vol / 1000).toFixed(p.s.vol < 1e4 ? 2 : 1)} cm³. In Fusion: ${p.path.split('+').map(s => s.replace(/:\d+$/, '')).join(' › ')}`;
@@ -310,7 +324,7 @@ const dotMat = new THREE.SpriteMaterial({color: 0xd4002a, depthTest: false, size
 const mline = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0xd4002a, depthTest: false})); mline.renderOrder = 9; mline.frustumCulled = false; mline.raycast = () => {};
 const dots = [0, 1].map(() => { const s = new THREE.Sprite(dotMat); s.scale.setScalar(0.012); s.renderOrder = 10; s.raycast = () => {}; return s; }); mg.add(mline, ...dots);
 function addPoint(h, e) {
-  const b = h.object.userData.b, p = b.shown[h.instanceId], M = b.mesh.matrixWorld.clone().multiply(p.M), pos = b.s.geo.attributes.position, r = renderer.domElement.getBoundingClientRect();
+  const b = h.object.userData.b, p = b.shown[h.instanceId], M = b.mesh.matrixWorld.clone().multiply(at(p)), pos = b.s.geo.attributes.position, r = renderer.domElement.getBoundingClientRect();
   let best = null, bd = 14;
   for (const i of [h.face.a, h.face.b, h.face.c]) {
     const v = new THREE.Vector3().fromBufferAttribute(pos, i), q = v.clone().applyMatrix4(M); if (!planes().every(k => k.distanceToPoint(q) >= -0.01)) continue;
@@ -320,7 +334,7 @@ function addPoint(h, e) {
   pts.push({p, v: best || h.point.clone().applyMatrix4(M.invert()), snap: !!best}); marks(); draw();
 }
 function marks() {
-  const w = pts.map(q => q.v.clone().applyMatrix4(q.p.M).applyMatrix4(size.groups[q.p.top].matrixWorld));
+  const w = pts.map(q => q.v.clone().applyMatrix4(at(q.p)).applyMatrix4(size.groups[q.p.top].matrixWorld));
   dots.forEach((d, i) => { d.visible = i < w.length; if (w[i]) d.position.copy(w[i]); }); mline.visible = w.length > 1;
   const r = $('mread'); r.hidden = !measuring; $('hint').hidden = measuring;
   if (w.length > 1) {
@@ -349,7 +363,7 @@ $('cut').onclick = e => { const b = e.target.closest('button'); if (b) setCut(b.
 $('cutpos').oninput = e => setCut(cut.axis, +e.target.value);
 $('cut-l').onclick = () => setCut(cut.axis, cut.pos[cut.axis] - 1); $('cut-r').onclick = () => setCut(cut.axis, cut.pos[cut.axis] + 1);
 $('cut-flip').onclick = () => { cut.flip[cut.axis] = !cut.flip[cut.axis]; setCut(cut.axis); };
-const boxOf = p => p.s.geo.boundingBox.clone().applyMatrix4(size.groups[p.top].matrixWorld.clone().multiply(p.M));
+const boxOf = p => p.s.geo.boundingBox.clone().applyMatrix4(size.groups[p.top].matrixWorld.clone().multiply(at(p)));
 $('cut-sel').onclick = () => { if (!sel) return; const c = boxOf(sel).getCenter(V(0, 0, 0)); setCut(cut.axis, c[cut.axis] + 0.01);
   look(c, cutPlane.normal.clone().negate().add(cut.axis === 'z' ? V(0.15, -0.4, 0) : V(0.12, -0.12, 0.15)), Math.min(1500, Math.max(400, boxOf(sel).getSize(V(0, 0, 0)).length()))); };
 
@@ -368,10 +382,27 @@ const VIEWS = {
   strut: () => look(V(-90, 20, size.H - 160), V(-0.8, 1, 0.25), 1500),
   roller: () => { only(p => /^Roller:/.test(p.top) && !/^(Roller tube|Fabric)/.test(p.name) || /Roller axle|Axle/.test(p.path) || /^(Roller spring|Spring anchor|M8|608|Small washer)/.test(p.name)); look(V(-300, 18, size.H + 33), V(0.25, -1, 0.35), 1300); },
   bar: () => { only(p => p.top === 'Mask bar:1' && !/^Strip (full|short)/.test(p.name)); look(V(-350, -17, state.b - 10), V(0.2, -1, 0.35), 1300); },
+  // joints at the bottom, next to the right corner. The part on the left is pulled away, screws come out the way they go in
+  boxjoint: () => {
+    const x = -220.04, box = p => /^Box (corner|rail)/.test(p.name), pin = p => /Box screws|\+Box /.test(p.path) && /^(M4 x 16 cap|M4 nut|M4 washer|No 8 x 1-2)/.test(p.name);
+    apart = p => box(p) ? p.c.x < x && [-50, 0, 0] : /^M4/.test(p.name) ? [-25 + (p.c.x - x) * 1.6, 0, 0] : pin(p) && [p.c.x < x ? -50 : 0, 40, 0];
+    only(p => p.top === 'Screen assembly:1' && p.c.z < 40 && (box(p) && Math.abs(p.c.x - x) < 170 || pin(p) && Math.abs(p.c.x - x) < (/^M4/.test(p.name) ? 30 : 160))); look(V(x - 25, 22, -18), V(-0.72, -1, 0.66), 430);
+  },
+  lidjoint: () => {
+    const x = -226.17, lid = p => /^Lid rail/.test(p.name), pin = p => /^M3 (x 10|nut)/.test(p.name) && /Box screws/.test(p.path);
+    apart = p => lid(p) ? p.c.x < x && [-40, 0, 0] : pin(p) && [-20 + (p.c.x - x) * 2, 0, 0];
+    only(p => p.top === 'Screen assembly:1' && p.c.z < 0 && (lid(p) && Math.abs(p.c.x - x) < 130 || pin(p) && Math.abs(p.c.x - x) < 25)); look(V(x - 20, -24, -48), V(0.42, 1, 0.55), 270);
+  },
+  lidon: () => { only(p => p.top === 'Screen assembly:1' && p.c.z < 40 && /^(Box|Lid|Ring tube|Screen f)/.test(p.name) || p.name === 'Screen frame 1x3'); setCut('x', -341.1); look(V(-341, -14, -48), V(1, -0.16, 0.42), 120); },
 };
-$('views').onclick = e => { const b = e.target.closest('button'); if (b) view(b.dataset.v); };
-let partial = false;                                                        // the inside views hide parts, the others bring them back
-function view(v) { if (partial) setHidden(() => hidden.clear()); VIEWS[v](); partial = ['corner', 'roller', 'bar'].includes(v); }
+const JOINTS = ['boxjoint', 'lidjoint', 'lidon']; let joint = '';           // the joint view that is on
+$('views').onclick = $('joints').onclick = e => { const b = e.target.closest('button'); if (b) view(b.dataset.v); };
+let partial = '';                                                           // the inside views hide parts, the others bring them back
+function view(v) {
+  if (joint === 'lidon') setCut(''); apart = null; if (partial || joint) setHidden(() => hidden.clear());
+  joint = JOINTS.includes(v) ? v : ''; if (joint && (state.b || state.t || state.s)) { run = null; state.b = state.t = state.s = 0; pose(); }
+  VIEWS[v](); partial = joint || ['corner', 'roller', 'bar'].includes(v) ? v : '';
+}
 function zoomTo(p) { const b = boxOf(p), s = b.getSize(V(0, 0, 0)).length(); look(b.getCenter(V(0, 0, 0)), camera.position.clone().sub(controls.target), Math.max(s * 1.9, 25)); }
 
 // ---------- hide and show
@@ -379,7 +410,7 @@ $('s-hide').onclick = () => { const p = sel; setHidden(() => hidden.add(pid(p)))
 $('s-hideall').onclick = () => { const n = sel.name; setHidden(() => size.parts.forEach(p => { if (p.name === n) hidden.add(pid(p)); })); };
 $('s-only').onclick = () => { const s = sel; only(p => p === s); zoomTo(s); };
 $('s-zoom').onclick = () => zoomTo(sel); $('s-clear').onclick = () => select(null);
-$('all').onclick = () => setHidden(() => hidden.clear());
+$('all').onclick = () => { if (joint === 'lidon') setCut(''); apart = null; joint = ''; setHidden(() => hidden.clear()); };
 $('lids').onclick = () => { const L = size.parts.filter(p => p.s.fam === 0), off = L.every(p => hidden.has(pid(p))); setHidden(() => L.forEach(p => off ? hidden.delete(pid(p)) : hidden.add(pid(p)))); };
 $('undo').onclick = () => { const h = past.pop(); if (!h) return; hidden.clear(); h.forEach(k => hidden.add(k)); if (sel && hidden.has(pid(sel))) select(null); refresh(); };
 
@@ -419,13 +450,13 @@ $('m-park').onclick = () => go(0); $('m-scope').onclick = () => go(size.meta.tra
 let notes = []; try { notes = JSON.parse(localStorage['bl-notes'] || '[]'); } catch {}
 const keep = () => { try { localStorage['bl-notes'] = JSON.stringify(notes); } catch {} };
 function showNotes() {
-  $('notes').replaceChildren(...notes.map((n, i) => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); t.textContent = n.part + ': '; d.append(t, n.text); b.textContent = 'Delete'; b.onclick = () => { notes.splice(i, 1); keep(); showNotes(); }; li.append(d, b); return li; }));
+  $('notes').replaceChildren(...notes.map((n, i) => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); t.textContent = `${n.part}${n.ver === 'printed' ? ' (printed joints)' : ''}: `; d.append(t, n.text); b.textContent = 'Delete'; b.onclick = () => { notes.splice(i, 1); keep(); showNotes(); }; li.append(d, b); return li; }));
   $('nonotes').hidden = notes.length > 0; $('n-copy').disabled = !notes.length;
 }
 $('note').oninput = e => { try { localStorage['bl-draft-' + sel.name] = e.target.value; } catch {} };
-$('n-add').onclick = () => { const t = $('note').value.trim(); if (!t || !sel) return; notes.push({part: sel.name, path: sel.path, size: size.id, text: t}); keep(); $('note').value = ''; try { delete localStorage['bl-draft-' + sel.name]; } catch {} showNotes(); };
+$('n-add').onclick = () => { const t = $('note').value.trim(); if (!t || !sel) return; notes.push({part: sel.name, path: sel.path, size: size.id, ver, text: t}); keep(); $('note').value = ''; try { delete localStorage['bl-draft-' + sel.name]; } catch {} showNotes(); };
 $('n-copy').onclick = async e => {
-  const t = 'Belt-lift 3D review, Fusion version 13\n' + notes.map((n, i) => `${i + 1}. ${n.part} (${n.size === '135' ? '135' : '113.8'} in; ${n.path.replace(/\+/g, ' > ')}): ${n.text}`).join('\n'), b = e.currentTarget;
+  const t = 'Belt-lift 3D review\n' + notes.map((n, i) => `${i + 1}. ${n.part} (${VER[n.ver || 'bolted'].name}, ${n.size === '135' ? '135' : '113.8'} in; ${n.path.replace(/\+/g, ' > ')}): ${n.text}`).join('\n'), b = e.currentTarget;
   try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { $('note').value = t; $('sel').hidden = false; b.textContent = 'Could not copy, text is in the note box'; }
   setTimeout(() => { b.textContent = 'Copy as text'; }, 2500);
 };
@@ -434,22 +465,28 @@ $('n-copy').onclick = async e => {
 $('edges').onchange = refresh; $('fab').onchange = pose; $('ins').onchange = e => { insOn = e.target.checked; refresh(); };
 $('lite').onchange = e => { lite = e.target.checked; resize(); refresh(); };
 
-async function setSize(id) {
-  $('z-135').disabled = $('z-113').disabled = true;
+async function setSize(id, v = ver) {
+  const buttons = ['z-113', 'z-135', 'v-bolted', 'v-printed'].map($), show = setTimeout(() => { $('load').hidden = false; }, 150); buttons.forEach(b => { b.disabled = true; }); kb = 0;
   try {
-    const m = await load(id); select(null); pts = []; if (size) world.remove(size.root); size = m; world.add(m.root);
+    // what was off stays off: a part that is new here goes with its own kind, so no lid comes back when the front lids are off
+    const old = size ? size.parts : [], known = new Set(old.map(pid)), off = FAM.map((f, i) => old.some(p => p.s.fam === i) && old.every(p => p.s.fam !== i || hidden.has(pid(p))));
+    const m = await load(v, id); select(null); pts = []; if (size) world.remove(size.root); size = m; ver = v; world.add(m.root);
+    m.parts.forEach(p => { if (off[p.s.fam] && !known.has(pid(p))) hidden.add(pid(p)); });
     for (const k of ['113', '135']) $('z-' + k).setAttribute('aria-pressed', k === id); $('insbox').hidden = id !== '135';
+    for (const k in VER) $('v-' + k).setAttribute('aria-pressed', k === v); $('v-note').textContent = VER[v].note;
     $('ck-size').textContent = id === '135' ? '135 in' : '113.8 in';
     $('checks').replaceChildren(...m.meta.checks.map(([n, v, ok]) => { const r = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'); a.textContent = n; b.textContent = v; b.className = ok ? 'ok' : 'bad'; r.append(a, b); return r; }));
     refresh(); pose(); setCut(cut.axis);
-  } finally { $('z-135').disabled = $('z-113').disabled = false; }
+  } finally { clearTimeout(show); $('load').hidden = true; buttons.forEach(b => { b.disabled = false; }); }
 }
 $('z-113').onclick = async () => { await setSize('113'); view('full'); }; $('z-135').onclick = async () => { await setSize('135'); view('full'); };
+// the other version from the same spot, so the two are easy to compare. The inside and joint views pick their parts again
+for (const v in VER) $('v-' + v).onclick = async () => { const p = joint || partial, eye = camera.position.clone(), to = controls.target.clone(); await setSize(size.id, v); if (p) { view(p); look(to, eye.clone().sub(to), eye.distanceTo(to)); } };
 
 try {
-  let raw; [raw, checks] = await Promise.all([getJson('shapes.json'), getJson('checks.json')]); base = new Map(raw.map(r => [r.name, shape(r)]));
-  resize(); await setSize('113'); $('load').remove(); VIEWS.full(); showNotes();
-} catch (e) { $('load').textContent = 'The model did not load: ' + e.message; throw e; }
+  base = await shapeSet('shapes.json');
+  resize(); await setSize('113'); VIEWS.full(); showNotes();
+} catch (e) { $('load').hidden = false; $('load').textContent = 'The model did not load: ' + e.message; throw e; }
 
 let slow = 0, last = 0;
 renderer.setAnimationLoop(now => {
@@ -459,7 +496,7 @@ renderer.setAnimationLoop(now => {
   if (last && now - last > 55 && now - last < 1000 && !lite) { if (++slow > 25) { slow = -1e9; $('lite').checked = true; lite = true; resize(); refresh(); } } else if (slow > 0) slow -= 0.5;
   last = now;
 });
-window.__viewer = {THREE, state, groupMatrix, pose, setSize, select, setCut, VIEWS, renderer, camera, hidden, setHidden, refresh, look, get size() { return size; }, get sel() { return sel; }, render() { renderer.render(scene, camera); }};
+window.__viewer = {THREE, state, groupMatrix, pose, setSize, select, setCut, view, VIEWS, renderer, camera, hidden, setHidden, refresh, look, get size() { return size; }, get sel() { return sel; }, render() { renderer.render(scene, camera); }};
 }
 </script>
 </body>

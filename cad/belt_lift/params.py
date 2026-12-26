@@ -167,12 +167,14 @@ class P:
     arm_gap: float = 0.5            # front arm to track face: the shoe neck bottoms on the arm, so the front shoes are fixed
     arm_t_back: float = 4.0         # back arm, with spring seats
     arm_gap_back: float = 1.2       # back arm to track face: leaves 0.8 mm for the springs to take up wear
-    # back shoe springs: McMaster 2006N203, 302 SS, 10.5 mm long, 5.4 OD, 0.49 N/mm, max 3.6 N
-    shoe_spring_od: float = 5.4
-    shoe_spring_free: float = 10.5
+    # back shoe springs: a 20 mm long 304 SS spring (0.4 mm wire, 5 mm OD) cut in half. McMaster 2006N203 fits the same
+    # seat (10.5 mm long, 5.4 OD, 0.49 N/mm)
+    shoe_spring_od: float = 5.0
+    shoe_spring_free: float = 10.0  # one half
     shoe_spring_set: float = 5.0    # squeezed length
-    shoe_spring_k: float = 0.49
+    shoe_spring_k: float = 0.5      # EST, from the wire and coil size: the listing gives no rate
     shoe_spring_seat: float = 1.5   # seat depth in the back arm
+    shoe_spring_seat_d: float = 6.2 # and its diameter: room for springs up to 5.6 OD
     # slide shoe wear (EST from igus linear tests on anodized aluminum, 0.11 MPa, 0.34 m/s)
     wear_um_km: float = 13.0        # PETG/ABS class; iglidur i180 filament tested at ~0.8
     wear_allow: float = 0.4         # mm of wear per shoe the springs can take up (0.8 mm between front and back)
@@ -906,7 +908,7 @@ def checks(p: P):
     out.append(("Slide shoe wear life, PETG (moves the springs take up)", f"{km * 1000 / p.move_len:,.0f}", True,
                 f"EST: {p.wear_allow} mm at {p.wear_um_km} um/km, {p.move_len} m per move"))
     f = (p.shoe_spring_free - p.shoe_spring_set) * p.shoe_spring_k
-    out.append(("Back shoe spring force (N each)", f"{f:.1f}", f <= 3.6, "2006N203, max 3.6 N"))
+    out.append(("Back shoe spring force (N each)", f"{f:.1f}", f <= 3.6, "EST, from the wire size; 2.7 with McMaster 2006N203"))
     out.append(("Surround depth in front of the screen (mm)", f"{p.cover_back_y + p.cover_t:.1f}", True, f"carriage front {p.carriage_front:.1f} mm"))
     out.append(("Mask bar length, shoe to shoe (mm)", f"{p.bar_len:.0f}", True, f"strips {p.strip_run:.0f}, one shoe slides"))
     x = tube_joint(p)

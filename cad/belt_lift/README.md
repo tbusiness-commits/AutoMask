@@ -36,10 +36,10 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 | `out/step/` | Each printed part as STEP (opens in Fusion 360), and the steel hinge arm |
 | `out/belt_lift_assembly.step` | Everything: both units, box, lids, tube ring, hinge, frame and screen for reference. The roller springs are green (drawn as plain sleeves). The Front view in Fusion is the view from the seats |
 | `out/design_check.md` | Generated check sheet |
-| `out/parts_list.md` | Generated: printed parts with sizes, cut lists for all the aluminum, box fasteners |
+| `out/parts_list.md` | Generated: printed parts with sizes and print settings, cut lists for all the aluminum, box fasteners |
 | `BOM.md` | Everything to buy: quantities, part numbers, links and prices, and all screws |
 
-Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`. That builds both versions, one after the other. `python build.py joints=bolted` or `joints=printed` builds only one.
+Rebuild after any change: `pip install cadquery==2.8.0`, then `python build.py`. That builds both versions, one after the other. `python build.py joints=bolted` or `joints=printed` builds only one. `python build.py --zip` also packs the print files of each version, with one folder for each print setting.
 
 ## Layout in one paragraph
 
@@ -73,14 +73,14 @@ From 113.8 to 135 in, `python build.py --out=/tmp/up frame_w=2988.7 frame_h=1681
 
 | | |
 |---|---|
-| **Stays** | Every mechanism print, motors, tracks, belts, roller springs, axles, bearings, hinges and arms, all 30 box sections, all 36 lids, all 10 ring tubes, electronics. Of the 4 bar shoes, the 2 that are not glued in |
+| **Stays** | Every mechanism print, motors, tracks, belts, roller springs, axles, bearings, hinges and arms, all 30 box sections, all 36 lids with their velvet, all 10 ring tubes, electronics. Of the 4 bar shoes, the 2 that are not glued in |
 | **Add** | 4 box sections of 235 mm and 4 lids (top and bottom), 2 box sections and 2 lids of 264 mm (sides), 4 ring tube pieces (2 x 469.3 and 2 x 264 mm, from 2 sticks), 4 tube plugs, screws |
-| **Replace** | Both mask bars (longer, and glued to another bow), 2 bar shoes and both roller joints (glued in), the mask fabric, the roller tubes (2 x 1820 and 2 x 1209 mm, because the old ones are glued together), the velvet, the wall ledger, the screen frame and its fabric, the gas struts (120 to about 160 lb, EST) |
+| **Replace** | Both mask bars (longer, and glued to another bow), 2 bar shoes and both roller joints (glued in), the mask fabric, the roller tubes (2 x 1820 and 2 x 1209 mm, because the old ones are glued together), the wall ledger, the screen frame and its fabric, the gas struts (120 to about 160 lb, EST) |
 | **Set** | Top springs 5 turns instead of 4.5, bottom motors 70% current instead of 65% |
 
 The files this makes are the insert prints and the new bar cores; its lists are saved in `out/upgrade_135`.
 
-For this to work, build the first one with these joints **screwed and not glued**, because that is where the ring comes apart: in the bottom tube the joint near the left end, in the top tube the joint near the right end (both seen from the seats), and the one joint in each side tube. The end plugs, springs and axles move over to the new roller tubes. Next to each insert, one or two box sections and one hinge arm end up over another piece of the ring tube, so drill new holes for their self-drilling screws. The lids keep their places except at one screw per side.
+For this to work, build the first one with these joints **screwed and not glued**, because that is where the ring comes apart: in the bottom tube the joint near the left end, in the top tube the joint near the right end (both seen from the seats), and the one joint in each side tube. The end plugs, springs and axles move over to the new roller tubes. Next to each insert, one or two box sections and one hinge arm end up over another piece of the ring tube, so drill new holes for their self-drilling screws. The lids keep their places except at one screw per side. In each lid strip one joint stays without superglue (step 29): the new lids go in there, with velvet from the offcut. At the sides, cut the velvet along that joint first.
 
 ## Inside the rollers and the bars
 
@@ -97,7 +97,7 @@ The pull is set by how many turns are wound in, about 4.7 N (0.48 kg) for each t
 
 About one of those turns comes by itself, when you pull the fabric off the roll and up to the bar. So with the fabric still rolled up you wind in 3.5 turns at the top (4 at 135 in) and none at the bottom.
 
-The number of coils (152), and with it the pull per turn, is worked out from the listed straight-pull rate, so it is an estimate. Set the top roller with a luggage scale, not by the count (step 26).
+The number of coils (152), and with it the pull per turn, is worked out from the listed straight-pull rate, so it is an estimate. Set the top roller by its pull, not by the count (step 26).
 
 **Which end the spring goes in.** It has to wind up, not open, when the fabric unrolls. A spring wound like a normal screw thread (right-hand) goes in the **bottom-left and top-right** roller ends as seen from the seats. If yours is wound the other way, use the other two ends. The parts are the same.
 
@@ -157,17 +157,17 @@ How far the bottom edge droops when the screen is held open at 60 deg (frame mod
 It is elastic and goes away when the screen hangs down. The printed joints of the box hardly change it (18 to 21 mm from perfect joints to none), and the joints in the tubes add less than 1 mm. A second model, which has the screen's wood frame in it as well, gives 27 mm for the first row and 58 MPa in the tube, still well under half of its yield (145 MPa). At 135 in that model gives 55 mm and 87 MPa.
 
 - **Hinge:** six steel arms (1/8 x 1-1/2 in flat bar, one bend) lie flush in slots in the back of the top sections and screw to the top tube. Their short legs carry two 1-1/2 x 30 in piano hinges, one near each end. The other leaves go under a 1x4 wall ledger, knuckle in front. One long hinge in the middle droops half again as much.
-- **Struts:** two 20 in, 120 lb gas struts (12 in closed), behind the screen just inside the side tubes, so they don't show. Wall pivot 205 mm below the hinge line, tube pivot 525 mm below it: 320 mm long closed, 458 mm at 60 deg (EST: check your struts before drilling). They about balance the weight for the first 5 deg, push it open with up to 51 N m near 30 deg, and hold it at 60 deg with about 13 N m to spare. So it needs **two latches at the bottom** and a chain stop at 60 deg. Each strut pushes with up to about 660 N, so its wall bracket has to be tied to studs.
+- **Struts:** two 20 in, 120 lb gas struts (12 in closed), behind the screen just inside the side tubes, so they don't show. Wall pivot 205 mm below the hinge line, tube pivot 525 mm below it: 320 mm long closed, 458 mm at 60 deg (EST: check your struts before drilling). They about balance the weight for the first 5 deg, push it open with up to 58 N m near 30 deg, and hold it at 60 deg with about 23 N m to spare. So it needs **two latches at the bottom** and a chain stop at 60 deg. Each strut pushes with up to about 660 N, so its wall bracket has to be tied to studs.
 - **Swing:** `build.py` turns everything about the hinge line to 90 deg and checks it against the ledger and the wall: no contact. At 60 deg the highest point is 61 mm above the hinge line, below the top of the ledger. The bottom reaches 1.40 m out from the wall.
-- **Weight (EST):** about 33 kg swings, with its center about 0.76 m below the hinge. Holding torque is about 209 N m at 60 deg.
-- **Wiring:** cables cross from the box to the space behind the screen through two 12 mm holes in each side tube, in the second box section past each motor (636 and 781 mm above the bottom image edge), clear of the struts and of the joint in the tube. There is 43 mm between the wall and the screen frame: the controller board goes on the left side tube (from the seats), halfway up, and the 24 V supply is a brick outside the screen. Then only the 24 V lead loops across the hinge. See `firmware/wiring/README.md`.
+- **Weight (EST):** about 31 kg swings, with its center about 0.76 m below the hinge. Holding torque is about 199 N m at 60 deg.
+- **Wiring:** cables cross from the box to the space behind the screen through two 12 mm holes in each side tube, in the second box section past each motor (636 and 781 mm above the bottom image edge), clear of the struts and of the joint in the tube. There is 43 mm between the wall and the screen frame: the controller board goes on the left side tube (from the seats), halfway up, and the 24 V supply plugs into the wall. Only its thin lead loops across the hinge. The lead is 5 ft long, so about 2 ft of it is left at the top left corner: have an outlet or an extension cord there. See `firmware/wiring/README.md`.
 - **Other versions:** `shell_max = 250` prints the whole box on a P2S (34 sections). `flip = False` leaves out the hinge arms, their slots and the ledger; screw the top tube to the studs before the screen goes on. The older wood backing and the Mini V wheel carriage don't fit in the narrower border, so the model no longer builds them; they are in commit 4c11f8d.
 
 ## Second version: printed joints
 
 ![how the printed joints go together](out_printed_joints/printed_joints.png)
 
-The same design, with joints printed into the box and the lids in place of most bolts. The mechanism, the mask bars, the rollers, the tube ring and the hinge use the same parts as the bolted version. The size outside, the borders and the depth don't change, and neither does the amount of plastic (9.0 kg for box and lids). Both versions come from the same `params.py`, so one change reaches both.
+The same design, with joints printed into the box and the lids in place of most bolts. The mechanism, the mask bars, the rollers, the tube ring and the hinge use the same parts as the bolted version. The size outside, the borders and the depth don't change, and neither does the amount of plastic (about 7.2 kg for box and lids, against 7.1). Both versions come from the same `params.py`, so one change reaches both.
 
 | Joint | Bolted version | Printed joints |
 |---|---|---|
@@ -178,7 +178,7 @@ The same design, with joints printed into the box and the lids in place of most 
 
 The hinge, the struts, the tube ring, the screen frame and the corner and motor blocks stay screwed, because weight hangs on them or they get tightened.
 
-**Nothing of this has been printed yet. The gap in the keys and the bite of the fingers are estimates (EST).** So print the four test pieces first, about 100 g together: `test_box_key`, `test_box_slot`, `test_lid_key` and `test_lid_slot`. The two box pieces slide into each other, the two lid pieces too, and then the lids click onto the box. If the keys bind or rattle, change `key_gap` (0.2 mm). If a lid is hard to press on or loose, change `clip_bite` (0.95 mm) or `clip_pull` (0.25 mm). Then rebuild.
+**Nothing of this has been printed yet. The gap in the keys and the bite of the fingers are estimates (EST).** So print the four test pieces first, at the light setting, about 80 g together: `test_box_key`, `test_box_slot`, `test_lid_key` and `test_lid_slot`. The two box pieces slide into each other, the two lid pieces too, and then the lids click onto the box. If the keys bind or rattle, change `key_gap` (0.2 mm). If a lid is hard to press on or loose, change `clip_bite` (0.95 mm) or `clip_pull` (0.25 mm). Then rebuild.
 
 | Lids (EST) | |
 |---|---|
@@ -194,7 +194,7 @@ These steps under [Assembly](#assembly) are different:
 - **Step 2, strips.** Lay the sections back down on a flat table and lower the keys of each one into the slots of the one before, until both backs touch the table. No bolts, washers or shims: every joint can open about 0.45 mm, so pull the strip out to 2673 mm.
 - **Step 3, onto the ring.** Lay the strips on from behind, top and bottom first. The keys and slots at the ends of the side strips slide into the corners on the way down. Then one #8 x 1/2 in flat head in every countersunk hole (48).
 - **Step 19.** The corners have no bolts. Only turn the frame over.
-- **Step 29, lids into strips.** Lay the `_L` lid face down on a flat table, put superglue in its slot and lower the key of the next lid into it from above. Go on like that and end with the `_R` lid. For the 135 in upgrade leave one joint of each strip without glue: counted from the `_L` lid, the 5th joint at the top and bottom and the 4th at the sides. Sanding and velvet as in the bolted version.
+- **Step 29, lids into strips.** Lay the `_L` lid face down on a flat table, put superglue in its slot and lower the key of the next lid into it from above. Go on like that and end with the `_R` lid. For the 135 in upgrade leave one joint of each strip without glue: counted from the `_L` lid, the 5th joint at the top and bottom and the 4th at the sides. Sanding and velvet as in the bolted version: the seam in the velvet goes on that 5th joint.
 - **Step 30, lids on.** Put the fastener dots on the lid rests of the sides. Press each strip on, from one end to the other, until every finger clicks. Then drill 2.5 mm through the hole at each end of the strip into the lid and drive one M3 x 8 flat head.
 - **Taking a lid off:** take out its two screws, then pull the inner edge toward the room at one end and work along. That replaces the 16 screws.
 
@@ -204,7 +204,7 @@ These steps under [Assembly](#assembly) are different:
 
 ## Slide shoe wear life (estimate)
 
-The back shoe springs pull about 2.7 N each, so the shoes run at roughly 0.05 to 0.1 MPa on the slot lips, at or under the igus test pressure. One move (16:9 to scope or back) slides them about 0.2 m. The springs take up the first 0.8 mm of wear, 0.4 mm on each side, with nothing to adjust.
+The back shoe springs pull about 2.5 N each (EST), so the shoes run at roughly 0.05 to 0.1 MPa on the slot lips, at or under the igus test pressure. One move (16:9 to scope or back) slides them about 0.2 m. The springs take up the first 0.8 mm of wear, 0.4 mm on each side, with nothing to adjust.
 
 | Shoe material | Wear rate (igus test, anodized Al) | Moves the springs take up | With a 5x real-world penalty | At 3 moves a night |
 |---|---|---|---|---|
@@ -217,21 +217,29 @@ The first version set the preload with the screws alone. That could not work: th
 
 1. **Print `slot_fit_test` and one `slide_shoe` first.** Slide the shoe into the front slot of your extrusion: it should run freely with no rock before the screw is fitted. The head that grips the belt sits inside the V-slot cavity, and the cavity shape in the model is an estimate from public drawings. Slide the test piece into the end of your extrusion with a belt end in its tunnel (teeth toward the core). It should slide with light drag and the belt should not pull out. It prints standing on its end, like the carriage, so it tests the real fit. If it binds, lower `slot_cavity_w` or `slot_neck_w` in `params.py` and rebuild. This is the main unproven detail of the design (the handoff also flagged it).
 2. **Print one `shell_rail` and measure its length.** It should be 297.0 mm (`shell_rail_keyed` in the printed-joint version: the same without its keys, 302 mm with them). PETG comes out a little short, and nine sections in a row add it up: 0.3% is 8 mm over the top. Work out the percentage and enter it as Shrinkage in the filament settings in Bambu Studio ([how](https://wiki.bambulab.com/en/knowledge-sharing/3d-prints-shrinkage)), then print the rest.
-3. **Measure and check** before printing the rest: the roller tube (inside diameter 47.6 mm, `tube_wall`; its ribs have to fit gaps 18 mm wide and 4.5 mm deep, `tube_rib_gap` and `tube_rib_h`; AV Outlet sells a 3 in sample), the wrapped screen frame (`frame_w` and `frame_h`, 2519.4 x 1417.5 mm for a 113.8 in image) and the frame board thickness (`frame_depth`, 19 mm for a 1x3 laid flat).
+3. **Measure and check** before printing the rest: the roller tube (inside diameter 47.6 mm, `tube_wall`; its ribs have to fit gaps 18 mm wide and 4.5 mm deep, `tube_rib_gap` and `tube_rib_h`; try one `roller_plug` and one `roller_joint` in it before you print the others), the wrapped screen frame (`frame_w` and `frame_h`, 2519.4 x 1417.5 mm for a 113.8 in image) and the frame board thickness (`frame_depth`, 19 mm for a 1x3 laid flat).
 4. **Roller springs:** the cones are sized for McMaster 9662K44 (0.59 in inside diameter). Print one `roller_plug` and one `spring_anchor`, check that the spring twists on by hand, and see which way it is wound: held upright next to a normal screw, the same slope means right-hand.
 5. **Print one `pulley_20T` and one `idler_20T`** and try them. The belt should drop into the teeth all the way round without rocking or riding up. If it doesn't, raise `tooth_gap` by 0.05. The pulley should push onto the motor shaft by hand (`shaft_fit`; the model assumes 4.5 mm across the shaft's flat, EST) and a bearing should press in with a thumb (`brg_fit`).
 
 ## Print settings (Bambu P2S / H2S)
 
-- Black PETG, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 40% gyroid. Bumpers in TPU 95A, 100% infill.
-- **Box and lids:** same settings but 100% infill (they are only 3 mm thick). Sections print back down, lids face down, both without supports. Use a 5 mm brim on the long sections and keep the printer closed so the corners stay flat.
-- **Bar cores and cradles** (`bar_core_*`, `glue_cradle_*`, `glue_wedge`): 3 walls, 15% infill, standing the way they are exported. The cores only hold the strips apart, so they don't need to be solid.
-- **Plugs and joints** (`tube_plug`, `roller_joint`): the normal 4 walls and 40%.
-- **Pulleys and idlers:** 0.12 mm layers, 100% infill, and under Quality set the wall generator to **Arachne**. The teeth are about one line of plastic wide (0.5 mm), and in the test slice Classic left them up to 0.09 mm short and uneven. Print all eight together, so each layer has time to cool: 2 to 3 hours (EST).
+Black PETG, 0.4 mm nozzle, 0.2 mm layers. There are five settings, and `out/parts_list.md` says which one each part takes:
+
+| Setting | What to set | Parts |
+|---|---|---|
+| **light** | 3 walls, 15% gyroid infill, 4 top and 4 bottom layers | All lids, the plain, hinge and lid rest box sections (`shell_rail`, `shell_rail_hinge`, `shell_side`, `shell_side_post`), the printed-joint test pieces, bar cores, cradles and wedges |
+| **solid** | 4 walls, 100% infill | The box sections that carry the corner and motor blocks (`shell_corner`, `shell_side_motor`) |
+| **strong** | 4 walls, 40% gyroid infill | The mechanism, `tube_plug` and `roller_joint` |
+| **fine** | 0.12 mm layers, 4 walls, 100% infill, wall generator **Arachne** | Pulleys and idlers |
+| **soft** | TPU 95A, 100% infill | Bumpers |
+
+- **Why light is enough:** the aluminum ring carries the load. In the 3 mm walls that stand up, three lines from each side nearly meet, so they come out almost solid. The flat 3 mm faces get 0.8 mm of skin on both sides and are about 10% less stiff than solid ones (EST). The 4 mm end flanges keep about 1.2 mm of solid plastic on each side, so snug their bolts up by feel. A lighter box may ring a bit more: nobody has listened to it yet, and felt strips inside the back are the fix.
+- **Box and lids:** sections print back down, lids face down, both without supports. Use a 5 mm brim on the long sections and keep the printer closed so the corners stay flat.
+- **Pulleys and idlers:** the teeth are about one line of plastic wide (0.5 mm), and in the test slice the Classic wall generator left them up to 0.09 mm short and uneven. Print all eight together, so each layer has time to cool: 2 to 3 hours (EST).
 - Parts are exported in print orientation. The carriage stands on its end, so its arms, head and slot surfaces print as one outline with no overhangs. The slide shoe prints core side down, so the face that rubs is a clean top surface.
 - **Supports:** the motor block needs them (build plate only) under the motor wall and the bumper tab. The motor bolts to the underside of that wall, so clean it up flat; the window in the back lets you pull the supports out. The corner block bridges about 20 mm over the idler slot, and the hinge sections bridge 39 mm over the slot for the steel arm (scrape that bridge flat if it sags). Nothing else needs supports.
 - Check the tooth comb in the carriage belt tunnel is clean before fitting the belt.
-- **Filament and time (EST):** about 9 kg for the box and lids, 1.2 kg for the mechanism and 1.8 kg for the bar cores, joints and cradles: 13 spools with some spare. About 210 hours at an average 12 mm3/s, so 4 to 5 days with both printers running.
+- **Filament and time (EST, from test slices):** 7.1 kg for the box and lids, 0.9 kg for the mechanism and 1.8 kg for the bar cores, joints and cradles. That is 9.8 kg (9.9 with printed joints), so 11 spools with 1 kg to spare. About 180 hours at an average 12 mm3/s, so about 4 days with both printers running.
 
 ## Assembly
 
@@ -252,7 +260,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 6. Press a TPU bumper into the top of the corner block, behind the track socket, and one into the tab on the motor block. Push the hall sensor into the pocket in the front of the cheek (the wall with the axle slot), above the slot, flat side toward the room, leads up and back, with a drop of glue. Push four M4 nuts into the back plate and one into the trap below the axle slot.
 7. Drop two M5 T-nuts into the track's back slot at the inner end, slide that end into the motor block socket, and fasten from behind through the two driver holes (2 x M5 x 12).
 8. Put the motor in from behind through the window, shaft toward the room, and fasten from the front with 4 x M3 x 8. The two lower heads sit in the grooves beside the socket. Slide an M3 nut to the bottom of the slot in the printed pulley, start an M3 x 6 set screw in it, and push the pulley onto the shaft, hub first, until about 1 mm of the shaft sticks out of its flat side.
-9. Carriage: glue the 6 x 3 mm magnet into the pocket near the lower end of the back face (check its polarity against the sensor first). Feed one belt end into each end of the head tunnel, teeth toward the core, about 18 mm each. Screw the two front shoes tight with M3 x 8 flat heads (not longer: a 10 mm one hits the track's core). Hang the two back shoes on M3 x 12 cap screws with a spring under each head, only a few turns in.
+9. Carriage: glue the 6 x 3 mm magnet into the pocket near the lower end of the back face (check its polarity against the sensor first). Feed one belt end into each end of the head tunnel, teeth toward the core, about 18 mm each. Screw the two front shoes tight with M3 x 8 flat heads (not longer: a 10 mm one hits the track's core). Cut four of the 20 mm springs in half with side cutters: each half is one spring. Hang the two back shoes on M3 x 12 cap screws with a spring under each head, cut end toward the arm, only a few turns in.
 10. Slide the carriage onto the outer end of the track, head in the inboard slot, shoes in the front and back slots. Turn the back screws in until each spring is about 5 mm long. It should have no play and slide with one finger. A dry PTFE spray on the slot lips helps.
 11. Push the outer end of the track into the corner block socket (a slide fit, no screw). Press two 693ZZ bearings into the idler from its cone side, the first one down to the lip (a drop of superglue if one is loose). Run the belt over the pulley and down the outboard slot. Slip the idler into the corner block from the side, inside the loop, flat side toward the room, and fit its axle: M3 x 20 from the front, lock nut pushed up into the trap from the block's outer end. Tighten it just until the idler stops wobbling. It has to spin freely.
 
@@ -277,7 +285,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 **Into the box**
 
 19. Turn the frame face up onto sawhorses, so the modules lie in place while you drive the screws from below. Bolt the four joints where the side strips meet the corners.
-20. Drop each corner module in from the front. Corner block: 4 x M4 x 10 flat head from behind into its trapped nuts. The holes set the position, so there is nothing to measure. Motor block: 3 x M4 x 16 flat head from behind, washer and nut in front, finger tight. Pull the block toward the middle of the screen to tension the belt (about 15 to 20 N, a luggage scale works) and tighten. Line the pulley up with the belt and tighten its set screw on the flat of the shaft (1.5 mm key, snug: its nut pulls on a 2 mm printed wall). Run the cables through the holes in the joints and the side tubes to the space behind the screen.
+20. Drop each corner module in from the front. Corner block: 4 x M4 x 10 flat head from behind into its trapped nuts. The holes set the position, so there is nothing to measure. Motor block: 3 x M4 x 16 flat head from behind, washer and nut in front, finger tight. Pull the block toward the middle of the screen to tension the belt (about 15 to 20 N: use a luggage scale, or pull as hard as it takes to lift a 2 liter bottle) and tighten. Line the pulley up with the belt and tighten its set screw on the flat of the shaft (1.5 mm key, snug: its nut pulls on a 2 mm printed wall). Run the cables through the holes in the joints and the side tubes to the space behind the screen.
 21. Roller: slide the carriages about 100 mm toward the middle of the screen. Drop the roller into the slots of the two corner blocks from the front, nuts flat side up, with the fabric leaving the front of the roll toward the middle of the screen. A right-hand wound spring goes in the bottom-left and top-right end. Lock each end with an M4 x 30 driven from the screen side of the block: it also ties the slot together.
 22. Bar: lift it in from the front between the two carriages, marked edge toward the image, and bolt each shoe to its carriage on the image side of the bar (2 x M3 x 12, nuts in the carriage pockets). Tape the carriages to their tracks for the lift.
 
@@ -289,7 +297,7 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 **Set the springs and the fabric** (screen hanging, lids off, masks about 100 mm in with the motors holding)
 
-26. **Wind the top spring.** With the fabric still taped shut, turn the whole top roll 3.5 turns the way it unrolls (its front moves toward the middle of the screen). Then check the pull: wind a cord around the roll and pull it the same way with a luggage scale until the roll moves. Add or take off turns until it reads **1.7 kg** (one turn is about 0.5 kg). Hold on to it: it spins back if you let go. The bottom roll gets no turns. To check its spring, give it one turn, read about 0.5 kg, and let it back.
+26. **Wind the top spring.** With the fabric still taped shut, turn the whole top roll 3.5 turns the way it unrolls (its front moves toward the middle of the screen). Then check the pull: wind a cord around the roll and pull it the same way with a luggage scale until the roll moves. Add or take off turns until it reads **1.7 kg** (one turn is about 0.5 kg). Without a scale, let a bottle with 1.7 liters of water hang on the cord from the front of the roll: it should neither sink nor rise. Hold on to it: it spins back if you let go. The bottom roll gets no turns. To check its spring, give it one turn, read about 0.5 kg, and let it back.
 27. **Bottom fabric.** Stretch a fishing line along the bar's image edge, from end to end. Hang about 0.7 kg from the middle of the bar, so it sits 0.3 mm **below** the line (0.5 mm at 135 in): that makes up for the roller, which comes up by that much when it starts to pull. Open the roll, pull off about 270 mm (that winds in the spring) and tape the roll to the box so it can't turn. Put double-sided tape along the bar, bring the fabric up behind it and stick it on from the middle outward, just taut everywhere, then wrap it over the front and around. Squeeze it on between two fingers instead of pushing: the bar is soft front to back. Free the roll and take the weight off. The middle should now be on the line.
 28. **Top fabric.** The same, but this bar hangs about 2.4 mm low in the middle with no fabric on it (4.4 mm at 135 in). Prop it up from the floor until the middle stands 1 mm **above** the line (1.8 mm at 135 in): the roller gives that much when it starts to pull. Stick the fabric on, free the roll and take the prop away. The middle should come to rest on the line. If it hangs below the line, the fabric is too long there: stick the middle again, a little tighter.
 
@@ -297,7 +305,9 @@ Left and right always mean as seen from the seats. `_L` parts go bottom-left and
 
 **Lids**
 
-29. Bolt the pieces into four strips (11 each for top and bottom, 7 for each side, M3 x 10), superglue the butt joints and sand them flush. Glue the velvet on the face, wrap it round the inner edge and about 15 mm onto the back, and trim it flush at the outer edge. Keep the back of the side lids clear between 22 and 57 mm from the image edge: the carriage passes 2.3 mm behind them.
+29. Bolt the pieces into four strips (11 each for top and bottom, 7 for each side, M3 x 10). Superglue the butt joints, except one in each strip, where the lids for 135 in go in later: 5 lids from the left end in the bottom strip, 5 from the right end in the top one (both seen from the seats), and 4 from the top in each side strip. Sand the joints flush, but only lightly: the skin of the lids is 0.8 mm thick.
+
+    **Velvet:** run two strips of the cloth tape along the face of the lids, and a strip cut to half its width along the back of the inner edge. Lay the velvet on from the middle outward, wrap it round the inner edge and about 15 mm onto the back, and trim it flush at the outer edge. At the top and bottom it comes in two pieces, 1390 and 1160 mm long: butt them on the joint without superglue, with the pile running the same way. Keep the back of the side lids clear between 22 and 57 mm from the image edge: the carriage passes 2.3 mm behind them.
 30. Set the lids on, side lids first, with a piece of thin reclosable fastener (at most 2.5 mm when joined) on each of the 12 lid rests (one on each corner block, four on each side of the box). Through the holes in the outer edge, drill 2.5 mm into the lid flange and drive the M3 x 8 flat heads.
 
 To change the fabric or a spring later: take off that lid (16 screws), move the mask about 100 mm in, hold the roll, peel the fabric off the bar and let the roll turn back slowly. Take out the two M4 x 30 screws and the roller comes out the front. For a motor: take off the side lid, flip the screen up, pull the pulley, and the motor comes out through the window in the back. The corner blocks stay put.
@@ -317,7 +327,7 @@ The program and the wiring are in [`firmware/`](../../firmware/README.md).
 - Printed pulleys: the strength is calculated and the teeth are test sliced, but none has been printed or run yet. Listen for them in the bench noise test.
 - Roller springs: the pull per turn and the number of coils are worked out from the listed straight-pull rate. The listing doesn't give a torsion rate or the winding direction, so check both when it arrives. Nobody has tested the grip of the coils on the printed cones yet: wind one on the bench to 6 turns first and see if it slips.
 - Mask bars: the stiffness, the bow, the strength of the glue and the 0.3 mm that is left over are calculated, and nothing has been glued or hung yet. Glue the bottom bar first and do the test in step 18 before you start on the top one. How evenly the fabric is stuck on matters as much as the bow.
-- The joints in the ring and the rollers are calculated too. The size of the ribs inside the roller tube is a guess, so try the `roller_joint` in the 3 in sample as well.
+- The joints in the ring and the rollers are calculated too. The size of the ribs inside the roller tube is a guess, so try one `roller_plug` and one `roller_joint` in the real tube before you print the others.
 - The box is checked for fit, clashes, screw access and swing, but nothing of it has been printed yet. Its droop, weight, strut size, filament and print time are estimates. Weigh the finished screen before you order struts.
 - No rubber motor mounts: the 23 mm shaft is used up by the pulley. If the bench test is too loud, try a thin cork or TPU gasket between each block and the box first. A thin-walled box can ring more than wood did, so put felt strips on the inside of the back too if you hear it.
 - Printed joints: the fit of the keys and the grip of the lids are calculated, and nothing has been printed. Print the four test pieces first.

@@ -29,7 +29,7 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 | Fabric bow toward the screen at mid width (mm) | 5.6 | yes | gap 9.0 mm; 0.43 mm of slack from the changing pull, with the fabric fitted in place |
 | Home magnet at the hall sensor, parked (gauss) | 614 | yes | A3144 needs 70 to 350 G to switch; 847 G at the soft stop, 2 mm on |
 | Slide shoe wear life, PETG (moves the springs take up) | 153,846 | yes | EST: 0.4 mm at 13.0 um/km, 0.2 m per move |
-| Back shoe spring force (N each) | 2.7 | yes | 2006N203, max 3.6 N |
+| Back shoe spring force (N each) | 2.5 | yes | EST, from the wire size; 2.7 with McMaster 2006N203 |
 | Surround depth in front of the screen (mm) | 36.2 | yes | carriage front 30.9 mm |
 | Mask bar length, shoe to shoe (mm) | 2563 | yes | strips 2560, one shoe slides |
 | Roller tube length (mm) | 2559 | yes | 1820 from the spring end and 739, joined inside |
@@ -56,5 +56,5 @@ Swing check to 90 deg (top-right corner, top unit, lids, printed box): no contac
 - at 30 deg: highest point 34 mm above the hinge line, reaches 865 mm out from the wall
 - at 60 deg: highest point 64 mm above the hinge line, reaches 1406 mm out from the wall
 - at 90 deg: highest point 76 mm above the hinge line, reaches 1576 mm out from the wall
-- swinging mass about 33 kg (EST), center 758 mm below the hinge line; holding torque 122 N m at 30 deg, 211 N m at 60 deg, 244 N m at 90 deg
-- two 120 lb struts (EST), wall pivot 205 mm and moving pivot 525 mm below the hinge line: length 320 mm closed, 458 mm at 60 deg (strut 305 to 508); net opening torque -1 N m at 5 deg, +50 N m at 30 deg, +10 N m at 60 deg. It opens by itself past a few degrees, so it needs latches when closed and a chain stop at 60 deg
+- swinging mass about 31 kg (EST), center 757 mm below the hinge line; holding torque 115 N m at 30 deg, 199 N m at 60 deg, 230 N m at 90 deg
+- two 120 lb struts (EST), wall pivot 205 mm and moving pivot 525 mm below the hinge line: length 320 mm closed, 458 mm at 60 deg (strut 305 to 508); net opening torque +2 N m at 5 deg, +58 N m at 30 deg, +23 N m at 60 deg. It opens by itself past a few degrees, so it needs latches when closed and a chain stop at 60 deg

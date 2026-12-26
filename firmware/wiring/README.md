@@ -4,22 +4,21 @@
 
 ## Parts
 
-The recommended board is a **FYSETC E4**: an ESP32 and four TMC2209 drivers on one 90 x 67 mm board, made for 3D printers. It replaces the ESP32 board, the four driver sticks, the 24 V to 5 V converter and the carrier board that would have had to be made. A sealed **24 V brick** replaces the open supply, so there is no mains wiring, fuse or cover to make.
+The recommended board is a **FYSETC E4**: an ESP32 and four TMC2209 drivers on one 90 x 67 mm board, made for 3D printers. It replaces the ESP32 board, the four driver sticks, the 24 V to 5 V converter and the carrier board that would have had to be made. A sealed **24 V supply that plugs into the wall** replaces the open one, so there is no mains wiring, fuse or cover to make.
 
 | Need | Part | Buy | Price |
 |---|---|---|---|
 | 1 | Controller | [FYSETC E4](https://www.fysetc.com/products/e4-board-built-in-wi-fi-bluetooth-4-pcs-tmc2209-240mhz-16m-flash) | $28.80 |
-| 1 | 24 V 2.5 A supply | [TRC, Mean Well GST60A24-P1J](https://trcelectronics.com/products/mean-well-gst60a24-p1j) | $24.86 |
-| 1 | AC cord, C13, 6 ft | [TRC-C13-06-3-NA](https://trcelectronics.com/products/ac-cord-trc-c13-06-3-na), or any computer cord | EST $6 |
+| 1 | 24 V 1.67 A supply (40 W), 5 ft lead | [TRC, Mean Well SGA40U24-P1J](https://www.trcelectronics.com/products/mean-well-sga40u24-p1j) | $17.63 |
 | 1 | DC jack to screw terminal, 5.5 x 2.1 mm | [Pololu 2449](https://www.pololu.com/product/2449) | $2.95 |
-| 2 | Cable, 22 AWG, 4 wires, 25 ft | [Walmart, Uxcell 5297450286](https://www.walmart.com/ip/Uxcell-22-Gauge-4-Conductor-Electrical-Wire-Tinned-Copper-Cable-25FT-Stranded-Wire-for-LED-Strips-Lamps-Residential-Wiring/5297450286) | $14.29 each |
+| 1 | Network cable, Cat5e, 50 ft | [eBay 361515587851](https://www.ebay.com/itm/361515587851) | $5.99 |
 | 1 kit | JST-XH plugs, 2.54 mm, 2 to 4 pins | Any | EST $10 |
 
 FYSETC sells the board as "No WiFi" and "with WiFi" ($32.00). A buyer reports that both have Wi-Fi: the first has the antenna on the board, the second a plug for an outside antenna. Take the second if the Wi-Fi is weak, because the board sits behind the screen next to the aluminum ring.
 
 The P6KE27A, the 1000 uF capacitor, the A3144 sensors and the magnets on the BOM stay.
 
-**Power needed (EST):** about 16 W in the motors during a move, 5 W while the masks hold, and a few watts for the board and drivers. The brick gives 60 W.
+**Power needed (EST):** about 16 W in the motors during a move, 5 W while the masks hold, and a few watts for the board and drivers. That is about 20 W, and the supply gives 40. An old 18 to 20 V laptop charger should do too, if it has the same plug with plus in the middle: the board takes 12 to 24 V (EST, not tried).
 
 ## Connections, FYSETC E4
 
@@ -39,7 +38,7 @@ The P6KE27A, the 1000 uF capacitor, the A3144 sensors and the magnets on the BOM
 
 ## Where it goes and how long the cables are
 
-Screw the board to the left side tube (from the seats), on standoffs, halfway between its two cable holes. They are 145 mm apart, with the middle about 710 mm above the bottom image edge: clear of the strut bracket, which sits 455 mm below the top edge. There is 43 mm between the wall and the screen frame. The board with heat sinks is about 25 mm high (EST), so measure it before you choose the standoffs. The brick stays outside the screen, and only its thin 24 V lead loops across the hinge.
+Screw the board to the left side tube (from the seats), on standoffs, halfway between its two cable holes. They are 145 mm apart, with the middle about 710 mm above the bottom image edge: clear of the strut bracket, which sits 455 mm below the top edge. There is 43 mm between the wall and the screen frame. The board with heat sinks is about 25 mm high (EST), so measure it before you choose the standoffs. The supply stays at the outlet, and only its thin 24 V lead loops across the hinge. The lead is 5 ft long: from the board up over the hinge takes about 3 ft of it, so have an outlet or an extension cord within 2 ft of the top left corner of the screen.
 
 | Cable | Length each | Note |
 |---|---|---|
@@ -48,7 +47,21 @@ Screw the board to the left side tube (from the seats), on standoffs, halfway be
 | Left sensors | 0.9 m | |
 | Right sensors | 3.4 m | |
 
-That adds up to about 13 m, and two 25 ft rolls are 15 m (EST: lengths taken from the CAD with some slack). For the sensors use three of the four wires. Where you can, keep the sensor cables a few cm away from the motor cables.
+That adds up to about 13 m, and a 50 ft network cable is 15 m (EST: lengths taken from the CAD with some slack). Cut its plugs off. Two of these cables side by side go through a 12 mm hole, but no plug does: pull them through first, then make the ends.
+
+The listing doesn't give the wire size, so count on thin wire, 26 AWG (EST). That is why each motor lead gets two of them.
+
+- **Right motors:** cut the motor's own cable about 10 cm before its end and splice 2.2 m of network cable in between. Then a normal motor wire still goes into the plug on the board. Each coil runs on two twisted pairs:
+
+  | Motor wire | Network wires |
+  |---|---|
+  | black | blue and orange |
+  | green | blue/white and orange/white |
+  | red | green and brown |
+  | blue | green/white and brown/white |
+
+  This adds 0.3 to 0.5 ohm to each coil (EST), under 1 V of the 24.
+- **Sensors:** orange is 5 V, blue is OUT and blue/white is GND, so that OUT is twisted with GND. The other five wires stay loose. Where you can, keep the sensor cables a few cm away from the motor cables.
 
 ## Second option: the parts from the first BOM
 

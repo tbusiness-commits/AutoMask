@@ -1,17 +1,17 @@
 # Automated Screen Masking (Singularity Cinemas)
 
-DIY motorized constant-width aspect-ratio masking for Tyler's 135" 16:9 home theater screen. Top/bottom masking first; must also work for left/right. Masks to 2.39:1 (215.5 mm travel per mask).
+DIY motorized constant-width aspect-ratio masking for Tyler's 16:9 home theater screen (113.8 in now, 135 in later). Top/bottom masking first; must also work for left/right. Masks to 2.39:1.
 
 ## Read first
-- `HANDOFF.md`: complete design record (goals, both live designs, every spec, parts with links, open risks, formulas, history, next steps).
-- `docs/project-doc-original.md`: the claude.ai project doc as it stood on Nov 26, 2026 (verbatim source).
+- `cad/belt_lift/README.md`: the design being built, its key numbers and how to change it.
 - `cad/belt_lift/`: parametric CadQuery model of the belt-lift design (printable STL/3MF/STEP, BOM, assembly notes). Change `params.py`, run `build.py`.
   - Two versions come from the same source: bolted (`out/`) and printed joints (`out_printed_joints/`). Tyler keeps both working, so every design change goes on both, in the CAD source and in the two Fusion documents ("Belt-lift Masking" and "Belt-lift Masking, printed joints").
 - `firmware/`: ESP32 program (ESPHome, web page and Home Assistant) and wiring for the belt-lift. Run `firmware/tests/run.sh` after changing the motion code.
 - `sizers/`: the interactive sizer tools (self-contained HTML + JS engineering models). `sizers/set-aside/` holds tools for dropped designs.
+- `HANDOFF.md` and `docs/project-doc-original.md` are the record of the older split-belt and tape-lift designs: read them only when a question is about those.
 
 ## Current state in one paragraph
-Two designs are live and nothing is built. Design #1 (parked as top choice): split-belt units, a center dual-shaft NEMA 17 per unit, split 10 x 1 mm aluminum cross-shaft, short GT2 belts hidden in 2020 V-slot corner tracks, nested sash-sprung panels. Most developed alternative: tape-lift roller masks, two identical units (bottom flipped), duvetyne on a constant-force spring roller, hem bar pushed by steel tape-measure blades driven from a motor pod at each end (17HM15-0904S 0.9 deg stepper + MGL17-G5 5:1 planetary, ESP32 + 4 x TMC2209, 24 V). The tape-lift unit is 62 x 61 mm and passes every check at 135". Ask Tyler which one goes forward before doing design work that depends on it.
+The belt-lift design is the one being built, first for the current 113.8 in screen (193.2 mm of travel needed) and able to grow to 135 in later. Fabric roller masks have their springs inside the rollers. At each corner a GT2 belt runs inside a 2020 V-slot track, driven by a NEMA 17. Everything sits in a 3D printed box with velvet lids. Two versions are kept up to date, bolted and printed joints.
 
 ## Hard requirements
 - Inaudible from 3 m during a move (at least 5 dB under a ~30 to 35 dBA room).
@@ -26,7 +26,7 @@ Two designs are live and nothing is built. Design #1 (parked as top choice): spl
 - He likes tools he can adjust himself: a sizer plus a design sheet with a "Copy as text" button.
 - Never use em dashes in anything written for him.
 - For emails or messages he sends, he writes the copy; you format and lightly polish.
-- Flag estimated values clearly (several specs are still estimates, see HANDOFF.md section 4.7).
+- Flag estimated values clearly (several specs are still estimates, marked EST in the belt-lift README).
 
 ## Conventions
 - Units: mm and N internally; inches only where the part is sold that way.

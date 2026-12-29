@@ -20,7 +20,6 @@ from reportlab.lib.colors import Color, HexColor, white
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.pdfgen import canvas
 from scipy import ndimage
 
 MM = 72 / 25.4
@@ -156,7 +155,7 @@ class View:
 
     # ---- drawing
     def _path(self, polys, close=False):
-        c, p = self.sheet.c, self.sheet.c.beginPath()
+        p = self.sheet.c.beginPath()
         for pts in polys:
             for m, (a, b) in enumerate(pts):
                 x, y = (self.at[0] + a * self.k) * MM, (self.at[1] + b * self.k) * MM

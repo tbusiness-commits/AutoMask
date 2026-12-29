@@ -45,12 +45,6 @@ def hexprism_up(c, af, y0, y1):
     return hexprism("y", (0, 0), af, y0, y1).rotate((0, 0, 0), (0, 1, 0), 90).translate((c[0], 0, c[1]))
 
 
-def slot_y(xc, yc, zc, half_len, r, x0, x1):
-    """Obround hole along x, elongated in y."""
-    w = cq.Workplane("YZ").slot2D(2 * half_len + 2 * r, 2 * r, 0).extrude(x1 - x0)
-    return w.translate((x0, yc, zc))
-
-
 M3, M4, M5 = 3.4, 4.5, 5.5          # clearance hole diameters
 M3_NUT, M4_NUT, M5_NUT = 5.7, 7.2, 8.2   # across flats, with clearance
 M4_TRAP = 3.4                        # M4 nut trap depth in the corner block's wall plate
@@ -737,13 +731,6 @@ def screen_frame(p: P):
 
 def screen_surface(p: P):
     return box(0, p.W, -0.6, 0, 0, p.H)
-
-
-def frame_and_wall(p: P):
-    """Screen frame and wall, bottom-right corner region only."""
-    fr = screen_frame(p).intersect(box(-300, 250, -200, 200, -300, 500))
-    wall = box(-250, 200, p.y_wall - 20, p.y_wall, -250, 450)
-    return fr, wall
 
 
 # ---------------------------------------------------------------- printed box

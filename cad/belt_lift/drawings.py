@@ -358,14 +358,6 @@ def phantom(s, pts, color=RED, lw=0.18, close=True):
         s.seg(a, b, lw, color, (5, 2.2))
 
 
-def mark(s, at, letter, d):
-    """Section arrow: letter, with an arrow in direction d."""
-    at, d = np.array(at, float), np.array(d, float)
-    s.seg(at, at + d * 7, 0.35)
-    s.arrow(at + d * 8, at, INK, 3.0)
-    s.text(at[0] - 4.5 * abs(d[0]) * np.sign(d[0]) - (0 if d[0] else 3.5), at[1] - 1.4, letter, 4.2, "B", INK, "c")
-
-
 # ---------------------------------------------------------------- sheets
 def sheet_general(s, m):
     """1: the whole thing."""
@@ -416,7 +408,7 @@ def sheet_general(s, m):
         w = w.union(pt.box(e, W - e, p.y_fabric - p.fabric_t, p.y_bar0 + p.bar_d + p.fabric_t, zb - p.bar_h / 2, zb + p.bar_h / 2)).val()
         masked.append(Part(38, m.rot(w) if top else w, color(38)))
     ks, ya = 1 / 25, 59
-    v1 = View(s, lids, FRONT, ks, mid, (75, ya), line=0.09)
+    View(s, lids, FRONT, ks, mid, (75, ya), line=0.09)
     v2 = View(s, lids + masked, FRONT, ks, mid, (200, ya), line=0.09)
     s.title(22, 96, "Lids on, 16:9", "scale 1:25")
     s.title(147, 96, "Lids on, masked to 2.39:1", "scale 1:25")
@@ -637,13 +629,12 @@ def sheet_corner(s, m):
     mid = (p.x_t, p.y_t, 170)
     v = View(s, parts, FRONT, k, mid, (86, 140))
     s.title(22, 262, "Front", "from the seats, parked")
-    xl, xr = p.x_corner_out, 0
     v.dim((p.x_t, 0, p.z_tb), (p.x_t, 0, p.z_te), 26, pre="track ")
     v.dim((p.x_t, 0, p.z_i), (p.x_t, 0, p.z_p), 34, dec=1, pre="belt centers ")
     v.dim((0, 0, 0), (0, 0, p.z_unit_bottom), -62, dec=1)
     v.dim((0, 0, p.z_p), (p.x_t, 0, p.z_p), 117, dec=1)
     v.dim((0, 0, p.z_p), (p.x_corner_out, 0, p.z_p), 113 - 235 + 0.5, dec=1)
-    a, bb = v.to((66, 0, 0)), v.to((-10, 0, 0))
+    a = v.to((66, 0, 0))
     phantom(s, [a, v.to((0, 0, 0)), v.to((0, 0, 400))], close=False)
     s.text(a[0] + 1, a[1] + 1.2, "image edge", 2.3, "R", RED)
     # carriage at full travel
@@ -1067,7 +1058,7 @@ def sheet_list(s, m, where=None):
     rows = []
     for i, (n, sub, src) in {**PRINTED, **TOOLS}.items():
         rows.append((i, n, OWN_QTY.get(i, " + ".join(str(qty[q][0]) for q in src)), "print: " + OWN_FILE.get(i, sub), at(i)))
-    cols, head = (9, 74, 33, 70, 18), ("No.", "Part", "Quantity", "File, or seller and part number", "Sheets")
+    head = ("No.", "Part", "Quantity", "File, or seller and part number", "Sheets")
     s.title(17, 262, "Parts list", "names and quantities as in BOM.md, links go to the listing")
     for i, (n, sub, src) in {**BOUGHT, **SCREWS}.items():
         need, seller, url = bom[src]

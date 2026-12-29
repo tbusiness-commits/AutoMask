@@ -1,5 +1,7 @@
 # Automated Screen Masking: Full Design Handoff
 
+> History. This is the record of the older split-belt and tape-lift designs. The design being built is the belt-lift: see [`cad/belt_lift/README.md`](cad/belt_lift/README.md).
+
 Owner: Tyler Gauharou (northern NJ). Handoff written Dec 19, 2026 from the claude.ai project "automated Screen masking".
 Sources merged here: the project doc `claude/lever-mechanism-calcs.md` (last rewritten Nov 26, 2026), project notes, the two design chats (Apr to Jul 2026 and Nov 22 to 26, 2026), and the source of all five sizer tools (copied into `sizers/`).
 

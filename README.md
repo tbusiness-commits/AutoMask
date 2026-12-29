@@ -1,14 +1,15 @@
 # AutoMask
 
-DIY motorized constant-width aspect-ratio masking for a 135" 16:9 home theater screen. Top and bottom masks first, adaptable to left and right. Masks to 2.39:1 (215.5 mm travel per mask at 135").
+DIY motorized constant-width aspect-ratio masking for a 16:9 home theater screen, first at 113.8 in and able to grow to 135 in. Top and bottom masks first, adaptable to left and right. Masks to 2.39:1.
 
-Status: design phase. Two designs are live (split-belt units and tape-lift roller masks) and nothing is built yet.
+Status: the belt-lift design is the one being built, in two versions (bolted and printed joints). The split-belt and tape-lift designs are kept for reference.
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
-| [`HANDOFF.md`](HANDOFF.md) | Full design record: goals, both live designs, specs, parts with links, open risks, formulas, history, next steps |
+| [`cad/belt_lift/`](cad/belt_lift/README.md) | The design being built: parametric CAD model, key numbers, drawings, parts lists |
+| [`HANDOFF.md`](HANDOFF.md) | History: full record of the older split-belt and tape-lift designs |
 | [`CLAUDE.md`](CLAUDE.md) | Short project brief and working conventions |
 | [`docs/project-doc-original.md`](docs/project-doc-original.md) | The original project doc as of Nov 26, 2026 (verbatim source) |
 | [`firmware/`](firmware/README.md) | Masking controller for the belt-lift: ESP32 program with web page and Home Assistant, wiring, set-up steps |

@@ -21,6 +21,8 @@ class Mini(P):
     joints: str = "printed"         # the keys and the lids that click on are what needs testing most, and it takes the fewest screws
     frame_screws: bool = False      # the screen frame and the tube ring are one printed frame here
 
+    rest_x: tuple = (-17.0, -8.0)   # the heads of the bar shoe screws pass beside it from 51 mm of travel, and reach -19
+
     # ---------------- track ----------------
     track_len: float = 168.0        # printed V-slot, or a piece cut from a spare 400 mm one
     v_open: float = 9.16            # width of the V at the face of a 2020 V-slot

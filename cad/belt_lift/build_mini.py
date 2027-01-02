@@ -160,7 +160,7 @@ def mini_fixed(p: Mini):
     out = [("ledger", mp.mini_ledger(p).val(), "wood")] + [(f"hinge_leaf_{i}", rot(mp.hinge_leaf(p, i).val()), "steel") for i in p.hinge_segs]
     out += [(f"hinge_pin_{i}", rot(mp.hinge_pin(p, i).val()), "steel") for i in p.hinge_segs]
     for n, w in (("post_lower", mp.post_half(p)), ("post_upper", mp.upper_post(p)), ("foot", mp.foot(p))):
-        out += [(f"{n}_r", w.val(), "wood"), (f"{n}_l", mir(w), "wood")]
+        out += [(f"{n}_r", w.val(), "wood"), (f"{n}_l", w.translate((p.W - 2 * p.post_x, 0, 0)).val(), "wood")]
     return out
 
 
@@ -216,6 +216,11 @@ def swing_check(p: Mini):
     moving = [(n, s) for n, s, _ in all_items(p)]
     for deg in (1, 3, 6, 10, 15, 22, 30, 45, 60, 75, 90):
         fixed = list(still)
+        if deg == 1:                                        # the props don't swing, so once is enough for them and the feet
+            for s, t in itertools.product((mp.prop(p),), (n for n in still if n[0].startswith(("foot", "post")))):
+                v = sum(x.Volume() for x in s.intersect(wp(t[1])).solids().vals())
+                if v > 0.05:
+                    out.append(("prop in its groove", t[0], v))
         if deg == p.prop_deg:
             _, mir = full.placers(p)
             fixed += [("prop_r", mp.prop(p).val()), ("prop_l", mir(mp.prop(p)))]

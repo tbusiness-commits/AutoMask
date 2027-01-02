@@ -252,7 +252,7 @@ def post_half(p: Mini):
     # #8 x 1/2 into the ledger, deep in the back (on the lower half they end up inside the foot)
     for s in (-1, 1):
         z = z0 + p.ledger_w / 2 + s * p.z_post_hole
-        b = b.cut(cyl("y", (p.post_x, z), 2.2, y0 - 1, y1 + 1)).cut(cyl("y", (p.post_x, z), 4.8, y0 + 6.0, y1 + 1))
+        b = b.cut(csk("y", (p.post_x, z), y0 + 6.0, -1)).cut(cyl("y", (p.post_x, z), 4.8, y0 + 5.99, y1 + 1))
     return b
 
 
@@ -262,11 +262,14 @@ def upper_post(p: Mini):
 
 
 def foot(p: Mini):
-    """Foot of a post, right hand one in its place. The groove near its front end takes the prop."""
+    """Foot of a post, right hand one in its place; the left one is the same part moved over. The groove near its front end takes the prop."""
     xc, w, (y0, y1) = p.post_x, p.foot_w / 2, p.y_post
     b = box(xc - w, xc + w, -p.foot_back, p.foot_front, p.z_table, p.z_table + p.foot_h).edges("|Z").chamfer(3.0)
     b = b.cut(box(xc - p.post_w / 2 - 0.15, xc + p.post_w / 2 + 0.15, y0 - 0.15, y1 + 0.15, p.z_table + 5.0, p.z_table + p.foot_h + 1))
-    b = b.cut(cyl("x", (prop_foot(p)[0], p.z_table + p.foot_h), PROP_R + 0.3, xc - PROP_W / 2 - 0.5, xc + PROP_W / 2 + 0.5))
+    yf, zf = prop_foot(p)
+    b = b.cut(cyl("x", (yf, zf), PROP_R + 0.3, xc - PROP_W / 2 - 0.5, xc + PROP_W / 2 + 0.5))
+    e = yf + PROP_R + 0.3                                                               # front edge of the groove: 2 mm off it, where the prop leans out
+    b = b.cut(cq.Workplane("YZ").polyline([(e - 1, zf + 1), (e + 3, zf + 1), (e - 0.5, zf - 2.5), (e - 1, zf - 2.5)]).close().extrude(PROP_W + 1).translate((xc - PROP_W / 2 - 0.5, 0, 0)))
     return b.cut(csk("x", (sum(p.y_post) / 2, p.z_table + 15.0), xc - w, 1, 4.4, 8.4, 9.0))
 
 

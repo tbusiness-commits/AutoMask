@@ -161,7 +161,7 @@ def corner_screws(p):
     for z in pt.tnut_zs(p):
         add("tnut_screws", 68, screw("y", (xt, z), ymf, 1, 5, 12))
         yf = yt - p.ext / 2
-        add("tnuts", 69, pt.box(xt - 4.8, xt + 4.8, yf + 2.0, yf + 5.0, z - 3.8, z + 3.8).cut(pt.cyl("y", (xt, z), 2.5, yf, yf + 9)))
+        add("tnuts", 69, pt.box(xt - 4.8, xt + 4.8, yf + 2.0, yf + 5.0, z - 5.0, z + 5.0).cut(pt.cyl("y", (xt, z), 2.5, yf, yf + 9)))
     for sy in (1, -1):
         c = (yt + sy * p.shoe_screw_dy, p.shoe_screw_z)
         add("bar_screws", 53, screw("x", c, p.x_bar_end, -1, 3, 12))
@@ -1124,7 +1124,7 @@ def main(names):
         sys.exit(f"parts that can't be seen in the view that names them: {bad}")
 
 
-MODEL, DATE = "Model: cad/belt_lift, bars, ring and rollers from short pieces", "2026-12-25"
+MODEL, DATE = "Model: cad/belt_lift, bars, ring and rollers from short pieces", "2027-01-02"
 
 if __name__ == "__main__":
     main(sys.argv[1:])

@@ -23,7 +23,7 @@ Every part against every other one, 132 parts, parked, at the scope preset and a
 
 Swung open to 90 degrees past the ledger, the posts and the feet, props in place at 60: all clear.
 
-Full-size corner fasteners, 57 screw heads, nuts, tool paths and the way in and out for the roller, both corners: all clear.
+Full-size corner fasteners, 59 screw heads, nuts, tool paths and the way in and out for the roller, both corners: all clear.
 
 Corner module dropping into the box, both corners: all clear.
 
@@ -31,4 +31,4 @@ Printed joints going together, lids coming off: all clear.
 
 Screws of the small version, 55 of them: all clear.
 
-Tightest running gaps: bar_shoe to corner_block 2.0 mm, bar_shoe to shell_side_motor 2.0 mm, carriage to corner_block 2.0 mm, hem_bar to fabric 2.0 mm, carriage to side_trim 2.4 mm, hem_bar to roller_tube 3.6 mm.
+Tightest running gaps: bar_shoe to corner_block 2.0 mm, carriage to corner_block 2.0 mm, hem_bar to fabric 2.0 mm, carriage to side_trim 2.4 mm, hem_bar to roller_tube 3.6 mm, hem_bar to roller_plug 3.6 mm.

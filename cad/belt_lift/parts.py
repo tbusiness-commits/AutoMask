@@ -164,6 +164,7 @@ def motor_block(p: P):
     mw = box(x_rib_o[0], x_rib_i[1], *y_mw, z0, ztop)
     sock = box(xt - so, xt + so, y_mw[1] - 0.01, yt + so, z0, zt)
     body = wp.union(r_o).union(r_i).union(mw).union(sock)
+    body = body.union(box(xt - 7, xt + 7, *y_mw, z0 - 3, z0 + 1))           # plastic round the lower T-nut screw
     body = body.cut(box(xt - s, xt + s, yt - s, yt + s, z0 - 1, zt + 0.01))           # track socket
     for z in tnut_zs(p):                     # T-nut screws from the back, through the motor wall, below the motor
         body = body.cut(cyl("y", (xt, z), M5 / 2, y_mw[0] - 1, yt))
@@ -197,8 +198,9 @@ def motor_screws(p: P):
 
 
 def tnut_zs(p: P):
+    """Two in the back slot of the track: a nut is 10 mm long and a screw head 8.5 wide, and the upper head just clears the motor."""
     z0 = p.z_te - 30.0
-    return (z0 + 6, z0 + 14)
+    return (z0 + 3, z0 + 14)
 
 
 # ---------------------------------------------------------------- carriage
@@ -1045,7 +1047,7 @@ def shell_side(p: P, j=0, kind="plain", swap=False):
     # no weight-saving windows here: from the side seats you can look past the lid's edge at this wall
     if kind in ("post", "motor"):
         zp = zm if kind == "post" else p.motor_post(z1)
-        b = b.union(box(-20.0, -10.0, yi - 0.01, yf - 2.5, zp - 5.0, zp + 5.0))
+        b = b.union(box(*p.rest_x, yi - 0.01, yf - 2.5, zp - 5.0, zp + 5.0))
     for z in fix:
         b = b.cut(csk("y", (xt, z), ys, 1))
     if scr is not None:
@@ -1271,12 +1273,13 @@ def fastener_checks(p: P):
     for z in tnut_zs(p):
         out.append((f"T-nut screw M5 x 12 head, z {z:.0f}", cyl("y", (xt, z), 4.25, y_mw[0] - 5, y_mw[0] - 0.01), ["motor_block", "motor_17HS16"]))
         out.append(("  driver path from behind", cyl("y", (xt, z), 3.5, p.y_wall - 60, y_mw[0] - 5), ["motor_block"]))
+        out.append(("  its T-nut", box(xt - 4.8, xt + 4.8, yt - p.ext / 2 + 2.0, yt - p.ext / 2 + 3.2, z - 5.0, z + 5.0), ["motor_block"]))
     # bar shoe to carriage
     zs = p.shoe_screw_z
     for sy in (1, -1):
         c = (yt + sy * p.shoe_screw_dy, zs)
         out.append((f"bar shoe screw M3 x 12 shank, y {c[0]:.0f}", cyl("x", c, 1.5, p.x_plate_in + 0.2, p.x_bar_end), ["carriage", "bar_shoe"]))
-        out.append(("  head", cyl("x", c, 2.75, p.x_bar_end + 0.01, p.x_bar_end + 3), ["bar_shoe", "hem_bar", "side_trim", "roller_plug"]))
+        out.append(("  head", cyl("x", c, 2.75, p.x_bar_end + 0.01, p.x_bar_end + 3), ["bar_shoe", "hem_bar", "side_trim", "roller_plug", "shell_side_motor", "motor_block", "*travel"]))
         out.append(("  hex key path past the bar", cyl("x", c, 1.6, p.x_bar_end + 3, p.x_bar_end + 80), ["bar_shoe", "hem_bar", "frame", "screen", "fabric"]))
         out.append(("  nut", hexprism("x", c, 5.5, p.x_plate_in + 0.55, p.x_plate_in + 2.95), ["carriage", "extrusion_2020x400"]))
     # idler axle M3 x 20, on the bench from the front

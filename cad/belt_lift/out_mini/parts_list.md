@@ -29,8 +29,8 @@
 | mini_shell_corner_keyed_R | 2 | PETG | solid | 204 x 94 x 93 | 377 | bottom-right and top-left, holds a corner block |
 | mini_shell_rail | 2 | PETG | light | 204 x 94 x 93 | 215 | top and bottom box sections |
 | mini_shell_rail_hinge | 2 | PETG | light | 204 x 94 x 93 | 227 | top sections with a slot for a hinge arm |
-| mini_shell_side_motor_keyed_L | 2 | PETG | solid | 105 x 157 x 93 | 310 | bottom-left and top-right, holds a motor block |
-| mini_shell_side_motor_keyed_R | 2 | PETG | solid | 105 x 157 x 93 | 310 | bottom-right and top-left, holds a motor block |
+| mini_shell_side_motor_keyed_L | 2 | PETG | solid | 105 x 157 x 93 | 307 | bottom-left and top-right, holds a motor block |
+| mini_shell_side_motor_keyed_R | 2 | PETG | solid | 105 x 157 x 93 | 307 | bottom-right and top-left, holds a motor block |
 | mini_lid_rail_snap_R | 2 | PETG | light | 220 x 61 x 24 | 90 | top and bottom front lids, the end at the bottom-right and top-left corners |
 | mini_lid_rail_snap | 2 | PETG | light | 220 x 61 x 24 | 90 | top and bottom front lids, between the ends |
 | mini_lid_rail_snap_L | 2 | PETG | light | 216 x 61 x 24 | 90 | top and bottom front lids, the end at the bottom-left and top-right corners |

@@ -705,6 +705,13 @@ def fastener_check(p: P, base):
                 v = sum(k.Volume() for k in s.intersect(o).vals())
                 if v > 0.05:
                     bad.append((what.strip(), h, v))
+    # the heads and nuts against each other
+    metal = [(w.strip(), s, s.val().BoundingBox()) for w, s, _ in items if ("head" in w or w.strip() in ("nut", "its T-nut")) and "path" not in w and "key" not in w]
+    for (a, sa, ba), (b, sb, bb) in itertools.combinations(metal, 2):
+        if not bb_apart(ba, bb):
+            v = sum(k.Volume() for k in sa.intersect(sb).vals())
+            if v > 0.05:
+                bad.append((a, b, v))
     return len(items), bad
 
 

@@ -48,7 +48,7 @@ Screen 114 in, 2519 x 1418 mm, masks to 2.39:1.
 
 Clearance check, glued joints, both kinds of roller end, corner module on its way into the box, and the bottom-right and bottom-left corners at park and at full travel (293 mm): no clashes.
 
-Fastener check, 57 screw heads, nuts, tool paths and the way in and out for the roller: all clear.
+Fastener check, 59 screw heads, nuts, tool paths and the way in and out for the roller: all clear.
 
 Printed joints check, 30 joints between box sections and all lids; lids coming off, a section coming out backwards for an insert, sections and lids going together into strips: all clear.
 

@@ -68,6 +68,7 @@ class P:
     strut_stile: float = 525.0      # pivot on the side tube, below the hinge line
     strut_stop: float = 60.0        # deg, open position the struts and the chain are set for
     swing_max: float = 90.0         # deg, swing the clearance check covers
+    frame_screws: bool = True       # 10 mm holes in the box for the screws from the ring into the screen frame
     park_gap: float = 8.0           # bar top sits this far outside the image at 16:9 (3 mm below the cover edge). 7 is enough at 113.8 in
     image_overlap: float = 3.5      # bar overlaps the image edge by this at a preset (firmware can go down to about 1.5)
 
@@ -599,6 +600,14 @@ class P:
     def motor_seg(self):
         """Which side section (counted from the corner) carries the motor block."""
         return int((self.z_p - self.ring_in) // self.seg_side)
+
+    def corner_holes(self, x1):
+        """Holes in a corner section that ends at x1: (x of its screws into the ring, x of its screen frame screw)."""
+        return (self.rib_inset + self.ring_w / 2, 100.0, x1 - 30.0), 65.0
+
+    def motor_post(self, z1):
+        """Middle of the rest for the side lid's free edge, in a motor section that ends at z1."""
+        return z1 - 25.0
 
     @property
     def hinge_segs(self):

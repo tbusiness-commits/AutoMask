@@ -49,7 +49,7 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(CONF_WEB_SERVER_BASE_ID): cv.use_id(web_server_base.WebServerBase),
             cv.GenerateID(CONF_RAW_DATA_ID): cv.declare_id(cg.uint8),
             cv.GenerateID("test_picture_id"): cv.declare_id(cg.uint8),
-            cv.Required("screen_diagonal"): cv.float_range(min=60, max=200),  # inches, 16:9
+            cv.Required("screen_diagonal"): cv.float_range(min=25, max=200),  # inches, 16:9. The small test version is 28.9
             cv.Optional("park_gap", default=7.0): cv.float_range(min=0, max=20),
             cv.Optional("max_travel", default=290): cv.float_range(min=50, max=290),
             cv.Optional("motors_off_after", default=10): cv.float_range(min=0, max=1440),  # minutes at 16:9, 0 = never

@@ -894,17 +894,18 @@ def rail_holes(p: P, i, hinge=False):
     """Holes behind the tube in top or bottom section i: (screws into the tube, screen frame screw)."""
     x0, x1 = rail_x(p, i)
     if i == 0:                                              # corner: starts at the end of the tube
-        return (p.rib_inset + p.ring_w / 2, 100.0, x1 - 30.0), 65.0
-    if p.keyed and not hinge:                               # its keys hold the ends
-        return ((x0 + x1) / 2,), x0 + 0.3 * (x1 - x0)
-    return (x0 + 30.0, x1 - 30.0), x0 + 0.3 * (x1 - x0)
+        fix, scr = p.corner_holes(x1)
+    else:                                                   # with printed joints, its keys hold the ends
+        fix, scr = ((x0 + x1) / 2,) if p.keyed and not hinge else (x0 + 30.0, x1 - 30.0), x0 + 0.3 * (x1 - x0)
+    return fix, scr if p.frame_screws else None
 
 
 def side_holes(p: P, j, kind="plain"):
     z0, z1 = side_z(p, j)
+    scr = (z0 + z1) / 2 if p.frame_screws else None
     if p.keyed and kind not in ("motor", "motor2"):
-        return (z0 + 0.3 * (z1 - z0),), (z0 + z1) / 2
-    return (z0 + 30.0, z1 - 30.0), (z0 + z1) / 2
+        return (z0 + 0.3 * (z1 - z0),), scr
+    return (z0 + 30.0, z1 - 30.0), scr
 
 
 def lid_holes(a0, a1):
@@ -949,7 +950,8 @@ def rail_body(p: P, i, windows=True):
     fix, scr = rail_holes(p, i, hinge=not windows)
     for x in fix:
         b = b.cut(csk("y", (x, zt), ys, 1))
-    b = b.cut(cyl("y", (scr, zt), 5.0, ys - 1, yi + 1))                                     # its head sits on the tube
+    if scr is not None:
+        b = b.cut(cyl("y", (scr, zt), 5.0, ys - 1, yi + 1))                                 # its head sits on the tube
     for x in rail_lid_screws(p, i):                                                         # lid screws, from outside
         b = b.cut(csk("z", (x, yf - p.lid_flange_d / 2), zo, 1, 3.4, 6.4, 5.0))
     return b
@@ -1042,11 +1044,12 @@ def shell_side(p: P, j=0, kind="plain", swap=False):
             b = b.cut(csk("y", (x, z), ys, 1))
     # no weight-saving windows here: from the side seats you can look past the lid's edge at this wall
     if kind in ("post", "motor"):
-        zp = zm if kind == "post" else z1 - 25.0
+        zp = zm if kind == "post" else p.motor_post(z1)
         b = b.union(box(-20.0, -10.0, yi - 0.01, yf - 2.5, zp - 5.0, zp + 5.0))
     for z in fix:
         b = b.cut(csk("y", (xt, z), ys, 1))
-    b = b.cut(cyl("y", (xt, scr), 5.0, ys - 1, yi + 1))
+    if scr is not None:
+        b = b.cut(cyl("y", (xt, scr), 5.0, ys - 1, yi + 1))
     for z in side_lid_screws(p, j):
         b = b.cut(csk("x", (yf - p.lid_flange_d / 2, z), xo, 1, 3.4, 6.4, 5.0))
     return b

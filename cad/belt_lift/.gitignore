@@ -1,2 +1,4 @@
 # made by build.py --zip from the files next to it
 *_print_files.zip
+# 27 MB, made by build_mini.py
+out_mini/belt_lift_mini_assembly.step

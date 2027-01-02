@@ -6,6 +6,8 @@ The whole mechanism sits in a **3D printed box** that wraps the back, the outer 
 
 **There are two versions, and both stay up to date.** The bolted one is described in this file and lands in `out/`. The second one has joints printed into the box and the lids, so it needs 412 screws, nuts and washers instead of 896. It lands in `out_printed_joints/`; see [Second version: printed joints](#second-version-printed-joints).
 
+**There is a small one to build first:** a working 28.9 in version with full-size corners and everything else printed. See [SMALL_TEST_VERSION.md](SMALL_TEST_VERSION.md).
+
 **No aluminum part comes longer than 6 ft.** The mask bars and the ring are joined from 36 in sticks, the rollers from a 6 ft and a 3 ft piece, so all of it ships by parcel, with no freight and no large package fee (that starts at 96 in). See [Aluminum in short pieces](#aluminum-in-short-pieces).
 
 ![with the velvet lids on](out/full_covered.png)

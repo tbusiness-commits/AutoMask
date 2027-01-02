@@ -1,0 +1,12 @@
+# The small test version (28.9 in): the same program with four numbers changed. Upload this file instead of automask.yaml:
+#   esphome run small-test.yaml
+# When the electronics move on to the big screen, upload automask.yaml and run "Set the ratios from the screen" again.
+substitutions:
+  screen_diagonal: "28.9"      # 640 x 360 mm
+
+packages:
+  full_size: !include automask.yaml
+
+automask:
+  park_gap: 8                  # mm, as in cad/belt_lift/mini_params.py
+  max_travel: 59               # mm, the small track has 61. 2.39 is at 57.6, so anything wider than 2.39 stops here

@@ -11,7 +11,7 @@ struct Picture {
 int main() {
   printf("ratios from two lines\n");
   for (Picture p : {Picture{2519, {0, 0, 0, 0}, {1, 1}}, Picture{2519, {1.5, -0.5, 3, 2}, {1, 1}}, Picture{2470, {4, 4.8, 1, 0.2}, {1.02, 0.98}},
-                    Picture{2989, {1, 1, 1, 1}, {1, 1}}}) {
+                    Picture{2989, {1, 1, 1, 1}, {1, 1}}, Picture{640, {1, 1.5, 0, 0.5}, {1, 1}}}) {   // the last one is the small test version
     Calibration k;
     for (int c = 0; c < 4; c++) { k.wide[c] = p.edge(c, 16.0 / 9); k.scope[c] = p.edge(c, 3840.0 / 1608); }
     CHECK(k.wrong() == nullptr, "%s", k.wrong());

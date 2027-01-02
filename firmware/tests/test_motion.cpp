@@ -69,6 +69,17 @@ int main() {
     r.m.go_to(30, 30); r.ms(800); r.m.go_to(60, 60); r.until(State::READY); r.ms(50); CHECK(near(r.sim.pos[0], 60, 0.06), "%.2f", r.sim.pos[0]);
     r.m.home(); r.ms(700); r.m.stop(); r.ms(50); p = r.sim.pos[0]; r.ms(500); CHECK(r.m.state() == State::UNHOMED && p == r.sim.pos[0], "x"); }
 
+  printf("the small test version: 59 mm of travel\n");
+  { Rig r; r.m.set.max_travel = 59; for (double &x : r.sim.pos) x = 40;
+    r.m.go_to(57.6f, 57.6f); r.until(State::READY); r.ms(50); for (int c = 0; c < 4; c++) CHECK(near(r.sim.pos[c], 57.6, 0.06), "%.2f", r.sim.pos[c]);
+    r.m.go_to(75, 75); r.until(State::READY); r.ms(50); CHECK(near(r.sim.pos[0], 59, 0.06), "stops at the limit: %.2f", r.sim.pos[0]);
+    r.m.go_to(0, 0); int n = r.until(State::READY); r.ms(400); printf("  59 mm to parked: %.2f s\n", n / 1000.0); CHECK(near(r.sim.pos[3], 0, 0.06) && r.m.state() == State::READY, "%.2f", r.sim.pos[3]);
+    for (float v : {100.0f, 60.0f}) {
+      r.m.set.speed = v; int on = 0; r.m.go_to(57.6f, 57.6f);
+      for (int i = 0; i < 3000; i++) { r.ms(1); on += r.m.cruising(); }
+      printf("  at %.0f mm/s the pinch stop watches for %.2f s of a move\n", v, on / 1000.0); CHECK(v > 60 || on > 400, "%d ms", on);
+      r.m.go_to(0, 0); r.until(State::READY); r.ms(400); } }
+
   printf("levelling one end while the mask is out\n");
   { Rig r; r.m.go_to(100, 100); r.until(State::READY); r.ms(50); r.m.set_home_offset(TL, r.m.set.home_offset[TL] - 1.5f); r.until(State::READY); r.ms(50);
     CHECK(near(r.sim.pos[TL], 101.5, 0.06) && near(r.sim.pos[TR], 100, 0.06), "%.2f %.2f", r.sim.pos[2], r.sim.pos[3]); }

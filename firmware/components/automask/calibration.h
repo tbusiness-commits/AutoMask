@@ -35,7 +35,7 @@ struct Calibration {
     if (const char *w = wrong_wide()) return w;
     for (int c = 0; c < CORNERS; c++) {
       float t = scope[c] - wide[c];
-      if (!(t >= 80 && t <= 290)) return "The yellow 2.39 line can't be there. Check which line the masks are at";   // screens of 50 to 200 in
+      if (!(t >= 40 && t <= 290)) return "The yellow 2.39 line can't be there. Check which line the masks are at";   // screens of 25 to 180 in
     }
     float b = travel(0), t = travel(1);
     if ((b > t ? b - t : t - b) > 0.08f * (b + t) / 2) return "Top and bottom moved different distances. Check that both are at the yellow line";

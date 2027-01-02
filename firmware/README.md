@@ -6,13 +6,14 @@ An ESP32 that moves the four corners of the belt-lift masking. You control it fr
 |---|---|
 | ![web page](page.png) | ![wiring](wiring/wiring.png) |
 
-**Status:** nothing has run on real hardware yet. The full program compiles for both boards. The motion part and the line set-up pass 324 checks against a simulated masking. The compiled program also ran on an emulated ESP32 with simulated drivers and sensors: homing, moves, trim, stop, a custom ratio and the whole line set-up, all from the web page. Motor direction, noise, the exact spot where the sensors switch and the pinch stop can only be checked on the bench.
+**Status:** nothing has run on real hardware yet. The full program compiles for both boards. The motion part and the line set-up pass 362 checks against a simulated masking. The compiled program also ran on an emulated ESP32 with simulated drivers and sensors: homing, moves, trim, stop, a custom ratio and the whole line set-up, all from the web page. Motor direction, noise, the exact spot where the sensors switch and the pinch stop can only be checked on the bench.
 
 ## What is in here
 
 | Path | What |
 |---|---|
 | `automask.yaml` | The settings file: screen size, motor currents, and every control you see. Start here |
+| `small-test.yaml` | The same program for the 28.9 in [small test version](../cad/belt_lift/SMALL_TEST_VERSION.md): upload this one instead |
 | `boards/` | Pins for the two boards: `fysetc-e4.yaml` (recommended) and `devkit-btt.yaml` |
 | `components/automask/motion.cpp` | Homing, moves, stop, pinch stop. Plain C++, no ESP32 code |
 | `components/automask/calibration.h` | Works out every ratio from the two saved lines |

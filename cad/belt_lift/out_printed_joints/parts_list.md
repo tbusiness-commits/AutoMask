@@ -6,8 +6,8 @@ Parts called `_keyed` or `_snap` only fit this version. All others are the same 
 |---|---|---|---|---|---|---|
 | corner_block_L | 2 | PETG | strong | 60 x 57 x 86 | 94.4 | bottom-left and top-right |
 | corner_block_R | 2 | PETG | strong | 60 x 57 x 86 | 94.4 | bottom-right and top-left |
-| motor_block_L | 2 | PETG | strong | 63 x 81 x 86 | 66.1 | bottom-left and top-right |
-| motor_block_R | 2 | PETG | strong | 63 x 81 x 86 | 66.1 | bottom-right and top-left |
+| motor_block_L | 2 | PETG | strong | 63 x 81 x 86 | 66.3 | bottom-left and top-right |
+| motor_block_R | 2 | PETG | strong | 63 x 81 x 86 | 66.3 | bottom-right and top-left |
 | carriage_L | 2 | PETG | strong | 27 x 29 x 54 | 20.8 | bottom-left and top-right |
 | carriage_R | 2 | PETG | strong | 27 x 29 x 54 | 20.8 | bottom-right and top-left |
 | bar_shoe | 4 | PETG | strong | 76 x 23 x 44 | 13.0 | same part at all four bar ends |
